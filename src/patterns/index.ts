@@ -29,7 +29,7 @@ import {
   pUndefined,
   pWildcard,
 } from './primitives.js'
-import { pArray, pExclude, pNonEmptyArray, pOptional, pUnion } from './combinators.js'
+import { pArray, pExclude, pIntersection, pNonEmptyArray, pOptional, pUnion } from './combinators.js'
 import { pMap, pSet } from './collections.js'
 import { pExact, pRest, pTuple } from './tuple-exact.js'
 import { pCollect, pInstanceOf, pNonEmptyRecord, pRecord, pSelect, pWhen } from './selection.js'
@@ -49,6 +49,7 @@ export {
   pFinite,
   pInstanceOf,
   pInteger,
+  pIntersection,
   pLiteral,
   pMap,
   pNan,
@@ -130,6 +131,7 @@ export const P = Object.freeze({
   temporalPlainMonthDay: pTemporalPlainMonthDay,
   literal: pLiteral,
   union: pUnion,
+  intersection: pIntersection,
   exclude: pExclude,
   optional: pOptional,
   array: pArray,

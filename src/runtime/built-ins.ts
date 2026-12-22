@@ -19,6 +19,8 @@ import {
   assertNoSelect,
   assertNoSetSelection,
   ensureCollectedArrays,
+  isValidatedContainer,
+  markValidatedContainer,
 } from './selection-rules.js'
 import { matchTuple, type PatternMatcher } from './object-structures.js'
 import {
@@ -34,13 +36,6 @@ import { matchRecordPattern } from './record-built-ins.js'
  *
  * Union alternatives are tested left to right. Selection state is cloned for each
  * branch and committed only from the successful alternative.
- *
- * @param value - Candidate runtime value.
- * @param pattern - Built-in pattern helper to evaluate.
- * @param selection - Optional capture state for this match attempt.
- * @param options - Structural matching options for nested checks.
- * @returns Match result, or `undefined` when the helper is not a union.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
  */
 function matchUnionPattern(
   matcher: PatternMatcher,
@@ -51,7 +46,8 @@ function matchUnionPattern(
 ): boolean | undefined {
   if (pattern[PATTERN_TOKEN] !== 'union') return undefined
 
-  for (const option of pattern.patterns) {
+  for (let index = 0; index < pattern.patterns.length; index += 1) {
+    const option = pattern.patterns[index]
     if (!selection) {
       if (matcher(value, option, undefined, options)) return true
       continue
@@ -67,15 +63,37 @@ function matchUnionPattern(
 }
 
 /**
- * Evaluates unary wrapper helpers such as `P.exclude`, `P.optional`, and `P.exact`.
+ * Evaluates a `P.intersection(...)` helper.
  *
- * @param value - Candidate runtime value.
- * @param pattern - Built-in pattern helper to evaluate.
- * @param selection - Optional capture state for this match attempt.
- * @param options - Structural matching options for nested checks.
- * @returns Match result, or `undefined` when the helper is not unary.
- * @throws {TypeError} When `P.exclude(...)` contains a selection.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * Every constituent pattern must match the same value. Captures are accumulated
+ * on a speculative clone and committed only when every pattern succeeds.
+ */
+function matchIntersectionPattern(
+  matcher: PatternMatcher,
+  value: unknown,
+  pattern: BuiltInPattern,
+  selection: SelectionState | undefined,
+  options: MatchOptions,
+): boolean | undefined {
+  if (pattern[PATTERN_TOKEN] !== 'intersection') return undefined
+
+  if (!selection) {
+    for (let index = 0; index < pattern.patterns.length; index += 1) {
+      if (!matcher(value, pattern.patterns[index], undefined, options)) return false
+    }
+    return true
+  }
+
+  const branchSelection = cloneSelection(selection)
+  for (let index = 0; index < pattern.patterns.length; index += 1) {
+    if (!matcher(value, pattern.patterns[index], branchSelection, options)) return false
+  }
+  commitSelection(selection, branchSelection)
+  return true
+}
+
+/**
+ * Evaluates unary wrapper helpers such as `P.exclude`, `P.optional`, and `P.exact`.
  */
 function matchUnaryPattern(
   matcher: PatternMatcher,
@@ -86,8 +104,11 @@ function matchUnaryPattern(
 ): boolean | undefined {
   const kind = pattern[PATTERN_TOKEN]
   if (kind === 'exclude') {
-    assertNoSelect(pattern.pattern, 'P.exclude(pattern) cannot contain P.select(...).')
-    assertNoCollect(pattern.pattern, 'P.exclude(pattern) cannot contain P.collect(...).')
+    if (!isValidatedContainer(pattern)) {
+      assertNoSelect(pattern.pattern, 'P.exclude(pattern) cannot contain P.select(...).')
+      assertNoCollect(pattern.pattern, 'P.exclude(pattern) cannot contain P.collect(...).')
+      markValidatedContainer(pattern)
+    }
     return !matcher(value, pattern.pattern, undefined, options)
   }
   if (kind === 'optional') return matchOptionalPattern(matcher, value, pattern, selection, options)
@@ -97,13 +118,6 @@ function matchUnaryPattern(
 
 /**
  * Evaluates a `P.optional(...)` helper against a direct value.
- *
- * @param value - Candidate runtime value.
- * @param pattern - Optional pattern helper.
- * @param selection - Optional capture state for this match attempt.
- * @param options - Structural matching options for nested checks.
- * @returns `true` when the value is `undefined` or matches the inner pattern.
- * @see https://github.com/DiegoGBrisa/ts-match#object-patterns
  */
 function matchOptionalPattern(
   matcher: PatternMatcher,
@@ -119,14 +133,6 @@ function matchOptionalPattern(
 
 /**
  * Evaluates repeated array helpers against every array item.
- *
- * @param value - Candidate runtime value.
- * @param itemPattern - Pattern required for each array item.
- * @param requireNonEmpty - Whether an empty array should be rejected.
- * @param selection - Optional capture state for this match attempt.
- * @param options - Structural matching options for nested checks.
- * @returns `true` when the value is an array satisfying all item rules.
- * @see https://github.com/DiegoGBrisa/ts-match#tuple-and-array-patterns
  */
 function matchArrayItems(
   matcher: PatternMatcher,
@@ -137,23 +143,16 @@ function matchArrayItems(
   options: MatchOptions,
 ) {
   if (!Array.isArray(value) || (requireNonEmpty && value.length === 0)) return false
+  const itemOptions = repeatedOptions(options)
   for (let index = 0; index < value.length; index += 1) {
-    if (!matcher(value[index], itemPattern, selection, repeatedOptions(options))) return false
+    if (!matcher(value[index], itemPattern, selection, itemOptions)) return false
   }
-  ensureCollectedArrays(selection, itemPattern)
+  if (selection) ensureCollectedArrays(selection, itemPattern)
   return true
 }
 
 /**
  * Evaluates built-in array, non-empty-array, tuple, and rest helpers.
- *
- * @param value - Candidate runtime value.
- * @param pattern - Built-in pattern helper to evaluate.
- * @param selection - Optional capture state for this match attempt.
- * @param options - Structural matching options for nested checks.
- * @returns Match result, or `undefined` when the helper is not a collection.
- * @throws {TypeError} When `P.rest(...)` is used outside a tuple.
- * @see https://github.com/DiegoGBrisa/ts-match#tuple-and-array-patterns
  */
 function matchCollectionPattern(
   matcher: PatternMatcher,
@@ -164,13 +163,19 @@ function matchCollectionPattern(
 ): boolean | undefined {
   const kind = pattern[PATTERN_TOKEN]
   if (kind === 'array') {
-    assertNoArraySelection(pattern.item, 'array')
-    assertNoCollectInsideExclude(pattern.item)
+    if (!isValidatedContainer(pattern)) {
+      assertNoArraySelection(pattern.item, 'array')
+      assertNoCollectInsideExclude(pattern.item)
+      markValidatedContainer(pattern)
+    }
     return matchArrayItems(matcher, value, pattern.item, false, selection, options)
   }
   if (kind === 'non-empty-array') {
-    assertNoArraySelection(pattern.item, 'nonEmptyArray')
-    assertNoCollectInsideExclude(pattern.item)
+    if (!isValidatedContainer(pattern)) {
+      assertNoArraySelection(pattern.item, 'nonEmptyArray')
+      assertNoCollectInsideExclude(pattern.item)
+      markValidatedContainer(pattern)
+    }
     return matchArrayItems(matcher, value, pattern.item, true, selection, options)
   }
   if (kind === 'tuple') return matchTuple(matcher, value, pattern.items, selection, options)
@@ -180,13 +185,6 @@ function matchCollectionPattern(
 
 /**
  * Evaluates predicate, instance, and selection helpers.
- *
- * @param value - Candidate runtime value.
- * @param pattern - Built-in pattern helper to evaluate.
- * @param selection - Optional capture state for this match attempt.
- * @param options - Structural matching options for nested checks.
- * @returns Match result, or `undefined` when the helper is not selection-like.
- * @see https://github.com/DiegoGBrisa/ts-match#selections-change-the-handler-payload
  */
 function matchSelectionPattern(
   matcher: PatternMatcher,
@@ -216,11 +214,6 @@ function matchSelectionPattern(
 
 /**
  * Evaluates Map and Set helpers.
- *
- * @param value - Candidate runtime value.
- * @param pattern - Built-in pattern helper to evaluate.
- * @param options - Structural matching options for nested checks.
- * @returns Match result, or `undefined` when the helper is not Map/Set.
  */
 function matchMapOrSetPattern(
   matcher: PatternMatcher,
@@ -231,16 +224,22 @@ function matchMapOrSetPattern(
 ): boolean | undefined {
   const kind = pattern[PATTERN_TOKEN]
   if (kind === 'map') {
-    assertNoMapSelection(pattern)
-    assertNoCollectInsideExclude(pattern)
+    if (!isValidatedContainer(pattern)) {
+      assertNoMapSelection(pattern)
+      assertNoCollectInsideExclude(pattern)
+      markValidatedContainer(pattern)
+    }
     if (pattern.mode === 'homogeneous')
       return homogeneousMapMatches(matcher, value, pattern.key, pattern.value, selection, options)
     return requiredMapEntriesMatch(matcher, value, pattern.entries, selection, options)
   }
 
   if (kind !== 'set') return undefined
-  assertNoSetSelection(pattern)
-  assertNoCollectInsideExclude(pattern)
+  if (!isValidatedContainer(pattern)) {
+    assertNoSetSelection(pattern)
+    assertNoCollectInsideExclude(pattern)
+    markValidatedContainer(pattern)
+  }
   if (pattern.mode === 'homogeneous')
     return homogeneousSetMatches(matcher, value, pattern.values[0], selection, options)
   return requiredSetValuesMatch(matcher, value, pattern.values, selection, options)
@@ -248,13 +247,6 @@ function matchMapOrSetPattern(
 
 /**
  * Dispatches a built-in pattern helper to the specialized runtime matcher.
- *
- * @param value - Candidate runtime value.
- * @param pattern - Built-in pattern helper to evaluate.
- * @param selection - Optional capture state for this match attempt.
- * @param options - Structural matching options for nested checks.
- * @returns `true` when the built-in helper matches the value.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
  */
 export function matchBuiltInPattern(
   matcher: PatternMatcher,
@@ -268,6 +260,9 @@ export function matchBuiltInPattern(
 
   const union = matchUnionPattern(matcher, value, pattern, selection, options)
   if (union !== undefined) return union
+
+  const intersection = matchIntersectionPattern(matcher, value, pattern, selection, options)
+  if (intersection !== undefined) return intersection
 
   const unary = matchUnaryPattern(matcher, value, pattern, selection, options)
   if (unary !== undefined) return unary
@@ -283,17 +278,3 @@ export function matchBuiltInPattern(
 
   return matchRecordPattern(matcher, value, pattern, selection, options) ?? false
 }
-
-/**
- * Recursively matches a value against any public pattern structure.
- *
- * This is the central runtime matcher for literals, arrays, object patterns, and
- * built-in `P.*` helpers.
- *
- * @param value - Candidate runtime value.
- * @param pattern - Pattern structure to evaluate.
- * @param selection - Optional capture state for this match attempt.
- * @param options - Structural matching options for nested checks.
- * @returns `true` when the pattern matches.
- * @see https://github.com/DiegoGBrisa/ts-match#core-concepts
- */

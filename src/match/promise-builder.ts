@@ -22,6 +22,10 @@ type SuggestedPatternArgs<TPatterns extends readonly unknown[]> = {
   readonly [K in keyof TPatterns]: SuggestedPattern<TPatterns[K]>
 }
 
+type PromiseBranchBound<TExpected> = [unknown] extends [TExpected] ? unknown : TExpected | PromiseLike<TExpected>
+type NextPromiseOutput<TOutput, TExpected, TResult> = [unknown] extends [TExpected] ? TOutput | TResult : TExpected
+type TerminalPromiseOutput<TOutput, TExpected> = [unknown] extends [TExpected] ? TOutput : TExpected
+
 /**
  * Fluent promise-aware matcher returned by `match.promise(valueOrPromise)`.
  *
@@ -30,7 +34,17 @@ type SuggestedPatternArgs<TPatterns extends readonly unknown[]> = {
  * one normalized promise. Safe terminals wrap success or failure in
  * `MatchPromiseResult` instead of rejecting.
  */
-export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
+export interface PromiseMatchBuilder<TInput, TRemaining, TOutput, TExpected = unknown> {
+  /**
+   * Constrains all subsequent branch handlers and the resolved terminal output to `TResult`.
+   *
+   * Handlers may return `TResult` or `PromiseLike<TResult>`.
+   *
+   * @typeParam TResult - Expected resolved output type for subsequent branches.
+   * @returns The same promise builder with constrained branch return types.
+   */
+  returnType<TResult>(): PromiseMatchBuilder<TInput, TRemaining, TOutput, TResult>
+
   /**
    * Adds one structural pattern branch to a promise-aware matcher.
    *
@@ -42,10 +56,15 @@ export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
    * @returns A new promise builder with matched cases removed from the remaining input union.
    * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
    */
-  with<const TPattern extends MatchPatternSuggestion<TRemaining>, const TResult>(
+  with<const TPattern extends MatchPatternSuggestion<TRemaining>, const TResult extends PromiseBranchBound<TExpected>>(
     pattern: SuggestedPattern<TPattern>,
     handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
-  ): PromiseMatchBuilder<TInput, RemainingAfterPattern<TRemaining, TPattern>, TOutput | TResult>
+  ): PromiseMatchBuilder<
+    TInput,
+    RemainingAfterPattern<TRemaining, TPattern>,
+    NextPromiseOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
   /**
    * Adds one validated structural pattern branch, including `P.*` helper patterns.
@@ -58,10 +77,15 @@ export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
    * @returns A new promise builder with matched cases removed from the remaining input union.
    * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
    */
-  with<const TPattern, const TResult>(
+  with<const TPattern, const TResult extends PromiseBranchBound<TExpected>>(
     pattern: TPattern & MatchPatternArgument<TRemaining, TPattern>,
     handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
-  ): PromiseMatchBuilder<TInput, RemainingAfterPattern<TRemaining, TPattern>, TOutput | TResult>
+  ): PromiseMatchBuilder<
+    TInput,
+    RemainingAfterPattern<TRemaining, TPattern>,
+    NextPromiseOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
   /**
    * Adds several alternative patterns that share one promise-aware handler.
@@ -79,13 +103,18 @@ export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
       MatchPatternSuggestion<TRemaining>,
       ...MatchPatternSuggestion<TRemaining>[],
     ],
-    const TResult,
+    const TResult extends PromiseBranchBound<TExpected>,
   >(
     ...args: [
       ...patterns: SuggestedPatternArgs<TPatterns>,
       handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
     ]
-  ): PromiseMatchBuilder<TInput, RemainingAfterPatterns<TRemaining, TPatterns[number]>, TOutput | TResult>
+  ): PromiseMatchBuilder<
+    TInput,
+    RemainingAfterPatterns<TRemaining, TPatterns[number]>,
+    NextPromiseOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
   /**
    * Adds several validated structural patterns, including `P.*` helper patterns.
@@ -97,12 +126,20 @@ export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
    * @returns A new promise builder with every supplied pattern removed from the remaining input union.
    * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
    */
-  with<const TPatterns extends readonly [unknown, unknown, ...unknown[]], const TResult>(
+  with<
+    const TPatterns extends readonly [unknown, unknown, ...unknown[]],
+    const TResult extends PromiseBranchBound<TExpected>,
+  >(
     ...args: [
       ...patterns: MatchPatternArgs<TRemaining, TPatterns>,
       handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
     ]
-  ): PromiseMatchBuilder<TInput, RemainingAfterPatterns<TRemaining, TPatterns[number]>, TOutput | TResult>
+  ): PromiseMatchBuilder<
+    TInput,
+    RemainingAfterPatterns<TRemaining, TPatterns[number]>,
+    NextPromiseOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
   /**
    * Adds a type-guard predicate branch to a promise-aware matcher.
@@ -115,10 +152,15 @@ export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
    * @returns A new promise builder with the guarded type removed from the remaining union.
    * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
    */
-  when<TGuarded extends TRemaining, const TResult>(
+  when<TGuarded extends TRemaining, const TResult extends PromiseBranchBound<TExpected>>(
     predicate: (value: TRemaining) => value is TGuarded,
     handler: (value: TGuarded) => TResult,
-  ): PromiseMatchBuilder<TInput, Exclude<TRemaining, TGuarded>, TOutput | TResult>
+  ): PromiseMatchBuilder<
+    TInput,
+    Exclude<TRemaining, TGuarded>,
+    NextPromiseOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
   /**
    * Adds a boolean predicate branch to a promise-aware matcher.
@@ -131,10 +173,10 @@ export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
    * @returns A new promise builder with the same remaining input union.
    * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
    */
-  when<const TResult>(
+  when<const TResult extends PromiseBranchBound<TExpected>>(
     predicate: (value: TRemaining) => boolean,
     handler: (value: TRemaining) => TResult,
-  ): PromiseMatchBuilder<TInput, TRemaining, TOutput | TResult>
+  ): PromiseMatchBuilder<TInput, TRemaining, NextPromiseOutput<TOutput, TExpected, TResult>, TExpected>
 
   /**
    * Finishes the promise match with an explicit fallback handler.
@@ -148,7 +190,9 @@ export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
    * @returns Promise of matched branch output or fallback output.
    * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
    */
-  otherwise<const TResult>(handler: (value: TRemaining) => TResult): Promise<AwaitedReturn<TOutput | TResult>>
+  otherwise<const TResult extends PromiseBranchBound<TExpected>>(
+    handler: (value: TRemaining) => TResult,
+  ): Promise<AwaitedReturn<NextPromiseOutput<TOutput, TExpected, TResult>>>
 
   /**
    * Safe fallback terminal that resolves to a result object instead of rejecting.
@@ -161,9 +205,9 @@ export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
    * @returns Promise resolving to `{ ok: true, value }` or `{ ok: false, error }`.
    * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
    */
-  safeOtherwise<const TResult>(
+  safeOtherwise<const TResult extends PromiseBranchBound<TExpected>>(
     handler: (value: TRemaining) => TResult,
-  ): Promise<MatchPromiseResult<AwaitedReturn<TOutput | TResult>>>
+  ): Promise<MatchPromiseResult<AwaitedReturn<NextPromiseOutput<TOutput, TExpected, TResult>>>>
 
   /**
    * Finishes the promise match and requires all known cases to be covered.
@@ -177,8 +221,9 @@ export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
    * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
    */
   exhaustive(
-    this: PromiseMatchBuilder<TInput, TRemaining, TOutput> & NonExhaustiveMatchArgument<TRemaining, 'match.promise'>,
-  ): Promise<AwaitedReturn<TOutput>>
+    this: PromiseMatchBuilder<TInput, TRemaining, TOutput, TExpected> &
+      NonExhaustiveMatchArgument<TRemaining, 'match.promise'>,
+  ): Promise<AwaitedReturn<TerminalPromiseOutput<TOutput, TExpected>>>
 
   /**
    * Safe exhaustive terminal with the same compile-time exhaustiveness gate as `.exhaustive()`.
@@ -191,6 +236,7 @@ export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
    * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
    */
   safeExhaustive(
-    this: PromiseMatchBuilder<TInput, TRemaining, TOutput> & NonExhaustiveMatchArgument<TRemaining, 'match.promise'>,
-  ): Promise<MatchPromiseResult<AwaitedReturn<TOutput>>>
+    this: PromiseMatchBuilder<TInput, TRemaining, TOutput, TExpected> &
+      NonExhaustiveMatchArgument<TRemaining, 'match.promise'>,
+  ): Promise<MatchPromiseResult<AwaitedReturn<TerminalPromiseOutput<TOutput, TExpected>>>>
 }

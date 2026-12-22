@@ -1,4 +1,5 @@
-import { createPromiseMatchBuilder, createSyncMatchBuilder } from './runtime.js'
+import { createPromiseMatchBuilder, createSyncMatchBuilder, createSyncMatchHandlerBuilder } from './runtime.js'
+import type { SyncMatchHandlerBuilder } from './handler-builder.js'
 import type { PromiseMatchBuilder } from './promise-builder.js'
 import type { SyncMatchBuilder } from './sync-builder.js'
 import type { MatchPromiseResult, MatchedValue } from '../types/index.js'
@@ -6,10 +7,10 @@ import type { MatchPromiseResult, MatchedValue } from '../types/index.js'
 /**
  * Callable entry point for structural pattern matching.
  *
- * Call `match(value)` for synchronous matching, or `match.promise(valueOrPromise)`
+ * Call `match(value)` for synchronous matching, `match.promise(valueOrPromise)`
  * when the source may be promise-backed or the terminal result should be a
- * promise. Prefer `.with(...).exhaustive()` for closed unions and
- * `.otherwise(...)` for intentional fallbacks.
+ * promise, or `match.handler<TValue>()` to compile a reusable matcher function
+ * once for hot paths and callbacks.
  *
  * @see https://github.com/DiegoGBrisa/ts-match#match
  * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
@@ -33,14 +34,26 @@ export interface MatchFunction {
    * @returns A promise-aware match builder.
    */
   promise<const TInput>(value: TInput): PromiseMatchBuilder<TInput, Awaited<TInput>, never>
+
+  /**
+   * Starts a reusable matcher builder whose terminal returns a compiled `(value: TValue) => TOutput` function.
+   *
+   * Use this when the same matcher runs across many items (for example in
+   * `items.map(...)`, event listeners, or hot loops) and you want zero per-call
+   * builder allocation without giving up contextual handler inference.
+   *
+   * @typeParam TValue - Input value type accepted by the compiled matcher function.
+   * @returns A reusable match handler builder.
+   */
+  handler<TValue>(): SyncMatchHandlerBuilder<TValue, TValue, never>
 }
 
 /**
  * Starts a fluent pattern match for a value.
  *
  * Use structural patterns and `P.*` helpers to narrow handler inputs without
- * casts. Call `match.promise(...)` for promise-backed sources; sync `match(...)`
- * intentionally matches the value as provided.
+ * casts. Call `match.promise(...)` for promise-backed sources and
+ * `match.handler<T>()` for reusable compiled matchers.
  *
  * @example
  * ```ts
@@ -57,10 +70,12 @@ export const match: MatchFunction = Object.assign(
   {
     promise: <const TInput>(value: TInput): PromiseMatchBuilder<TInput, Awaited<TInput>, never> =>
       createPromiseMatchBuilder(value),
+    handler: <TValue>(): SyncMatchHandlerBuilder<TValue, TValue, never> => createSyncMatchHandlerBuilder<TValue>(),
   },
 )
 
 /** Advanced helper types re-exported from the `match` subpath. */
 export type { PromiseMatchBuilder } from './promise-builder.js'
 export type { SyncMatchBuilder } from './sync-builder.js'
+export type { SyncMatchHandlerBuilder } from './handler-builder.js'
 export type { MatchedValue, MatchPromiseResult }

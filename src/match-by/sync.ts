@@ -1,221 +1,171 @@
-import type {
-  CaseMap,
-  CoveredByPath,
-  DiagnosticArgs,
-  Discriminant,
-  ExhaustiveEntriesArgument,
-  ExtractByPath,
-  GroupEntry,
-  MatchByTagsArgument,
-  NoExtraKeys,
-  ObjectCaseKeys,
-  ObjectCaseMapSupportArgument,
-  PartialEntriesArgument,
-  PathValue,
-  PropertyPath,
-} from '../types/index.js'
-import type { SyncMatchByBuilder } from './sync-builder.js'
-import type {
-  AnyCaseHandler,
-  AnyTupleCaseList,
-  CaseBuilder,
-  DiagnosticTupleCaseList,
-  DiagnosticTupleEntryArguments,
-  DiagnosticTupleEntryTag,
-  EntryReturn,
-  EntryTags,
-  PathTagTuple,
-  RemainingAfterMap,
-  RuntimeTagCase,
-  TupleEntryArgument,
-  TupleEntryArguments,
-  TupleEntryListTags,
-  TupleEntryTag,
-} from './types.js'
+import { NonExhaustiveMatchError } from '../errors/index.js'
+import type { PropertyPath } from '../types/index.js'
 import {
-  appendCases,
   assertFunction,
-  evaluate,
+  assertPredicate,
   evaluateCaseMap,
-  normalizeCaseInput,
-  normalizeWithArgs,
+  getPathValue,
+  isDiscriminant,
+  pathToString,
+  resolveCaseInputHandler,
+  resolveCaseMapHandler,
 } from './runtime.js'
 
-export class SyncMatchByBuilderImpl<TValue, TPath extends PropertyPath, TRemaining, TOutput> {
+const MIN_WITH_ARGUMENTS = 2
+
+export class SyncMatchByBuilderImpl<TValue, TPath extends PropertyPath, _TRemaining, _TOutput> {
   constructor(
     private readonly value: TValue,
     private readonly path: TPath,
-    private readonly handled: readonly RuntimeTagCase[],
+    private readonly cachedTag: unknown = undefined,
+    private readonly hasTag: boolean = false,
+    private readonly matched: boolean = false,
+    private readonly output: unknown = undefined,
   ) {}
 
-  with<const TTags extends PathTagTuple<TRemaining, TPath>, const TResult>(
-    ...args: [...tags: TTags, handler: (value: ExtractByPath<TRemaining, TPath, TTags[number]>) => TResult]
-  ): SyncMatchByBuilder<
-    TValue,
-    TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number]>>,
-    TOutput | TResult
-  >
-  with<const TTags extends readonly [Discriminant, ...Discriminant[]], const TResult>(
-    ...args: [
-      ...tags: MatchByTagsArgument<TRemaining, TPath, TTags>,
-      handler: (value: ExtractByPath<TRemaining, TPath, TTags[number]>) => TResult,
-    ]
-  ): SyncMatchByBuilder<
-    TValue,
-    TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number]>>,
-    TOutput | TResult
-  >
+  private resolveTag() {
+    return this.hasTag ? this.cachedTag : getPathValue(this.value, this.path)
+  }
+
   with(...args: readonly unknown[]): unknown {
-    const next = normalizeWithArgs(args, 'matchBy(...).with(...)')
-    return new SyncMatchByBuilderImpl<TValue, TPath, unknown, TOutput | unknown>(
+    if (args.length < MIN_WITH_ARGUMENTS) {
+      throw new TypeError('matchBy(...).with(...) requires at least one tag and a handler.')
+    }
+
+    const handler = args[args.length - 1]
+    assertFunction(handler, 'matchBy(...).with(...) handler')
+
+    if (args.length === MIN_WITH_ARGUMENTS) {
+      const candidateTag = args[0]
+      if (!isDiscriminant(candidateTag)) throw new TypeError('matchBy(...).with(...) tags must be discriminants.')
+      if (this.matched) return this
+
+      const tag = this.resolveTag()
+      if (Object.is(tag, candidateTag)) {
+        return new SyncMatchByBuilderImpl<TValue, TPath, unknown, unknown>(
+          this.value,
+          this.path,
+          tag,
+          true,
+          true,
+          handler(this.value),
+        )
+      }
+      return this.hasTag
+        ? this
+        : new SyncMatchByBuilderImpl<TValue, TPath, unknown, unknown>(
+            this.value,
+            this.path,
+            tag,
+            true,
+            false,
+            undefined,
+          )
+    }
+
+    for (let index = 0; index < args.length - 1; index += 1) {
+      if (!isDiscriminant(args[index])) throw new TypeError('matchBy(...).with(...) tags must be discriminants.')
+    }
+    if (this.matched) return this
+
+    const tag = this.resolveTag()
+    for (let index = 0; index < args.length - 1; index += 1) {
+      if (Object.is(args[index], tag)) {
+        return new SyncMatchByBuilderImpl<TValue, TPath, unknown, unknown>(
+          this.value,
+          this.path,
+          tag,
+          true,
+          true,
+          handler(this.value),
+        )
+      }
+    }
+    return this.hasTag
+      ? this
+      : new SyncMatchByBuilderImpl<TValue, TPath, unknown, unknown>(this.value, this.path, tag, true, false, undefined)
+  }
+
+  when(predicate: unknown, handler: unknown): unknown {
+    assertPredicate(predicate, 'matchBy(...).when(...) predicate')
+    assertFunction(handler, 'matchBy(...).when(...) handler')
+    if (this.matched || !predicate(this.value)) return this
+    return new SyncMatchByBuilderImpl<TValue, TPath, unknown, unknown>(
       this.value,
       this.path,
-      appendCases(this.handled, [next]),
+      this.cachedTag,
+      this.hasTag,
+      true,
+      handler(this.value),
     )
   }
 
-  cases<const THandlers extends Partial<CaseMap<TRemaining, TPath, PathValue<TRemaining, TPath>>>>(
-    handlers: CaseMap<TRemaining, TPath, PathValue<TRemaining, TPath>> &
-      THandlers &
-      ObjectCaseMapSupportArgument<PathValue<TRemaining, TPath>> &
-      NoExtraKeys<THandlers, ObjectCaseKeys<PathValue<TRemaining, TPath>>>,
-  ): TOutput | ReturnType<Extract<THandlers[keyof THandlers], AnyCaseHandler>>
-  cases<const TEntries extends readonly GroupEntry<readonly Discriminant[], unknown>[]>(
-    builder: (
-      group: CaseBuilder<TRemaining, TPath>,
-    ) => TEntries & ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, EntryTags<TEntries>>,
-  ): TOutput | EntryReturn<TEntries>
-  cases<const T0 extends TupleEntryTag<TRemaining, TPath>, const R0>(
-    entries: readonly [TupleEntryArgument<TRemaining, TPath, T0, R0>],
-    ...diagnostic: DiagnosticArgs<
-      ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<readonly [T0]>>
-    >
-  ): TOutput | R0
+  returnType(): unknown {
+    return this
+  }
 
-  cases<
-    const TTagEntries extends readonly TupleEntryTag<TRemaining, TPath>[],
-    const TEntries extends TupleEntryArguments<TRemaining, TPath, TTagEntries>,
-  >(
-    entries: TEntries & TupleEntryArguments<TRemaining, TPath, TTagEntries>,
-    ...diagnostic: DiagnosticArgs<
-      ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<TTagEntries>>
-    >
-  ): TOutput | EntryReturn<TEntries>
-
-  cases<
-    const TTagEntries extends readonly DiagnosticTupleEntryTag[],
-    const TEntries extends DiagnosticTupleEntryArguments<TRemaining, TPath, TTagEntries>,
-  >(
-    entries: TEntries &
-      DiagnosticTupleEntryArguments<TRemaining, TPath, TTagEntries> &
-      ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<TTagEntries>>,
-  ): TOutput | EntryReturn<TEntries>
-
-  cases<const TEntries extends AnyTupleCaseList<TRemaining, TPath>>(
-    entries: TEntries & ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, EntryTags<TEntries>>,
-  ): TOutput | EntryReturn<TEntries>
-
-  cases<const TEntries extends DiagnosticTupleCaseList<TRemaining, TPath>>(
-    entries: TEntries,
-    ...diagnostic: DiagnosticArgs<ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, EntryTags<TEntries>>>
-  ): TOutput | EntryReturn<TEntries>
   cases(handlersOrEntries: unknown, ..._missing: readonly unknown[]): unknown {
-    if (!Array.isArray(handlersOrEntries) && typeof handlersOrEntries !== 'function' && this.handled.length === 0) {
+    if (!Array.isArray(handlersOrEntries) && typeof handlersOrEntries !== 'function' && !this.hasTag && !this.matched) {
       return evaluateCaseMap(this.value, this.path, handlersOrEntries)
     }
 
-    const cases = normalizeCaseInput(handlersOrEntries)
+    if (this.matched) {
+      resolveCaseInputHandler(handlersOrEntries, undefined)
+      return this.output
+    }
 
-    return evaluate(this.value, this.path, appendCases(this.handled, cases), true, undefined)
+    const tag = this.resolveTag()
+    const handler = resolveCaseInputHandler(handlersOrEntries, tag)
+    if (handler) return handler(this.value)
+
+    throw new NonExhaustiveMatchError(this.value, {
+      matcher: 'matchBy',
+      path: pathToString(this.path),
+      tag,
+    })
   }
 
-  partial<
-    TTags = PathValue<TRemaining, TPath>,
-    THandlers extends Partial<CaseMap<TRemaining, TPath, TTags>> = Partial<CaseMap<TRemaining, TPath, TTags>>,
-  >(
-    handlers: THandlers & NoExtraKeys<THandlers, ObjectCaseKeys<TTags>>,
-  ): SyncMatchByBuilder<
-    TValue,
-    TPath,
-    RemainingAfterMap<TRemaining, TPath, TTags, keyof THandlers>,
-    TOutput | ReturnType<Extract<THandlers[keyof THandlers], AnyCaseHandler>>
-  >
-  partial<const T0 extends TupleEntryTag<TRemaining, TPath>, const R0>(
-    entries: readonly [TupleEntryArgument<TRemaining, TPath, T0, R0>] &
-      PartialEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<readonly [T0]>>,
-  ): SyncMatchByBuilder<
-    TValue,
-    TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<readonly [T0]>>>,
-    TOutput | R0
-  >
-
-  partial<
-    const TTagEntries extends readonly TupleEntryTag<TRemaining, TPath>[],
-    const TEntries extends TupleEntryArguments<TRemaining, TPath, TTagEntries>,
-  >(
-    entries: TEntries &
-      TupleEntryArguments<TRemaining, TPath, TTagEntries> &
-      PartialEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<TTagEntries>>,
-  ): SyncMatchByBuilder<
-    TValue,
-    TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>>,
-    TOutput | EntryReturn<TEntries>
-  >
-
-  partial<
-    const TTagEntries extends readonly DiagnosticTupleEntryTag[],
-    const TEntries extends DiagnosticTupleEntryArguments<TRemaining, TPath, TTagEntries>,
-  >(
-    entries: TEntries &
-      DiagnosticTupleEntryArguments<TRemaining, TPath, TTagEntries> &
-      PartialEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<TTagEntries>>,
-  ): SyncMatchByBuilder<
-    TValue,
-    TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>>,
-    TOutput | EntryReturn<TEntries>
-  >
-
-  partial<const TEntries extends AnyTupleCaseList<TRemaining, TPath>>(
-    entries: TEntries & PartialEntriesArgument<PathValue<TRemaining, TPath>, EntryTags<TEntries>>,
-  ): SyncMatchByBuilder<
-    TValue,
-    TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, EntryTags<TEntries>>>,
-    TOutput | EntryReturn<TEntries>
-  >
-
-  partial<const TEntries extends DiagnosticTupleCaseList<TRemaining, TPath>>(
-    entries: TEntries,
-    ...diagnostic: DiagnosticArgs<PartialEntriesArgument<PathValue<TRemaining, TPath>, EntryTags<TEntries>>>
-  ): SyncMatchByBuilder<
-    TValue,
-    TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, EntryTags<TEntries>>>,
-    TOutput | EntryReturn<TEntries>
-  >
   partial(handlersOrEntries: unknown, ..._diagnostic: readonly unknown[]): unknown {
-    const cases = normalizeCaseInput(handlersOrEntries)
+    if (this.matched) {
+      resolveCaseInputHandler(handlersOrEntries, undefined)
+      return this
+    }
 
-    return new SyncMatchByBuilderImpl<TValue, TPath, unknown, TOutput | unknown>(
-      this.value,
-      this.path,
-      appendCases(this.handled, cases),
-    )
+    const tag = this.resolveTag()
+    const handler =
+      !Array.isArray(handlersOrEntries) && typeof handlersOrEntries !== 'function'
+        ? resolveCaseMapHandler(handlersOrEntries, tag)
+        : resolveCaseInputHandler(handlersOrEntries, tag)
+
+    if (handler) {
+      return new SyncMatchByBuilderImpl<TValue, TPath, unknown, unknown>(
+        this.value,
+        this.path,
+        tag,
+        true,
+        true,
+        handler(this.value),
+      )
+    }
+
+    return this.hasTag
+      ? this
+      : new SyncMatchByBuilderImpl<TValue, TPath, unknown, unknown>(this.value, this.path, tag, true, false, undefined)
   }
 
-  otherwise<const TResult>(handler: (value: TRemaining) => TResult): TOutput | TResult
   otherwise(handler: unknown): unknown {
     assertFunction(handler, 'matchBy(...).otherwise(...) handler')
-    return evaluate(this.value, this.path, this.handled, false, handler)
+    if (this.matched) return this.output
+    return handler(this.value)
   }
 
-  exhaustive(): TOutput
   exhaustive(): unknown {
-    return evaluate(this.value, this.path, this.handled, true, undefined)
+    if (this.matched) return this.output
+    const tag = this.resolveTag()
+    throw new NonExhaustiveMatchError(this.value, {
+      matcher: 'matchBy',
+      path: pathToString(this.path),
+      tag,
+    })
   }
 }

@@ -20,15 +20,29 @@ type SuggestedPatternArgs<TPatterns extends readonly unknown[]> = {
   readonly [K in keyof TPatterns]: SuggestedPattern<TPatterns[K]>
 }
 
+type NextOutput<TOutput, TExpected, TResult> = [unknown] extends [TExpected] ? TOutput | TResult : TExpected
+type TerminalOutput<TOutput, TExpected> = [unknown] extends [TExpected] ? TOutput : TExpected
+
 /**
  * Fluent synchronous matcher returned by `match(value)`.
  *
- * Add branches with `.with(...)` and `.when(...)`, then finish with
- * `.exhaustive()` for closed unions or `.otherwise(...)` for an explicit
- * fallback. The builder tracks remaining union members so exhaustive terminals
- * can report missing cases at compile time.
+ * Add branches with `.with(...)` and `.when(...)`, optionally lock the branch
+ * return type with `.returnType<T>()`, then finish with `.exhaustive()` for
+ * closed unions or `.otherwise(...)` for an explicit fallback.
  */
-export interface SyncMatchBuilder<TValue, TRemaining, TOutput> {
+export interface SyncMatchBuilder<TValue, TRemaining, TOutput, TExpected = unknown> {
+  /**
+   * Constrains all subsequent branch handlers and the terminal result to `TResult`.
+   *
+   * Use this in reducers or UI renderers when returning the wrong shape should
+   * report an error directly at the offending branch instead of at the enclosing
+   * function return statement.
+   *
+   * @typeParam TResult - Expected output type for all subsequent branches.
+   * @returns The same matcher with its branch return type constrained to `TResult`.
+   */
+  returnType<TResult>(): SyncMatchBuilder<TValue, TRemaining, TOutput, TResult>
+
   /**
    * Adds one structural pattern branch.
    *
@@ -40,10 +54,15 @@ export interface SyncMatchBuilder<TValue, TRemaining, TOutput> {
    * @returns A new builder with matched cases removed from the remaining input union.
    * @see https://github.com/DiegoGBrisa/ts-match#withpattern-handler
    */
-  with<const TPattern extends MatchPatternSuggestion<TRemaining>, const TResult>(
+  with<const TPattern extends MatchPatternSuggestion<TRemaining>, const TResult extends TExpected>(
     pattern: SuggestedPattern<TPattern>,
     handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
-  ): SyncMatchBuilder<TValue, RemainingAfterPattern<TRemaining, TPattern>, TOutput | TResult>
+  ): SyncMatchBuilder<
+    TValue,
+    RemainingAfterPattern<TRemaining, TPattern>,
+    NextOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
   /**
    * Adds one validated structural pattern branch, including `P.*` helper patterns.
@@ -57,10 +76,15 @@ export interface SyncMatchBuilder<TValue, TRemaining, TOutput> {
    * @returns A new builder with matched cases removed from the remaining input union.
    * @see https://github.com/DiegoGBrisa/ts-match#patterns
    */
-  with<const TPattern, const TResult>(
+  with<const TPattern, const TResult extends TExpected>(
     pattern: TPattern & MatchPatternArgument<TRemaining, TPattern>,
     handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
-  ): SyncMatchBuilder<TValue, RemainingAfterPattern<TRemaining, TPattern>, TOutput | TResult>
+  ): SyncMatchBuilder<
+    TValue,
+    RemainingAfterPattern<TRemaining, TPattern>,
+    NextOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
   /**
    * Adds several alternative patterns that share one handler.
@@ -78,13 +102,18 @@ export interface SyncMatchBuilder<TValue, TRemaining, TOutput> {
       MatchPatternSuggestion<TRemaining>,
       ...MatchPatternSuggestion<TRemaining>[],
     ],
-    const TResult,
+    const TResult extends TExpected,
   >(
     ...args: [
       ...patterns: SuggestedPatternArgs<TPatterns>,
       handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
     ]
-  ): SyncMatchBuilder<TValue, RemainingAfterPatterns<TRemaining, TPatterns[number]>, TOutput | TResult>
+  ): SyncMatchBuilder<
+    TValue,
+    RemainingAfterPatterns<TRemaining, TPatterns[number]>,
+    NextOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
   /**
    * Adds several validated structural patterns, including `P.*` helper patterns.
@@ -96,12 +125,17 @@ export interface SyncMatchBuilder<TValue, TRemaining, TOutput> {
    * @returns A new builder with every supplied pattern removed from the remaining input union.
    * @see https://github.com/DiegoGBrisa/ts-match#patterns
    */
-  with<const TPatterns extends readonly [unknown, unknown, ...unknown[]], const TResult>(
+  with<const TPatterns extends readonly [unknown, unknown, ...unknown[]], const TResult extends TExpected>(
     ...args: [
       ...patterns: MatchPatternArgs<TRemaining, TPatterns>,
       handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
     ]
-  ): SyncMatchBuilder<TValue, RemainingAfterPatterns<TRemaining, TPatterns[number]>, TOutput | TResult>
+  ): SyncMatchBuilder<
+    TValue,
+    RemainingAfterPatterns<TRemaining, TPatterns[number]>,
+    NextOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
   /**
    * Adds a type-guard predicate branch.
@@ -115,10 +149,10 @@ export interface SyncMatchBuilder<TValue, TRemaining, TOutput> {
    * @returns A new builder with the guarded type removed from the remaining union.
    * @see https://github.com/DiegoGBrisa/ts-match#whenpredicate-handler
    */
-  when<TGuarded extends TRemaining, const TResult>(
+  when<TGuarded extends TRemaining, const TResult extends TExpected>(
     predicate: (value: TRemaining) => value is TGuarded,
     handler: (value: TGuarded) => TResult,
-  ): SyncMatchBuilder<TValue, Exclude<TRemaining, TGuarded>, TOutput | TResult>
+  ): SyncMatchBuilder<TValue, Exclude<TRemaining, TGuarded>, NextOutput<TOutput, TExpected, TResult>, TExpected>
 
   /**
    * Adds a boolean predicate branch.
@@ -131,10 +165,10 @@ export interface SyncMatchBuilder<TValue, TRemaining, TOutput> {
    * @returns A new builder with the same remaining input union.
    * @see https://github.com/DiegoGBrisa/ts-match#whenpredicate-handler
    */
-  when<const TResult>(
+  when<const TResult extends TExpected>(
     predicate: (value: TRemaining) => boolean,
     handler: (value: TRemaining) => TResult,
-  ): SyncMatchBuilder<TValue, TRemaining, TOutput | TResult>
+  ): SyncMatchBuilder<TValue, TRemaining, NextOutput<TOutput, TExpected, TResult>, TExpected>
 
   /**
    * Finishes the match with an explicit fallback handler.
@@ -147,7 +181,9 @@ export interface SyncMatchBuilder<TValue, TRemaining, TOutput> {
    * @returns Matched branch output or fallback output.
    * @see https://github.com/DiegoGBrisa/ts-match#otherwisehandler
    */
-  otherwise<const TResult>(handler: (value: TRemaining) => TResult): TOutput | TResult
+  otherwise<const TResult extends TExpected>(
+    handler: (value: TRemaining) => TResult,
+  ): NextOutput<TOutput, TExpected, TResult>
 
   /**
    * Finishes the match and requires all known cases to be covered.
@@ -162,6 +198,6 @@ export interface SyncMatchBuilder<TValue, TRemaining, TOutput> {
    * @see https://github.com/DiegoGBrisa/ts-match#missing-exhaustive-cases
    */
   exhaustive(
-    this: SyncMatchBuilder<TValue, TRemaining, TOutput> & NonExhaustiveMatchArgument<TRemaining, 'match'>,
-  ): TOutput
+    this: SyncMatchBuilder<TValue, TRemaining, TOutput, TExpected> & NonExhaustiveMatchArgument<TRemaining, 'match'>,
+  ): TerminalOutput<TOutput, TExpected>
 }

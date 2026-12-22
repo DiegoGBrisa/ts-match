@@ -13,8 +13,15 @@
  */
 export function ownEnumerableKeys(value: object): PropertyKey[] {
   const stringKeys = Object.keys(value)
-  const symbolKeys = Object.getOwnPropertySymbols(value).filter((key) =>
-    Object.prototype.propertyIsEnumerable.call(value, key),
-  )
-  return [...stringKeys, ...symbolKeys]
+  const symbolKeys = Object.getOwnPropertySymbols(value)
+  if (symbolKeys.length === 0) return stringKeys
+
+  const keys: PropertyKey[] = stringKeys
+  for (let index = 0; index < symbolKeys.length; index += 1) {
+    const symbolKey = symbolKeys[index]
+    if (symbolKey !== undefined && Object.prototype.propertyIsEnumerable.call(value, symbolKey)) {
+      keys.push(symbolKey)
+    }
+  }
+  return keys
 }

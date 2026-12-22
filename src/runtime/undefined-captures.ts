@@ -30,6 +30,7 @@ function captureUndefinedFromBuiltIn(pattern: BuiltInPattern, selection: Selecti
   if (captureUndefinedFromSelection(pattern, selection, options)) return
   if (captureUndefinedFromCollect(pattern, selection, options)) return
   if (captureUndefinedFromUnion(pattern, selection, options)) return
+  if (captureUndefinedFromIntersection(pattern, selection, options)) return
   if (captureUndefinedFromUnary(pattern, selection, options)) return
   if (captureUndefinedFromCollection(pattern, selection, options)) return
   validateRepeatedSelectionContainers(pattern)
@@ -87,6 +88,12 @@ function captureUndefinedFromUnion(pattern: BuiltInPattern, selection: Selection
     mergeUnionAlternativeSelection(unionSelection, alternativeSelection)
   }
   appendSelectionCaptures(selection, unionSelection)
+  return true
+}
+
+function captureUndefinedFromIntersection(pattern: BuiltInPattern, selection: SelectionState, options: MatchOptions) {
+  if (pattern[PATTERN_TOKEN] !== 'intersection') return false
+  for (const member of pattern.patterns) captureUndefinedSelections(member, selection, options)
   return true
 }
 

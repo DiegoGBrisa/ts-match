@@ -1,33 +1,27 @@
 import { NORMAL_OPTIONS, isObject, isPattern, type MatchOptions } from './core.js'
 import { selectedPayload, type SelectionState } from './selection.js'
-import { containsCollect, containsSelect, validatePatternCaptureUsage } from './selection-rules.js'
+import { hasAnyCapture } from './pattern-cache.js'
+import { validatePatternCaptureUsage } from './selection-rules.js'
 import { matchBuiltInPattern } from './built-ins.js'
 import { matchTuple, objectPatternMatches } from './object-structures.js'
+import { describePatternMismatchWithMatcher, type MismatchDetail } from './mismatch.js'
 
-function matchesPattern(
+export type { MismatchDetail }
+
+export function describePatternMismatch(pattern: unknown, value: unknown): MismatchDetail {
+  return describePatternMismatchWithMatcher(matchesPattern, pattern, value)
+}
+
+export function matchesPattern(
   value: unknown,
   pattern: unknown,
   selection: SelectionState | undefined = undefined,
   options: MatchOptions = NORMAL_OPTIONS,
-) {
+): boolean {
   if (isPattern(pattern)) return matchBuiltInPattern(matchesPattern, value, pattern, selection, options)
   if (Array.isArray(pattern)) return matchTuple(matchesPattern, value, pattern, selection, options)
   if (isObject(pattern)) return objectPatternMatches(matchesPattern, value, pattern, selection, options)
   return Object.is(value, pattern)
-}
-
-/**
- * Determines whether a standalone pattern check needs capture validation.
- *
- * `isMatching` and `assertMatching` do not use captured payloads, but they still
- * need to reject invalid selection placements when selections appear.
- *
- * @param pattern - Pattern structure to inspect.
- * @returns `true` when selection validation should run.
- * @see https://github.com/DiegoGBrisa/ts-match#invalid-pattern-helper-placement
- */
-function needsSelectionValidation(pattern: unknown) {
-  return containsSelect(pattern) || containsCollect(pattern)
 }
 
 /**
@@ -42,10 +36,26 @@ function needsSelectionValidation(pattern: unknown) {
  * @see https://github.com/DiegoGBrisa/ts-match#ismatching
  */
 export function matchesPatternWithSelectionValidation(value: unknown, pattern: unknown): boolean {
-  if (!needsSelectionValidation(pattern)) return matchesPattern(value, pattern)
+  if (!hasAnyCapture(pattern)) return matchesPattern(value, pattern)
   validatePatternCaptureUsage(pattern)
   const selection: SelectionState = { mode: 'none', anonymous: undefined, named: undefined, collected: undefined }
   return matchesPattern(value, pattern, selection)
+}
+
+/**
+ * Creates a pre-analyzed reusable predicate for curried `isMatching(pattern)`.
+ *
+ * Built-in `P.*` patterns (which are frozen) avoid per-call capture analysis and
+ * selection-state allocation on every invocation of the returned guard.
+ */
+export function createPatternMatcher(pattern: unknown) {
+  if (!isObject(pattern)) {
+    return (candidate: unknown) => Object.is(candidate, pattern)
+  }
+  if (isPattern(pattern) && !hasAnyCapture(pattern)) {
+    return (candidate: unknown) => matchesPattern(candidate, pattern)
+  }
+  return (candidate: unknown) => matchesPatternWithSelectionValidation(candidate, pattern)
 }
 
 /**
@@ -56,9 +66,28 @@ export function matchesPatternWithSelectionValidation(value: unknown, pattern: u
  *
  * @see https://github.com/DiegoGBrisa/ts-match#handler-parameters-are-narrowed
  */
-interface MatchAttempt {
+export interface MatchAttempt {
   readonly matched: boolean
   readonly payload: unknown
+}
+
+const UNMATCHED_ATTEMPT: MatchAttempt = { matched: false, payload: undefined }
+
+/**
+ * Evaluates a single pattern against a value without wrapping in an array.
+ */
+export function attemptSingleMatch(value: unknown, pattern: unknown): MatchAttempt {
+  if (!hasAnyCapture(pattern)) {
+    return matchesPattern(value, pattern) ? { matched: true, payload: value } : UNMATCHED_ATTEMPT
+  }
+
+  validatePatternCaptureUsage(pattern)
+  const selection: SelectionState = { mode: 'none', anonymous: undefined, named: undefined, collected: undefined }
+  if (!matchesPattern(value, pattern, selection)) return UNMATCHED_ATTEMPT
+
+  if (selection.mode === 'anonymous') return { matched: true, payload: selection.anonymous }
+  if (selection.mode === 'named') return { matched: true, payload: selectedPayload(selection) }
+  return { matched: true, payload: value }
 }
 
 /**
@@ -73,15 +102,10 @@ interface MatchAttempt {
  * @see https://github.com/DiegoGBrisa/ts-match#withpattern-handler
  */
 export function attemptMatch(value: unknown, patterns: readonly unknown[]): MatchAttempt {
-  for (const pattern of patterns) {
-    validatePatternCaptureUsage(pattern)
-    const selection: SelectionState = { mode: 'none', anonymous: undefined, named: undefined, collected: undefined }
-    if (!matchesPattern(value, pattern, selection)) continue
-
-    if (selection.mode === 'anonymous') return { matched: true, payload: selection.anonymous }
-    if (selection.mode === 'named') return { matched: true, payload: selectedPayload(selection) }
-    return { matched: true, payload: value }
+  for (let index = 0; index < patterns.length; index += 1) {
+    const attempt = attemptSingleMatch(value, patterns[index])
+    if (attempt.matched) return attempt
   }
 
-  return { matched: false, payload: undefined }
+  return UNMATCHED_ATTEMPT
 }

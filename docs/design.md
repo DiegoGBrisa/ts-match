@@ -86,6 +86,7 @@ Supported helpers:
 - `P.temporal`, `P.temporalInstant`, `P.temporalPlainDate`, `P.temporalPlainTime`, `P.temporalPlainDateTime`, `P.temporalZonedDateTime`, `P.temporalDuration`, `P.temporalPlainYearMonth`, `P.temporalPlainMonthDay`
 - `P.literal(value)`
 - `P.union(...)`
+- `P.intersection(...)`
 - `P.exclude(pattern)`
 - `P.optional(pattern)`
 - `P.array(pattern)`
@@ -175,7 +176,7 @@ Out of scope for the current helper batches:
 ## Assertion helpers
 
 - `isMatching(pattern, value)` and `isMatching(pattern)(value)` return type guards.
-- `assertMatching(pattern, value)` throws `PatternMismatchError` or narrows the value after the call.
+- `assertMatching(pattern, value)` throws `PatternMismatchError` (including lazy `mismatchPath`, `reason`, and formatted `P.*`/built-in previews) or narrows the value after the call.
 - `.exhaustive()` throws `NonExhaustiveMatchError` at runtime if unexpected data reaches an impossible branch.
 
 ## Compatibility principle

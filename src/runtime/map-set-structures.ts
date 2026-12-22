@@ -59,13 +59,16 @@ export function homogeneousMapMatches(
 ) {
   if (!(value instanceof Map)) return false
 
+  const itemOptions = repeatedOptions(options)
   for (const [entryKey, entryValue] of value) {
-    if (!matcher(entryKey, keyPattern, selection, repeatedOptions(options))) return false
-    if (!matcher(entryValue, valuePattern, selection, repeatedOptions(options))) return false
+    if (!matcher(entryKey, keyPattern, selection, itemOptions)) return false
+    if (!matcher(entryValue, valuePattern, selection, itemOptions)) return false
   }
 
-  ensureCollectedArrays(selection, keyPattern)
-  ensureCollectedArrays(selection, valuePattern)
+  if (selection) {
+    ensureCollectedArrays(selection, keyPattern)
+    ensureCollectedArrays(selection, valuePattern)
+  }
   return true
 }
 
@@ -88,6 +91,8 @@ export function requiredMapEntriesMatch(
   options: MatchOptions,
 ) {
   if (!(value instanceof Map)) return false
+  if (value.size < entries.length) return false
+  if (options.exact && value.size !== entries.length) return false
 
   const runtimeEntries = [...value.entries()]
   const usedIndexes = new Set<number>()
@@ -107,8 +112,7 @@ export function requiredMapEntriesMatch(
     usedIndexes.add(consumedIndex)
   }
 
-  if (options.exact && usedIndexes.size !== value.size) return false
-  ensureCollectedArrays(selection, entries)
+  if (selection) ensureCollectedArrays(selection, entries)
   return true
 }
 
@@ -129,11 +133,12 @@ export function homogeneousSetMatches(
 ) {
   if (!(value instanceof Set)) return false
 
+  const itemOptions = repeatedOptions(options)
   for (const setValue of value) {
-    if (!matcher(setValue, valuePattern, selection, repeatedOptions(options))) return false
+    if (!matcher(setValue, valuePattern, selection, itemOptions)) return false
   }
 
-  ensureCollectedArrays(selection, valuePattern)
+  if (selection) ensureCollectedArrays(selection, valuePattern)
   return true
 }
 
@@ -156,9 +161,12 @@ export function requiredSetValuesMatch(
   options: MatchOptions,
 ) {
   if (!(value instanceof Set)) return false
+  if (value.size < patterns.length) return false
+  if (options.exact && value.size !== patterns.length) return false
 
   const runtimeValues = [...value.values()]
   const usedIndexes = new Set<number>()
+  const itemOptions = repeatedOptions(options)
 
   for (const valuePattern of patterns) {
     let consumedIndex: number | undefined
@@ -166,9 +174,9 @@ export function requiredSetValuesMatch(
       if (usedIndexes.has(index)) continue
       if (selection) {
         const valueSelection = cloneSelection(selection)
-        if (!matcher(runtimeValues[index], valuePattern, valueSelection, repeatedOptions(options))) continue
+        if (!matcher(runtimeValues[index], valuePattern, valueSelection, itemOptions)) continue
         commitSelection(selection, valueSelection)
-      } else if (!matcher(runtimeValues[index], valuePattern, undefined, repeatedOptions(options))) {
+      } else if (!matcher(runtimeValues[index], valuePattern, undefined, itemOptions)) {
         continue
       }
       consumedIndex = index
@@ -179,7 +187,6 @@ export function requiredSetValuesMatch(
     usedIndexes.add(consumedIndex)
   }
 
-  if (options.exact && usedIndexes.size !== value.size) return false
-  ensureCollectedArrays(selection, patterns)
+  if (selection) ensureCollectedArrays(selection, patterns)
   return true
 }

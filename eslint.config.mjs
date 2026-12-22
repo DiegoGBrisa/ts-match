@@ -173,10 +173,4 @@ export default tseslint.config(
       'no-restricted-properties': 'off',
     },
   },
-  {
-    files: ['src/types/**/*.ts'],
-    rules: {
-      '@typescript-eslint/no-namespace': 'off',
-    },
-  },
 )

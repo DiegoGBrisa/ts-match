@@ -1,25 +1,14 @@
 import { NonExhaustiveMatchError } from '../errors/index.js'
 import { evaluatePromiseExhaustive, evaluatePromiseOtherwise, safeResult } from '../promise/index.js'
-import { attemptMatch } from '../runtime/index.js'
-import type {
-  AwaitedReturn,
-  BuiltInPattern,
-  HandlerInput,
-  MatchPatternArgument,
-  MatchPatternSuggestion,
-  MatchPromiseResult,
-  RemainingAfterPattern,
-  RemainingAfterPatterns,
-} from '../types/index.js'
+import { attemptMatch, attemptSingleMatch } from '../runtime/index.js'
+import type { SyncMatchHandlerBuilder } from './handler-builder.js'
 import type { PromiseMatchBuilder } from './promise-builder.js'
 import type { SyncMatchBuilder } from './sync-builder.js'
 
 type UnknownHandler = (value: unknown) => unknown
 type UnknownPredicate = (value: unknown) => boolean
 
-type SyncMatchState = { readonly matched: false } | { readonly matched: true; readonly value: unknown }
-
-type PromiseMatchClause =
+type StoredMatchClause =
   | {
       readonly type: 'patterns'
       readonly patterns: readonly unknown[]
@@ -31,20 +20,7 @@ type PromiseMatchClause =
       readonly handler: UnknownHandler
     }
 
-type NoInferValue<T> = [T][T extends unknown ? 0 : never]
-
-type MatchPatternArgs<TValue, TPatterns extends readonly unknown[]> = {
-  readonly [K in keyof TPatterns]: TPatterns[K] & MatchPatternArgument<TValue, TPatterns[K]>
-}
-
-type SuggestedPattern<TPattern> = TPattern extends BuiltInPattern ? never : TPattern
-
-type SuggestedPatternArgs<TPatterns extends readonly unknown[]> = {
-  readonly [K in keyof TPatterns]: SuggestedPattern<TPatterns[K]>
-}
-
 const MIN_WITH_ARGUMENTS = 2
-const UNMATCHED_SYNC_STATE: SyncMatchState = { matched: false }
 
 /** Validates that an unknown runtime argument is callable before using it as a handler. */
 function assertFunction(value: unknown, label: string): asserts value is UnknownHandler {
@@ -59,7 +35,7 @@ function assertPredicate(value: unknown, label: string): asserts value is Unknow
 /** Splits a variadic `.with(...)` call into patterns and a trailing handler. */
 function splitPatternsAndHandler(
   args: readonly unknown[],
-  apiLabel: 'match(...).with(...)' | 'match.promise(...).with(...)',
+  apiLabel: 'match(...).with(...)' | 'match.promise(...).with(...)' | 'match.handler().with(...)',
 ): {
   readonly patterns: readonly unknown[]
   readonly handler: UnknownHandler
@@ -71,16 +47,6 @@ function splitPatternsAndHandler(
   return { patterns: args.slice(0, -1), handler }
 }
 
-/** Evaluates one synchronous `.with(...)` clause against the current match state. */
-function evaluateSyncPatternState(value: unknown, state: SyncMatchState, args: readonly unknown[]): SyncMatchState {
-  const { patterns, handler } = splitPatternsAndHandler(args, 'match(...).with(...)')
-  if (state.matched) return state
-
-  const attempt = attemptMatch(value, patterns)
-  if (!attempt.matched) return UNMATCHED_SYNC_STATE
-  return { matched: true, value: handler(attempt.payload) }
-}
-
 /** Normalizes promise handler execution so sync throws become rejections and thenables are awaited. */
 function callPromiseHandler(handler: UnknownHandler, value: unknown): Promise<unknown> {
   try {
@@ -90,16 +56,47 @@ function callPromiseHandler(handler: UnknownHandler, value: unknown): Promise<un
   }
 }
 
-/** Evaluates stored promise-match clauses after the input value has been resolved. */
-function evaluatePromiseClauses(
+/** Evaluates stored clauses synchronously for compiled `match.handler()` functions. */
+function evaluateSyncClauses(
   value: unknown,
-  clauses: readonly PromiseMatchClause[],
+  clauses: readonly StoredMatchClause[],
   exhaustive: boolean,
   fallback: UnknownHandler | undefined,
 ): unknown {
-  for (const clause of clauses) {
+  for (let index = 0; index < clauses.length; index += 1) {
+    const clause = clauses[index]
+    if (!clause) continue
     if (clause.type === 'patterns') {
-      const attempt = attemptMatch(value, clause.patterns)
+      const attempt =
+        clause.patterns.length === 1
+          ? attemptSingleMatch(value, clause.patterns[0])
+          : attemptMatch(value, clause.patterns)
+      if (attempt.matched) return clause.handler(attempt.payload)
+      continue
+    }
+
+    if (clause.predicate(value)) return clause.handler(value)
+  }
+
+  if (!exhaustive && fallback) return fallback(value)
+  throw new NonExhaustiveMatchError(value, { matcher: 'match' })
+}
+
+/** Evaluates stored promise-match clauses after the input value has been resolved. */
+function evaluatePromiseClauses(
+  value: unknown,
+  clauses: readonly StoredMatchClause[],
+  exhaustive: boolean,
+  fallback: UnknownHandler | undefined,
+): unknown {
+  for (let index = 0; index < clauses.length; index += 1) {
+    const clause = clauses[index]
+    if (!clause) continue
+    if (clause.type === 'patterns') {
+      const attempt =
+        clause.patterns.length === 1
+          ? attemptSingleMatch(value, clause.patterns[0])
+          : attemptMatch(value, clause.patterns)
       if (attempt.matched) return callPromiseHandler(clause.handler, attempt.payload)
       continue
     }
@@ -112,151 +109,114 @@ function evaluatePromiseClauses(
 }
 
 /** Runtime implementation for synchronous match chains. */
-class SyncMatchBuilderImpl<TValue, TRemaining, TOutput> {
+class SyncMatchBuilderImpl {
   constructor(
-    private readonly value: TValue,
-    private readonly state: SyncMatchState,
+    private readonly value: unknown,
+    private readonly matched: boolean,
+    private readonly output: unknown,
   ) {}
 
-  with<const TPattern extends MatchPatternSuggestion<TRemaining>, const TResult>(
-    pattern: SuggestedPattern<TPattern>,
-    handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
-  ): SyncMatchBuilder<TValue, RemainingAfterPattern<TRemaining, TPattern>, TOutput | TResult>
-  with<const TPattern, const TResult>(
-    pattern: TPattern & MatchPatternArgument<TRemaining, TPattern>,
-    handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
-  ): SyncMatchBuilder<TValue, RemainingAfterPattern<TRemaining, TPattern>, TOutput | TResult>
-  with<
-    const TPatterns extends readonly [
-      MatchPatternSuggestion<TRemaining>,
-      MatchPatternSuggestion<TRemaining>,
-      ...MatchPatternSuggestion<TRemaining>[],
-    ],
-    const TResult,
-  >(
-    ...args: [
-      ...patterns: SuggestedPatternArgs<TPatterns>,
-      handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
-    ]
-  ): SyncMatchBuilder<TValue, RemainingAfterPatterns<TRemaining, TPatterns[number]>, TOutput | TResult>
-  with<const TPatterns extends readonly [unknown, unknown, ...unknown[]], const TResult>(
-    ...args: [
-      ...patterns: MatchPatternArgs<TRemaining, TPatterns>,
-      handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
-    ]
-  ): SyncMatchBuilder<TValue, RemainingAfterPatterns<TRemaining, TPatterns[number]>, TOutput | TResult>
-  with(...args: readonly unknown[]): SyncMatchBuilder<TValue, unknown, TOutput | unknown> {
-    return new SyncMatchBuilderImpl<TValue, unknown, TOutput | unknown>(
-      this.value,
-      evaluateSyncPatternState(this.value, this.state, args),
-    )
+  with(...args: readonly unknown[]): unknown {
+    if (args.length < MIN_WITH_ARGUMENTS) throw new TypeError('match(...).with(...) requires a pattern and handler.')
+
+    const handler = args[args.length - 1]
+    assertFunction(handler, 'match(...).with(...) handler')
+    if (this.matched) return this
+
+    if (args.length === MIN_WITH_ARGUMENTS) {
+      const attempt = attemptSingleMatch(this.value, args[0])
+      if (!attempt.matched) return this
+      return new SyncMatchBuilderImpl(this.value, true, handler(attempt.payload))
+    }
+
+    for (let index = 0; index < args.length - 1; index += 1) {
+      const attempt = attemptSingleMatch(this.value, args[index])
+      if (attempt.matched) return new SyncMatchBuilderImpl(this.value, true, handler(attempt.payload))
+    }
+    return this
   }
 
-  when<TGuarded extends TRemaining, const TResult>(
-    predicate: (value: TRemaining) => value is TGuarded,
-    handler: (value: TGuarded) => TResult,
-  ): SyncMatchBuilder<TValue, Exclude<TRemaining, TGuarded>, TOutput | TResult>
-  when<const TResult>(
-    predicate: (value: TRemaining) => boolean,
-    handler: (value: TRemaining) => TResult,
-  ): SyncMatchBuilder<TValue, TRemaining, TOutput | TResult>
-  when(predicate: unknown, handler: unknown): SyncMatchBuilder<TValue, unknown, TOutput | unknown> {
+  when(predicate: unknown, handler: unknown): unknown {
     assertPredicate(predicate, 'match(...).when(...) predicate')
     assertFunction(handler, 'match(...).when(...) handler')
-    if (this.state.matched) {
-      return new SyncMatchBuilderImpl<TValue, unknown, TOutput | unknown>(this.value, this.state)
-    }
-    if (!predicate(this.value)) {
-      return new SyncMatchBuilderImpl<TValue, unknown, TOutput | unknown>(this.value, UNMATCHED_SYNC_STATE)
-    }
-    return new SyncMatchBuilderImpl<TValue, unknown, TOutput | unknown>(this.value, {
-      matched: true,
-      value: handler(this.value),
-    })
+    if (this.matched || !predicate(this.value)) return this
+    return new SyncMatchBuilderImpl(this.value, true, handler(this.value))
   }
 
-  otherwise<const TResult>(handler: (value: TRemaining) => TResult): TOutput | TResult
+  returnType(): unknown {
+    return this
+  }
+
   otherwise(handler: unknown): unknown {
     assertFunction(handler, 'match(...).otherwise(...) handler')
-    if (this.state.matched) return this.state.value
+    if (this.matched) return this.output
     return handler(this.value)
   }
 
-  exhaustive(): TOutput
   exhaustive(): unknown {
-    if (this.state.matched) return this.state.value
+    if (this.matched) return this.output
     throw new NonExhaustiveMatchError(this.value, { matcher: 'match' })
   }
 }
 
+/** Runtime implementation for reusable compiled `match.handler<T>()` matchers. */
+class SyncMatchHandlerBuilderImpl {
+  constructor(private readonly clauses: readonly StoredMatchClause[]) {}
+
+  with(...args: readonly unknown[]): unknown {
+    const { patterns, handler } = splitPatternsAndHandler(args, 'match.handler().with(...)')
+    return new SyncMatchHandlerBuilderImpl([...this.clauses, { type: 'patterns', patterns, handler }])
+  }
+
+  when(predicate: unknown, handler: unknown): unknown {
+    assertPredicate(predicate, 'match.handler().when(...) predicate')
+    assertFunction(handler, 'match.handler().when(...) handler')
+    return new SyncMatchHandlerBuilderImpl([...this.clauses, { type: 'predicate', predicate, handler }])
+  }
+
+  returnType(): unknown {
+    return this
+  }
+
+  otherwise(handler: unknown): (value: unknown) => unknown {
+    assertFunction(handler, 'match.handler().otherwise(...) handler')
+    const compiled = this.clauses
+    return (value: unknown) => evaluateSyncClauses(value, compiled, false, handler)
+  }
+
+  exhaustive(): (value: unknown) => unknown {
+    const compiled = this.clauses
+    return (value: unknown) => evaluateSyncClauses(value, compiled, true, undefined)
+  }
+}
+
 /** Runtime implementation for promise-aware match chains. */
-class PromiseMatchBuilderImpl<TInput, TRemaining, TOutput> {
+class PromiseMatchBuilderImpl {
   constructor(
-    private readonly input: TInput,
-    private readonly clauses: readonly PromiseMatchClause[],
+    private readonly input: unknown,
+    private readonly clauses: readonly StoredMatchClause[],
   ) {}
 
-  with<const TPattern extends MatchPatternSuggestion<TRemaining>, const TResult>(
-    pattern: SuggestedPattern<TPattern>,
-    handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
-  ): PromiseMatchBuilder<TInput, RemainingAfterPattern<TRemaining, TPattern>, TOutput | TResult>
-  with<const TPattern, const TResult>(
-    pattern: TPattern & MatchPatternArgument<TRemaining, TPattern>,
-    handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
-  ): PromiseMatchBuilder<TInput, RemainingAfterPattern<TRemaining, TPattern>, TOutput | TResult>
-  with<
-    const TPatterns extends readonly [
-      MatchPatternSuggestion<TRemaining>,
-      MatchPatternSuggestion<TRemaining>,
-      ...MatchPatternSuggestion<TRemaining>[],
-    ],
-    const TResult,
-  >(
-    ...args: [
-      ...patterns: SuggestedPatternArgs<TPatterns>,
-      handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
-    ]
-  ): PromiseMatchBuilder<TInput, RemainingAfterPatterns<TRemaining, TPatterns[number]>, TOutput | TResult>
-  with<const TPatterns extends readonly [unknown, unknown, ...unknown[]], const TResult>(
-    ...args: [
-      ...patterns: MatchPatternArgs<TRemaining, TPatterns>,
-      handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
-    ]
-  ): PromiseMatchBuilder<TInput, RemainingAfterPatterns<TRemaining, TPatterns[number]>, TOutput | TResult>
-  with(...args: readonly unknown[]): PromiseMatchBuilder<TInput, unknown, TOutput | unknown> {
+  with(...args: readonly unknown[]): unknown {
     const { patterns, handler } = splitPatternsAndHandler(args, 'match.promise(...).with(...)')
-    return new PromiseMatchBuilderImpl<TInput, unknown, TOutput | unknown>(this.input, [
-      ...this.clauses,
-      { type: 'patterns', patterns, handler },
-    ])
+    return new PromiseMatchBuilderImpl(this.input, [...this.clauses, { type: 'patterns', patterns, handler }])
   }
 
-  when<TGuarded extends TRemaining, const TResult>(
-    predicate: (value: TRemaining) => value is TGuarded,
-    handler: (value: TGuarded) => TResult,
-  ): PromiseMatchBuilder<TInput, Exclude<TRemaining, TGuarded>, TOutput | TResult>
-  when<const TResult>(
-    predicate: (value: TRemaining) => boolean,
-    handler: (value: TRemaining) => TResult,
-  ): PromiseMatchBuilder<TInput, TRemaining, TOutput | TResult>
-  when(predicate: unknown, handler: unknown): PromiseMatchBuilder<TInput, unknown, TOutput | unknown> {
+  when(predicate: unknown, handler: unknown): unknown {
     assertPredicate(predicate, 'match.promise(...).when(...) predicate')
     assertFunction(handler, 'match.promise(...).when(...) handler')
-    return new PromiseMatchBuilderImpl<TInput, unknown, TOutput | unknown>(this.input, [
-      ...this.clauses,
-      { type: 'predicate', predicate, handler },
-    ])
+    return new PromiseMatchBuilderImpl(this.input, [...this.clauses, { type: 'predicate', predicate, handler }])
   }
 
-  otherwise<const TResult>(handler: (value: TRemaining) => TResult): Promise<AwaitedReturn<TOutput | TResult>>
+  returnType(): unknown {
+    return this
+  }
+
   otherwise(handler: unknown): Promise<unknown> {
     return this.otherwiseUnchecked(handler)
   }
 
-  safeOtherwise<const TResult>(
-    handler: (value: TRemaining) => TResult,
-  ): Promise<MatchPromiseResult<AwaitedReturn<TOutput | TResult>>>
-  safeOtherwise(handler: unknown): Promise<MatchPromiseResult<unknown>> {
+  safeOtherwise(handler: unknown): Promise<unknown> {
     return safeResult(() => this.otherwiseUnchecked(handler))
   }
 
@@ -270,25 +230,30 @@ class PromiseMatchBuilderImpl<TInput, TRemaining, TOutput> {
     )
   }
 
-  exhaustive(): Promise<AwaitedReturn<TOutput>>
   exhaustive(): Promise<unknown> {
     return evaluatePromiseExhaustive(this.input, (value) =>
       evaluatePromiseClauses(value, this.clauses, true, undefined),
     )
   }
 
-  safeExhaustive(): Promise<MatchPromiseResult<AwaitedReturn<TOutput>>>
-  safeExhaustive(): Promise<MatchPromiseResult<unknown>> {
+  safeExhaustive(): Promise<unknown> {
     return safeResult(() => this.exhaustive())
   }
 }
 
-export function createSyncMatchBuilder<const TValue>(value: TValue): SyncMatchBuilder<TValue, TValue, never> {
-  return new SyncMatchBuilderImpl<TValue, TValue, never>(value, UNMATCHED_SYNC_STATE)
+export function createSyncMatchBuilder<const TValue>(value: TValue): SyncMatchBuilder<TValue, TValue, never>
+export function createSyncMatchBuilder(value: unknown): unknown {
+  return new SyncMatchBuilderImpl(value, false, undefined)
+}
+
+export function createSyncMatchHandlerBuilder<TValue>(): SyncMatchHandlerBuilder<TValue, TValue, never>
+export function createSyncMatchHandlerBuilder(): unknown {
+  return new SyncMatchHandlerBuilderImpl([])
 }
 
 export function createPromiseMatchBuilder<const TInput>(
   value: TInput,
-): PromiseMatchBuilder<TInput, Awaited<TInput>, never> {
-  return new PromiseMatchBuilderImpl<TInput, Awaited<TInput>, never>(value, [])
+): PromiseMatchBuilder<TInput, Awaited<TInput>, never>
+export function createPromiseMatchBuilder(value: unknown): unknown {
+  return new PromiseMatchBuilderImpl(value, [])
 }

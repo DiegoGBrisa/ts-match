@@ -171,6 +171,7 @@ export type CaseBuilder<TValue, TPath extends PropertyPath> = {
 export interface RuntimeTagCase {
   readonly tags?: readonly unknown[]
   readonly map?: IndexableObject
+  readonly predicate?: (value: unknown) => boolean
   readonly handler?: UnknownHandler
 }
 
