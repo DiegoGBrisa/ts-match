@@ -642,7 +642,7 @@ Handling a tag again after an earlier branch handled it reports `ts-match: this 
 
 ### `.when(predicate, handler)` on `matchBy`
 
-Use `.when(...)` when some values need an extra runtime condition without dropping out of `matchBy`. Type-guard predicates narrow both the handler parameter and the remaining union just like `match(...).when(...)`. A guard written against the original union still applies after earlier branches have narrowed a member:
+Use `.when(...)` when some values need an extra runtime condition without dropping out of `matchBy`. Type-guard predicates narrow both the handler parameter and the remaining union just like `match(...).when(...)`. A declared guard written against the original union still applies after earlier branches have narrowed a member. An inline guard's parameter is typed with the narrowed remaining value, so annotate it with the original type (`(value: State): value is ...`) or guard against `Extract<typeof value, ...>`:
 
 ```ts
 const label = matchBy(event, 'type')

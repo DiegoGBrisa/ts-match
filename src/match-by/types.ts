@@ -260,24 +260,22 @@ export type EntryTags<TEntries extends readonly unknown[]> = TEntries[number] ex
   : never
 
 /**
- * Handler value for a type-guard `.when(...)` whose guarded type is not a
- * subtype of the remaining union. Members the guard fully covers pass through
- * unchanged; members it only overlaps are intersected with the guarded type.
+ * Blocks inference from a type-guard parameter, so `TGuarded` is inferred from
+ * the guard's `value is ...` type only.
+ */
+export type NoInferGuard<T> = [T][T extends unknown ? 0 : never]
+
+/**
+ * Handler value for a type-guard `.when(...)` written against the original
+ * union whose guarded type is not a subtype of the remaining union. Members the
+ * guard fully covers pass through unchanged; members it only overlaps are
+ * intersected with the guarded type.
  */
 export type GuardedRemaining<TRemaining, TGuarded> = TRemaining extends unknown
   ? [TRemaining] extends [TGuarded]
     ? TRemaining
     : TRemaining & TGuarded
   : never
-
-/**
- * Lets the wide type-guard `.when(...)` overload apply only when the guard
- * fully covers at least one remaining member. Other predicates fall through to
- * the boolean overload, as before.
- */
-export type GuardCoversRemainingArgument<TRemaining, TGuarded> = [Extract<TRemaining, TGuarded>] extends [never]
-  ? never
-  : unknown
 
 /**
  * Remaining value union after an object-map `.partial({...})`.

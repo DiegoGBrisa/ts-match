@@ -45,11 +45,25 @@ export type RemainingByPath<TValue, TPath extends PropertyPath, TTag> = TValue e
  */
 export type NarrowRemainingByPath<TValue, TPath extends PropertyPath, TPathValue, TLeft> = [TPathValue] extends [TLeft]
   ? TValue
-  : TValue & PathConstraint<TPath, TLeft> extends infer TNarrowed
+  : WithoutPathConstraint<TValue, TPath, TPathValue> & PathConstraint<TPath, TLeft> extends infer TNarrowed
     ? [PathValue<TNarrowed, TPath>] extends [TLeft]
       ? TNarrowed
       : TValue
     : TValue
+
+/**
+ * Drops the path constraint an earlier branch added to a member, so repeated
+ * narrowing shows one constraint (`Member & { status: 'c' }`) instead of one
+ * per branch. The new constraint is always narrower than the dropped one, so the
+ * result is the same type. Keeps the member as is when no earlier constraint can
+ * be found.
+ */
+export type WithoutPathConstraint<TValue, TPath extends PropertyPath, TPathValue> = TValue extends infer TBase &
+  PathConstraint<TPath, TPathValue>
+  ? unknown extends TBase
+    ? TValue
+    : TBase
+  : TValue
 
 /**
  * Object type that constrains the value at a `matchBy` path to `TLeft`.

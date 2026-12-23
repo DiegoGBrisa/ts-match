@@ -32,8 +32,8 @@ import type {
   DiagnosticTupleEntryTag,
   EntryReturn,
   EntryTags,
-  GuardCoversRemainingArgument,
   GuardedRemaining,
+  NoInferGuard,
   PathTagTuple,
   PromiseCaseMapBound,
   RemainingAfterMap,
@@ -110,13 +110,15 @@ export interface PromiseMatchByBuilder<
   >
 
   /**
-   * Adds a type-guard branch whose guarded type is wider than a remaining member,
-   * such as a guard written against the original union after `.with(...)` has
-   * narrowed that member. Members the guard fully covers are removed.
+   * Adds a type-guard branch for a guard written against the original union
+   * whose guarded type is not a subtype of the remaining union, because an
+   * earlier `.with(...)` narrowed a member. Members the guard fully covers are
+   * removed; the handler receives each remaining member intersected with the
+   * guarded type. Guards that are not about the original union (for example
+   * `(value: unknown) => value is object`) use the boolean overload instead.
    */
-  when<TGuarded, const TResult = never>(
-    predicate: ((value: TRemaining | TGuarded) => value is TGuarded) &
-      GuardCoversRemainingArgument<TRemaining, TGuarded>,
+  when<TGuarded extends Awaited<TInput>, const TResult = never>(
+    predicate: (value: TRemaining | NoInferGuard<TGuarded>) => value is TGuarded,
     handler: (value: GuardedRemaining<TRemaining, TGuarded>) => ExpectedPromiseBranchReturn<TExpected, TResult>,
   ): PromiseMatchByBuilder<
     TInput,

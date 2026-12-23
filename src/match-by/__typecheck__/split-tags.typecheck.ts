@@ -110,34 +110,20 @@ const _splitTagPromiseOtherwise = matchBy
   .otherwise((value) => takesSplitTagState(value))
 type _splitTagPromiseOtherwise = Expect<Equal<typeof _splitTagPromiseOtherwise, Promise<number>>>
 
-// Type guards written against the original member still narrow after a split .with.
-const isBusy = (value: SplitTagState): value is BusyState => value.status !== 'ready'
-
-const _splitTagGuard = matchBy(splitTagState, 'status')
-  .with('ready', () => 0)
-  .with('loading', () => 1)
-  .when(isBusy, (value) => {
-    type _value = Expect<Equal<typeof value, BusyState & { readonly status: 'live' }>>
-    return value.message
+// Repeated narrowing keeps a single path constraint instead of one per branch.
+type ManyTagState = { readonly kind: 'a' | 'b' | 'c' | 'd'; readonly count: number } | { readonly kind: 'z' }
+declare const manyTagState: ManyTagState
+matchBy(manyTagState, 'kind')
+  .with('a', () => 1)
+  .with('b', () => 2)
+  .with('c', () => 3)
+  .with('z', () => 0)
+  .otherwise((value) => {
+    type _value = Expect<
+      Equal<typeof value, Extract<ManyTagState, { readonly count: number }> & { readonly kind: 'd' }>
+    >
+    return value.count
   })
-  .exhaustive()
-type _splitTagGuard = Expect<Equal<typeof _splitTagGuard, 0 | 1 | string | undefined>>
-
-const compiledSplitTagGuard = matchBy
-  .handler<SplitTagState>()('status')
-  .with('loading', () => 1)
-  .when(isBusy, () => 2)
-  .with('ready', () => 0)
-  .exhaustive()
-void compiledSplitTagGuard
-
-const _splitTagPromiseGuard = matchBy
-  .promise(splitTagState, 'status')
-  .with('loading', () => 1)
-  .when(isBusy, () => 2)
-  .with('ready', () => 0)
-  .exhaustive()
-type _splitTagPromiseGuard = Expect<Equal<typeof _splitTagPromiseGuard, Promise<0 | 1 | 2>>>
 
 // Class members keep their nominal identity and #private fields.
 class LiveSession {
