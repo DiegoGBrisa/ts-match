@@ -135,10 +135,6 @@ function handleSkillPrint(
   stderr: (text: string) => void,
 ) {
   const [topic, extra] = args
-  if (args.length === 1 && isHelpFlag(topic)) {
-    stdout(`${USAGE_TEXT}\n`)
-    return { exitCode: 0 }
-  }
   if (extra !== undefined) {
     stderr(`Unexpected argument for "skill print": ${extra}\n`)
     return { exitCode: 1 }

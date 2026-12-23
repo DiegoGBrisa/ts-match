@@ -150,4 +150,65 @@ describe('@openwaggle/ts-match/eslint control-flow and binding edge cases', () =
     `
     expect(lintRule(code, 'prefer-match-by')).toEqual([])
   })
+
+  it('accepts ternary, logical, >6-step let, and var builders without hanging, and catches switch shadowing & promise loop advice', () => {
+    const validCarriersAndLongBuilder = `
+      import { match } from '@openwaggle/ts-match'
+
+      const r1 = (cond ? match(x).with('a', () => 1) : match(x).with('b', () => 2)).otherwise(() => 0)
+      function f(existing: unknown) {
+        const m = cond ? match(x).with('a', () => 1) : match(x).with('b', () => 2)
+        const b = existing ?? match(x).with('a', () => 1)
+        if (cond) {
+          var v = match(x).with('a', () => 1)
+        } else {
+          var v = match(x).with('b', () => 2)
+        }
+        let chain = match(x)
+        chain = chain.with('1', () => 1)
+        chain = chain.with('2', () => 2)
+        chain = chain.with('3', () => 3)
+        chain = chain.with('4', () => 4)
+        chain = chain.with('5', () => 5)
+        chain = chain.with('6', () => 6)
+        chain = chain.with('7', () => 7)
+        chain = chain.with('8', () => 8)
+        return m.otherwise(() => 0) + b.otherwise(() => 0) + v.otherwise(() => 0) + chain.otherwise(() => 0)
+      }
+    `
+    expect(lintRule(validCarriersAndLongBuilder, 'require-terminal')).toEqual([])
+
+    const manyUnfinalizedBranches = [
+      "import { match } from '@openwaggle/ts-match'",
+      'function build(x: string, c: boolean) {',
+      '  let b = match(x)',
+      ...Array.from({ length: 25 }, (_, i) => `  if (c) b = b.with('${String(i)}', () => ${String(i)})`),
+      '  return b',
+      '}',
+    ].join('\n')
+    expect(lintRule(manyUnfinalizedBranches, 'require-terminal')).toHaveLength(1)
+
+    const switchShadowAndCjs = `
+      const { match = fallback } = require('@openwaggle/ts-match')
+      const b = match(x).with('a', () => 1)
+      switch (tag) {
+        case 'a':
+          const b = other
+          b.exhaustive()
+          break
+      }
+      require('@openwaggle/ts-match').match(x).with('a', () => 1)
+    `
+    expect(lintRule(switchShadowAndCjs, 'require-terminal')).toHaveLength(2)
+
+    const promiseLoop = `
+      import { matchBy } from '@openwaggle/ts-match'
+      for (const id of ids) {
+        matchBy.promise(fetchOrder(id), 'state').cases({ paid: () => 1 })
+      }
+    `
+    const promiseMsgs = lintRule(promiseLoop, 'no-inline-cases-in-loop')
+    expect(promiseMsgs).toHaveLength(1)
+    expect(promiseMsgs[0]?.message).toContain('Await the input and reuse a hoisted matchBy.handler<T>()(path)')
+  })
 })

@@ -177,5 +177,12 @@ describe('ts-match CLI safety and edge cases', () => {
 
     expect(captureCli(['skill', 'path', 'help'], cwd).exitCode).toBe(1)
     expect(captureCli(['skill', 'install', '--bogus', '--help'], cwd).exitCode).toBe(1)
+
+    const blockedCwd = createTempDir('ts-match-cli-blocked-ancestor-')
+    writeFileSync(join(blockedCwd, '.claude'), 'regular file blocking .claude/skills/ts-match')
+    const blockedAll = captureCli(['skill', 'install', '--target', 'all'], blockedCwd)
+    expect(blockedAll.exitCode).toBe(1)
+    expect(blockedAll.stderr).toContain('parent path is not a directory')
+    expect(existsSync(join(blockedCwd, '.agents', 'skills', 'ts-match'))).toBe(false)
   })
 })

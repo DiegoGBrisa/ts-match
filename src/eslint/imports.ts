@@ -63,12 +63,21 @@ export function recordTsMatchImport(node: TsMatchAstNode, matchers: ImportedMatc
   }
 }
 
+function extractLocalIdentifierName(node: TsMatchAstNode | undefined) {
+  if (!node) return undefined
+  if (node.type === 'Identifier') return getStringProp(node, 'name')
+  if (node.type === 'AssignmentPattern') {
+    const left = getAstChild(node, 'left')
+    return left?.type === 'Identifier' ? getStringProp(left, 'name') : undefined
+  }
+  return undefined
+}
+
 function recordRequireObjectPattern(pattern: TsMatchAstNode, declarator: TsMatchAstNode, matchers: ImportedMatchers) {
   for (const prop of getAstNodeArray(pattern, 'properties')) {
     if (prop.type !== 'Property') continue
     const importedName = getStaticPropertyName(getAstChild(prop, 'key'), prop.computed === true)
-    const value = getAstChild(prop, 'value')
-    const localName = value?.type === 'Identifier' ? getStringProp(value, 'name') : undefined
+    const localName = extractLocalIdentifierName(getAstChild(prop, 'value'))
     if (!importedName || !localName) continue
     if (importedName === 'match') addBinding(matchers.matchNames, localName, declarator)
     if (importedName === 'matchBy') addBinding(matchers.matchByNames, localName, declarator)
@@ -168,6 +177,21 @@ function isBindingMatch(
   }
 }
 
+function resolveMemberMatcherTarget(member: TsMatchAstNode, matchers: ImportedMatchers, context: TsMatchRuleContext) {
+  if (member.optional === true) return undefined
+  const object = unwrapTypeExpression(getAstChild(member, 'object'))
+  const propertyName = getMemberCallName(member)
+  if (!object || (propertyName !== 'match' && propertyName !== 'matchBy')) return undefined
+
+  const inlineRequireSource = extractRequireCallSource(object)
+  if (inlineRequireSource && TS_MATCH_PACKAGES.has(inlineRequireSource)) return propertyName
+
+  if (object.type !== 'Identifier') return undefined
+  const nsName = getStringProp(object, 'name')
+  if (!nsName || !isBindingMatch(object, nsName, matchers.namespaceNames.get(nsName), context)) return undefined
+  return propertyName
+}
+
 function resolveMatcherTarget(
   expression: TsMatchAstNode | undefined,
   matchers: ImportedMatchers,
@@ -184,14 +208,7 @@ function resolveMatcherTarget(
     return undefined
   }
 
-  if (unwrapped.type !== 'MemberExpression' || unwrapped.optional === true) return undefined
-  const object = unwrapTypeExpression(getAstChild(unwrapped, 'object'))
-  const propertyName = getMemberCallName(unwrapped)
-  if (!object || object.type !== 'Identifier' || !propertyName) return undefined
-  const nsName = getStringProp(object, 'name')
-  if (!nsName || !isBindingMatch(object, nsName, matchers.namespaceNames.get(nsName), context)) return undefined
-  if (propertyName === 'match' || propertyName === 'matchBy') return propertyName
-  return undefined
+  return unwrapped.type === 'MemberExpression' ? resolveMemberMatcherTarget(unwrapped, matchers, context) : undefined
 }
 
 function isMatchByHandlerFactoryCall(node: TsMatchAstNode, matchers: ImportedMatchers, context: TsMatchRuleContext) {

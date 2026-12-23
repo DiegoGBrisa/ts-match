@@ -165,6 +165,16 @@ if (!(new errorsModule.NonExhaustiveMatchError('x') instanceof Error)) {
 if (eslintModule.tsMatchEslintPlugin.meta.name !== '@openwaggle/ts-match/eslint') {
   throw new Error('commonjs eslint subpath failed')
 }
+if (eslintModule.meta.name !== '@openwaggle/ts-match/eslint') {
+  throw new Error('commonjs eslint top-level meta failed')
+}
+if (!eslintModule.configs.recommended.rules['ts-match/require-terminal']) {
+  throw new Error('commonjs eslint top-level configs failed')
+}
+const resolvedSkill = require.resolve('@openwaggle/ts-match/SKILL.md')
+if (!resolvedSkill.replaceAll('\\\\', '/').endsWith('skills/ts-match/SKILL.md')) {
+  throw new Error('commonjs SKILL.md export resolve failed')
+}
 if (groupModule.group('a', () => 1).tags[0] !== 'a') {
   throw new Error('commonjs group subpath failed')
 }

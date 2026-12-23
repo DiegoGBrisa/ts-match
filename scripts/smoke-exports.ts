@@ -54,6 +54,7 @@ if (!assertionsModule.isMatching(patternsModule.P.string, 'x')) throw new Error(
 if (!assertionsModule.isMatching(root.pNullish, null)) throw new Error('root named helper export failed')
 if (!(new errorsModule.NonExhaustiveMatchError('x') instanceof Error)) throw new Error('errors subpath failed')
 if (eslintModule.default.meta.name !== '@openwaggle/ts-match/eslint') throw new Error('eslint subpath default failed')
+if (eslintModule.meta.name !== '@openwaggle/ts-match/eslint') throw new Error('eslint subpath meta failed')
 if (!eslintModule.configs.recommended.rules['ts-match/require-terminal']) {
   throw new Error('eslint recommended preset smoke failed')
 }

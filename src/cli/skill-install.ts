@@ -1,4 +1,14 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+} from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 export type SkillTargetPreset = 'agents' | 'claude' | 'cursor' | 'all'
@@ -196,7 +206,30 @@ function assertSafeSymlinkOverwrite(destination: string, force: boolean) {
   }
 }
 
+function assertAncestorsAreDirectories(destination: string) {
+  let current = resolve(dirname(destination))
+  let previous = ''
+  while (current !== previous) {
+    const lstat = readLstat(current)
+    if (lstat) {
+      let resolvedStats: ReturnType<typeof statSync> | undefined
+      try {
+        resolvedStats = statSync(current)
+      } catch {
+        resolvedStats = undefined
+      }
+      if (!resolvedStats?.isDirectory()) {
+        throw new Error(`Cannot install skill because parent path is not a directory: ${current}`)
+      }
+      return
+    }
+    previous = current
+    current = dirname(current)
+  }
+}
+
 function assertSafeOverwrite(destination: string, force: boolean) {
+  assertAncestorsAreDirectories(destination)
   const stats = readLstat(destination)
   if (!stats) return
 

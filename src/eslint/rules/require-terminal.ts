@@ -34,10 +34,9 @@ const SCOPE_BOUNDARY_TYPES = new Set([
   'ForStatement',
   'ForInStatement',
   'ForOfStatement',
+  'SwitchStatement',
   'CatchClause',
 ])
-
-const MAX_DERIVED_HOPS = 6
 
 function recommendedTerminals(kind: MatcherKind) {
   if (kind === 'match' || kind === 'match.handler') return '.exhaustive() or .otherwise(...)'
@@ -46,29 +45,61 @@ function recommendedTerminals(kind: MatcherKind) {
   return '.exhaustive(), .otherwise(...), .cases(...), .safeExhaustive(), or .safeOtherwise(...)'
 }
 
-function unwrapUpwardWrappers(node: TsMatchAstNode) {
-  let current = node
-  while (current.parent && isAstNode(current.parent) && isWrapperNode(current.parent)) {
-    current = current.parent
+function isValueCarrierParent(parent: TsMatchAstNode, child: TsMatchAstNode) {
+  if (isWrapperNode(parent)) return true
+  if (parent.type === 'ConditionalExpression') {
+    return getAstChild(parent, 'consequent') === child || getAstChild(parent, 'alternate') === child
   }
-  return current
+  if (parent.type === 'LogicalExpression') {
+    if (getAstChild(parent, 'right') === child) return true
+    const op = getStringProp(parent, 'operator')
+    return (op === '||' || op === '??') && getAstChild(parent, 'left') === child
+  }
+  return false
+}
+
+function liftThroughValueCarriers(node: TsMatchAstNode, kind: MatcherKind) {
+  let current = node
+  let reachedTerminal = false
+
+  while (current.parent && isAstNode(current.parent)) {
+    const parent = current.parent
+    if (!isValueCarrierParent(parent, current)) break
+    current = parent
+
+    const liftedChain = collectMatcherChain(current, kind)
+    if (liftedChain.steps.length > 0) {
+      if (hasTerminalMethod(liftedChain.steps, kind)) {
+        reachedTerminal = true
+        break
+      }
+      current = liftedChain.outerNode
+    }
+  }
+
+  return { outerNode: current, reachedTerminal }
+}
+
+function isBlockScopedDeclarator(declarator: TsMatchAstNode) {
+  const decl = declarator.parent
+  if (!decl || !isAstNode(decl) || decl.type !== 'VariableDeclaration') return true
+  return getStringProp(decl, 'kind') !== 'var'
 }
 
 function getBoundVariableInfo(outerNode: TsMatchAstNode) {
-  const expr = unwrapUpwardWrappers(outerNode)
-  const parent = expr.parent
+  const parent = outerNode.parent
   if (!parent || !isAstNode(parent)) return undefined
 
-  if (parent.type === 'VariableDeclarator' && getAstChild(parent, 'init') === expr) {
+  if (parent.type === 'VariableDeclarator' && getAstChild(parent, 'init') === outerNode) {
     const id = getAstChild(parent, 'id')
     const name = id?.type === 'Identifier' ? getStringProp(id, 'name') : undefined
-    if (name) return { name, anchor: parent, isDeclaration: true }
+    if (name) return { name, anchor: parent, isBlockScopedDeclaration: isBlockScopedDeclarator(parent) }
   }
 
-  if (parent.type === 'AssignmentExpression' && parent.operator === '=' && getAstChild(parent, 'right') === expr) {
+  if (parent.type === 'AssignmentExpression' && parent.operator === '=' && getAstChild(parent, 'right') === outerNode) {
     const left = getAstChild(parent, 'left')
     const name = left?.type === 'Identifier' ? getStringProp(left, 'name') : undefined
-    if (name) return { name, anchor: parent, isDeclaration: false }
+    if (name) return { name, anchor: parent, isBlockScopedDeclaration: false }
   }
 
   return undefined
@@ -105,7 +136,19 @@ function declarationListDeclaresName(statement: TsMatchAstNode, targetName: stri
 function blockDeclaresName(block: TsMatchAstNode, targetName: string) {
   const listKey = STATEMENT_LIST_KEYS[block.type]
   if (listKey === undefined) return false
-  return getAstNodeArray(block, listKey).some((stmt) => declarationListDeclaresName(stmt, targetName))
+  return getAstNodeArray(block, listKey).some((stmt) => {
+    if (stmt.type === 'VariableDeclaration' && getStringProp(stmt, 'kind') === 'var') return false
+    return declarationListDeclaresName(stmt, targetName)
+  })
+}
+
+function switchShadowsName(node: TsMatchAstNode, targetName: string) {
+  for (const switchCase of getAstNodeArray(node, 'cases')) {
+    if (getAstNodeArray(switchCase, 'consequent').some((stmt) => declarationListDeclaresName(stmt, targetName))) {
+      return true
+    }
+  }
+  return false
 }
 
 function scopeNodeShadowsName(node: TsMatchAstNode, targetName: string) {
@@ -123,6 +166,7 @@ function scopeNodeShadowsName(node: TsMatchAstNode, targetName: string) {
     const left = getAstChild(node, 'left')
     return left ? declarationListDeclaresName(left, targetName) : false
   }
+  if (node.type === 'SwitchStatement') return switchShadowsName(node, targetName)
   if (node.type === 'BlockStatement') return blockDeclaresName(node, targetName)
   return false
 }
@@ -164,7 +208,11 @@ function subsequentSiblingDeclarators(anchor: TsMatchAstNode) {
   return index === -1 ? [] : declarations.slice(index + 1)
 }
 
-function collectSubsequentStatementNodes(anchor: TsMatchAstNode, targetName: string, isDeclaration: boolean) {
+function collectSubsequentStatementNodes(
+  anchor: TsMatchAstNode,
+  targetName: string,
+  isBlockScopedDeclaration: boolean,
+) {
   const nodes: TsMatchAstNode[] = [...subsequentSiblingDeclarators(anchor)]
   let current: TsMatchAstNode = anchor
 
@@ -175,7 +223,7 @@ function collectSubsequentStatementNodes(anchor: TsMatchAstNode, targetName: str
       const statements = getAstNodeArray(parent, listKey)
       const index = statements.indexOf(current)
       if (index !== -1) nodes.push(...statements.slice(index + 1))
-      if (isDeclaration || parent.type === 'StaticBlock' || blockDeclaresName(parent, targetName)) break
+      if (isBlockScopedDeclaration || parent.type === 'StaticBlock' || blockDeclaresName(parent, targetName)) break
     }
     if (FUNCTION_BOUNDARY_TYPES.has(parent.type)) break
     current = parent
@@ -206,20 +254,26 @@ function inspectNodeReferences(node: TsMatchAstNode, name: string, kind: Matcher
   return { finalized: false as const, continuations }
 }
 
-function isVariableEventuallyFinalized(outerNode: TsMatchAstNode, kind: MatcherKind, remainingHops: number): boolean {
-  if (remainingHops <= 0) return false
-  const bound = getBoundVariableInfo(outerNode)
+function isVariableEventuallyFinalized(
+  outerNode: TsMatchAstNode,
+  kind: MatcherKind,
+  visited: Set<TsMatchAstNode>,
+): boolean {
+  const lifted = liftThroughValueCarriers(outerNode, kind)
+  if (lifted.reachedTerminal) return true
+  if (visited.has(lifted.outerNode)) return false
+  visited.add(lifted.outerNode)
+
+  const bound = getBoundVariableInfo(lifted.outerNode)
   if (!bound) return false
 
-  const subsequentNodes = collectSubsequentStatementNodes(bound.anchor, bound.name, bound.isDeclaration)
+  const subsequentNodes = collectSubsequentStatementNodes(bound.anchor, bound.name, bound.isBlockScopedDeclaration)
   for (const node of subsequentNodes) {
     const overwriteRhs = getUnconditionalOverwriteRhs(node, bound.name)
     const targetNode = overwriteRhs ?? node
     const inspection = inspectNodeReferences(targetNode, bound.name, kind)
     if (inspection.finalized) return true
-    if (
-      inspection.continuations.some((nextOuter) => isVariableEventuallyFinalized(nextOuter, kind, remainingHops - 1))
-    ) {
+    if (inspection.continuations.some((nextOuter) => isVariableEventuallyFinalized(nextOuter, kind, visited))) {
       return true
     }
     if (overwriteRhs) return false
@@ -260,7 +314,7 @@ export const requireTerminalRule: TsMatchRuleModule = {
 
           const chain = collectMatcherChain(node, kind)
           if (hasTerminalMethod(chain.steps, kind)) continue
-          if (isVariableEventuallyFinalized(chain.outerNode, kind, MAX_DERIVED_HOPS)) continue
+          if (isVariableEventuallyFinalized(chain.outerNode, kind, new Set())) continue
 
           context.report({
             node: chain.outerNode,

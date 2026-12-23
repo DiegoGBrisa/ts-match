@@ -25,6 +25,7 @@ export const noInlineCasesInLoopRule: TsMatchRuleModule = {
     schema: [],
     messages: {
       inlineCasesInLoop: `Avoid inline matchBy(...).{{method}}({...}) inside loops or array callbacks. Hoist a compiled handler with matchBy.handler<T>()(path) instead. See ${SKILL_POINTER}.`,
+      inlinePromiseCasesInLoop: `Avoid inline matchBy.promise(...).{{method}}({...}) inside loops or array callbacks. Await the input and reuse a hoisted matchBy.handler<T>()(path), or use chained .with(...) instead. See ${SKILL_POINTER}.`,
     },
   },
   create(context) {
@@ -55,7 +56,7 @@ export const noInlineCasesInLoopRule: TsMatchRuleModule = {
 
             context.report({
               node: step.callNode,
-              messageId: 'inlineCasesInLoop',
+              messageId: kind === 'matchBy.promise' ? 'inlinePromiseCasesInLoop' : 'inlineCasesInLoop',
               data: { method: step.methodName },
             })
             break
