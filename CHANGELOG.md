@@ -4,6 +4,14 @@ All notable changes to ts-match are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) and uses Conventional Commits with release-please for releases after `1.0.0`.
 
+## [1.7.1](https://github.com/OpenWaggle/ts-match/compare/v1.7.0...v1.7.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* migrate package to @openwaggle/ts-match and pin release browser runner ([c3651c3](https://github.com/OpenWaggle/ts-match/commit/c3651c3a104f5ace6a5e70b5e1a569581f8cac8c))
+* migrate package to @openwaggle/ts-match and pin release browser runner ([a1ba87c](https://github.com/OpenWaggle/ts-match/commit/a1ba87cee6f9f0432515677cc4845a583ef8661b))
+
 ## [1.7.0](https://github.com/DiegoGBrisa/ts-match/compare/v1.6.2...v1.7.0) (2026-12-23)
 
 
