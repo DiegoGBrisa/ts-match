@@ -39,6 +39,8 @@ export const TEST_STEPS: readonly CheckStep[] = [
     id: 'test-affected',
     summary: 'tests affected by the changes since the merge base with origin/main',
     commands: [bunScript('scripts/check/affected-unit-tests.ts')],
+    // The affected tests can include script tests that compile against dist/, which build recreates.
+    dependsOn: ['build'],
     // Any file can change which tests run, and so can the merge base: never cached.
     inputs: ['**'],
     findings: 'vitest',
