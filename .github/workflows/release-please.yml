@@ -19,9 +19,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PNPM_VERSION: 10.0.0
+  PNPM_VERSION: 10.34.10
   YARN_VERSION: 4.5.3
-  BUN_VERSION: 1.3.13
   NPM_PROVENANCE_REPOSITORY_URL: https://github.com/OpenWaggle/ts-match
 
 jobs:
@@ -79,8 +78,47 @@ jobs:
           echo "should_publish=false" >> "${GITHUB_OUTPUT}"
           echo "tag_name=" >> "${GITHUB_OUTPUT}"
 
+  # Release validation mirrors CI: static checks once on Bun, tests on the Node
+  # matrix, the TypeScript range lanes and the performance budgets.
   validate:
-    name: Validate release / Node ${{ matrix.node-version }}
+    name: Validate release / static checks
+    runs-on: ubuntu-latest
+    needs: resolve-release
+    if: needs.resolve-release.outputs.should_publish == 'true'
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.resolve-release.outputs.tag_name }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify release tag matches package version
+        run: bun run release:verify-tag -- "${{ needs.resolve-release.outputs.tag_name }}"
+
+      - name: Check package has zero runtime dependencies
+        run: bun run check:zero-runtime-deps
+
+      - name: Audit production dependency tree
+        run: bun audit --prod
+
+      - name: Run static checks
+        run: bun run check --skip editor-dx,coverage,bench-types,bench-bundle,bench-runtime,docs-benchmarks
+
+  validate-tests:
+    name: Validate release / tests / Node ${{ matrix.node-version }}
     runs-on: ubuntu-latest
     needs: resolve-release
     if: needs.resolve-release.outputs.should_publish == 'true'
@@ -99,44 +137,98 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
+          bun-version-file: .bun-version
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
-      - name: Verify release tag matches package version
-        run: pnpm release:verify-tag -- "${{ needs.resolve-release.outputs.tag_name }}"
+      - name: Build
+        run: bun run build
 
-      - name: Check package has zero runtime dependencies
-        run: pnpm check:zero-runtime-deps
+      - name: Run tests with coverage
+        run: bun run test:coverage
 
-      - name: Audit production dependency tree
-        run: pnpm audit --prod
-
-      - name: Run release checks
-        run: |
-          pnpm lint
-          pnpm build
-          pnpm typecheck:only
-          pnpm test:type
-          pnpm test:diagnostics
-          pnpm test:coverage
-          pnpm smoke:exports
-          pnpm test:docs
-          pnpm test:examples:validate
-          pnpm test:examples:run
-
-      - name: Run TypeScript performance benchmark
-        run: pnpm bench:types
-
-      - name: Run runtime benchmark budgets
-        run: pnpm bench:native:check:only
+      - name: Run editor DX tests
+        run: bun run test:editor-dx
 
       - name: Check package contents and tarball smoke
-        run: pnpm pack:check:only
+        run: bun run pack:check:only
+
+  validate-type-compat:
+    name: Validate release / TypeScript range / ${{ matrix.lane }}
+    runs-on: ubuntu-latest
+    needs: resolve-release
+    if: needs.resolve-release.outputs.should_publish == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [floor, '6', '7']
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.resolve-release.outputs.tag_name }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type tests, diagnostics and type scenarios
+        run: bun run test:type:compat --lane ${{ matrix.lane }}
+
+  validate-budgets:
+    name: Validate release / budgets / Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    needs: resolve-release
+    if: needs.resolve-release.outputs.should_publish == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22, 24]
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.resolve-release.outputs.tag_name }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
+
+      - name: Type, bundle and generated-table checks
+        if: matrix.node-version == 24
+        run: |
+          bun run bench:types:check
+          bun run bench:bundle:check
+          bun run docs:benchmarks --check
+
+      # Ratios are enforced on Node 24 and reported on the other versions.
+      - name: Runtime ratio budgets
+        run: bun run bench:runtime:check ${{ matrix.node-version != 24 && '--report-only' || '' }}
 
   real-temporal:
     name: Native Temporal / Node 26
@@ -155,18 +247,18 @@ jobs:
         with:
           node-version: 26
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
+          bun-version-file: .bun-version
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Run real Temporal integration tests
         env:
           TS_MATCH_EXPECT_REAL_TEMPORAL: '1'
-        run: pnpm test:temporal-real
+        run: bun run test:temporal-real
 
   browser-temporal:
     name: Native Temporal / ${{ matrix.browser }}
@@ -189,22 +281,22 @@ jobs:
         with:
           node-version: 24
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
+          bun-version-file: .bun-version
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Install Playwright browser
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        run: bunx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Run browser Temporal integration tests
         env:
           TS_MATCH_BROWSER: ${{ matrix.browser }}
           TS_MATCH_EXPECT_BROWSER_TEMPORAL: '1'
-        run: pnpm test:temporal-browser
+        run: bun run test:temporal-browser
 
   package-manager-smoke:
     name: Package smoke / Node ${{ matrix.node-version }} / ${{ matrix.package-manager }}
@@ -227,33 +319,31 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
+          bun-version-file: .bun-version
 
       - name: Setup Yarn
         if: matrix.package-manager == 'yarn'
         run: corepack prepare yarn@${YARN_VERSION} --activate
 
-      - name: Setup Bun
-        if: matrix.package-manager == 'bun'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
+      - name: Setup pnpm
+        if: matrix.package-manager == 'pnpm'
+        run: corepack enable pnpm && corepack prepare pnpm@${PNPM_VERSION} --activate
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Pack package
         run: |
           rm -rf .pack
           mkdir -p .pack
-          pnpm build
-          pnpm pack --pack-destination .pack --json
+          bun run build
+          bun pm pack --destination .pack --quiet
 
       - name: Smoke test packed tarball
-        run: pnpm smoke:package-manager -- "${{ matrix.package-manager }}"
+        run: bun run smoke:package-manager -- "${{ matrix.package-manager }}"
 
   publish:
     name: Publish to npm
@@ -261,6 +351,9 @@ jobs:
     needs:
       - resolve-release
       - validate
+      - validate-tests
+      - validate-type-compat
+      - validate-budgets
       - real-temporal
       - browser-temporal
       - package-manager-smoke
@@ -294,13 +387,13 @@ jobs:
           }
           NODE
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
+          bun-version-file: .bun-version
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Normalize legacy package metadata for provenance
         if: github.event_name == 'workflow_dispatch' && inputs.publish_tag != ''
@@ -338,13 +431,13 @@ jobs:
           NODE
 
       - name: Verify release tag matches package version
-        run: pnpm release:verify-tag -- "${{ needs.resolve-release.outputs.tag_name }}"
+        run: bun run release:verify-tag -- "${{ needs.resolve-release.outputs.tag_name }}"
 
       - name: Verify npm version is unpublished
-        run: pnpm release:verify-unpublished
+        run: bun run release:verify-unpublished
 
       - name: Build and validate publish tarball
-        run: pnpm pack:check
+        run: bun run pack:check
 
       - name: Resolve publish tarball
         id: publish-tarball

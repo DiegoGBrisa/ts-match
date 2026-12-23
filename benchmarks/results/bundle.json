@@ -1,0 +1,605 @@
+{
+  "bundler": "Bun 1.5.0",
+  "bundles": [
+    {
+      "name": "ts-match import {}",
+      "library": "ts-match",
+      "entry": "import {}",
+      "minified": 0,
+      "gzip": 0,
+      "brotli": 0
+    },
+    {
+      "name": "ts-match { NonExhaustiveMatchError }",
+      "library": "ts-match",
+      "entry": "{ NonExhaustiveMatchError }",
+      "minified": 5622,
+      "gzip": 2061,
+      "brotli": 1887
+    },
+    {
+      "name": "ts-match { P }",
+      "library": "ts-match",
+      "entry": "{ P }",
+      "minified": 3721,
+      "gzip": 1325,
+      "brotli": 1169
+    },
+    {
+      "name": "ts-match { PatternMismatchError }",
+      "library": "ts-match",
+      "entry": "{ PatternMismatchError }",
+      "minified": 5657,
+      "gzip": 2028,
+      "brotli": 1847
+    },
+    {
+      "name": "ts-match { assertMatching }",
+      "library": "ts-match",
+      "entry": "{ assertMatching }",
+      "minified": 30426,
+      "gzip": 7798,
+      "brotli": 7118
+    },
+    {
+      "name": "ts-match { group }",
+      "library": "ts-match",
+      "entry": "{ group }",
+      "minified": 820,
+      "gzip": 384,
+      "brotli": 312
+    },
+    {
+      "name": "ts-match { isMatching }",
+      "library": "ts-match",
+      "entry": "{ isMatching }",
+      "minified": 21369,
+      "gzip": 5447,
+      "brotli": 4948
+    },
+    {
+      "name": "ts-match { match }",
+      "library": "ts-match",
+      "entry": "{ match }",
+      "minified": 30719,
+      "gzip": 7911,
+      "brotli": 7264
+    },
+    {
+      "name": "ts-match { matchBy }",
+      "library": "ts-match",
+      "entry": "{ matchBy }",
+      "minified": 17361,
+      "gzip": 4858,
+      "brotli": 4459
+    },
+    {
+      "name": "ts-match { pAny }",
+      "library": "ts-match",
+      "entry": "{ pAny }",
+      "minified": 3723,
+      "gzip": 1327,
+      "brotli": 1174
+    },
+    {
+      "name": "ts-match { pArray }",
+      "library": "ts-match",
+      "entry": "{ pArray }",
+      "minified": 3725,
+      "gzip": 1326,
+      "brotli": 1174
+    },
+    {
+      "name": "ts-match { pBigint }",
+      "library": "ts-match",
+      "entry": "{ pBigint }",
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pBoolean }",
+      "library": "ts-match",
+      "entry": "{ pBoolean }",
+      "minified": 3727,
+      "gzip": 1328,
+      "brotli": 1176
+    },
+    {
+      "name": "ts-match { pCollect }",
+      "library": "ts-match",
+      "entry": "{ pCollect }",
+      "minified": 3727,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pDate }",
+      "library": "ts-match",
+      "entry": "{ pDate }",
+      "minified": 3724,
+      "gzip": 1326,
+      "brotli": 1174
+    },
+    {
+      "name": "ts-match { pError }",
+      "library": "ts-match",
+      "entry": "{ pError }",
+      "minified": 3725,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pExact }",
+      "library": "ts-match",
+      "entry": "{ pExact }",
+      "minified": 3725,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pExclude }",
+      "library": "ts-match",
+      "entry": "{ pExclude }",
+      "minified": 3727,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pFalsy }",
+      "library": "ts-match",
+      "entry": "{ pFalsy }",
+      "minified": 3725,
+      "gzip": 1328,
+      "brotli": 1176
+    },
+    {
+      "name": "ts-match { pFinite }",
+      "library": "ts-match",
+      "entry": "{ pFinite }",
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1176
+    },
+    {
+      "name": "ts-match { pInstanceOf }",
+      "library": "ts-match",
+      "entry": "{ pInstanceOf }",
+      "minified": 3730,
+      "gzip": 1327,
+      "brotli": 1176
+    },
+    {
+      "name": "ts-match { pInteger }",
+      "library": "ts-match",
+      "entry": "{ pInteger }",
+      "minified": 3727,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pIntersection }",
+      "library": "ts-match",
+      "entry": "{ pIntersection }",
+      "minified": 3732,
+      "gzip": 1328,
+      "brotli": 1177
+    },
+    {
+      "name": "ts-match { pLiteral }",
+      "library": "ts-match",
+      "entry": "{ pLiteral }",
+      "minified": 3727,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pMap }",
+      "library": "ts-match",
+      "entry": "{ pMap }",
+      "minified": 3723,
+      "gzip": 1327,
+      "brotli": 1173
+    },
+    {
+      "name": "ts-match { pNan }",
+      "library": "ts-match",
+      "entry": "{ pNan }",
+      "minified": 3723,
+      "gzip": 1327,
+      "brotli": 1174
+    },
+    {
+      "name": "ts-match { pNonEmptyArray }",
+      "library": "ts-match",
+      "entry": "{ pNonEmptyArray }",
+      "minified": 3733,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pNonEmptyRecord }",
+      "library": "ts-match",
+      "entry": "{ pNonEmptyRecord }",
+      "minified": 3734,
+      "gzip": 1328,
+      "brotli": 1174
+    },
+    {
+      "name": "ts-match { pNull }",
+      "library": "ts-match",
+      "entry": "{ pNull }",
+      "minified": 3724,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pNullish }",
+      "library": "ts-match",
+      "entry": "{ pNullish }",
+      "minified": 3727,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pNumber }",
+      "library": "ts-match",
+      "entry": "{ pNumber }",
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pOptional }",
+      "library": "ts-match",
+      "entry": "{ pOptional }",
+      "minified": 3728,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pRecord }",
+      "library": "ts-match",
+      "entry": "{ pRecord }",
+      "minified": 3726,
+      "gzip": 1326,
+      "brotli": 1174
+    },
+    {
+      "name": "ts-match { pRegex }",
+      "library": "ts-match",
+      "entry": "{ pRegex }",
+      "minified": 3725,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pRegexp }",
+      "library": "ts-match",
+      "entry": "{ pRegexp }",
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pRest }",
+      "library": "ts-match",
+      "entry": "{ pRest }",
+      "minified": 3724,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pSelect }",
+      "library": "ts-match",
+      "entry": "{ pSelect }",
+      "minified": 3726,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pSet }",
+      "library": "ts-match",
+      "entry": "{ pSet }",
+      "minified": 3723,
+      "gzip": 1327,
+      "brotli": 1173
+    },
+    {
+      "name": "ts-match { pString }",
+      "library": "ts-match",
+      "entry": "{ pString }",
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pSymbol }",
+      "library": "ts-match",
+      "entry": "{ pSymbol }",
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pTemporal }",
+      "library": "ts-match",
+      "entry": "{ pTemporal }",
+      "minified": 3728,
+      "gzip": 1327,
+      "brotli": 1174
+    },
+    {
+      "name": "ts-match { pTemporalDuration }",
+      "library": "ts-match",
+      "entry": "{ pTemporalDuration }",
+      "minified": 3736,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pTemporalInstant }",
+      "library": "ts-match",
+      "entry": "{ pTemporalInstant }",
+      "minified": 3735,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pTemporalPlainDate }",
+      "library": "ts-match",
+      "entry": "{ pTemporalPlainDate }",
+      "minified": 3737,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pTemporalPlainDateTime }",
+      "library": "ts-match",
+      "entry": "{ pTemporalPlainDateTime }",
+      "minified": 3741,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pTemporalPlainMonthDay }",
+      "library": "ts-match",
+      "entry": "{ pTemporalPlainMonthDay }",
+      "minified": 3741,
+      "gzip": 1328,
+      "brotli": 1176
+    },
+    {
+      "name": "ts-match { pTemporalPlainTime }",
+      "library": "ts-match",
+      "entry": "{ pTemporalPlainTime }",
+      "minified": 3737,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pTemporalPlainYearMonth }",
+      "library": "ts-match",
+      "entry": "{ pTemporalPlainYearMonth }",
+      "minified": 3742,
+      "gzip": 1328,
+      "brotli": 1176
+    },
+    {
+      "name": "ts-match { pTemporalZonedDateTime }",
+      "library": "ts-match",
+      "entry": "{ pTemporalZonedDateTime }",
+      "minified": 3741,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pTruthy }",
+      "library": "ts-match",
+      "entry": "{ pTruthy }",
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1174
+    },
+    {
+      "name": "ts-match { pTuple }",
+      "library": "ts-match",
+      "entry": "{ pTuple }",
+      "minified": 3725,
+      "gzip": 1327,
+      "brotli": 1174
+    },
+    {
+      "name": "ts-match { pUndefined }",
+      "library": "ts-match",
+      "entry": "{ pUndefined }",
+      "minified": 3729,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pUnion }",
+      "library": "ts-match",
+      "entry": "{ pUnion }",
+      "minified": 3725,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pWhen }",
+      "library": "ts-match",
+      "entry": "{ pWhen }",
+      "minified": 3724,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    {
+      "name": "ts-match { pWildcard }",
+      "library": "ts-match",
+      "entry": "{ pWildcard }",
+      "minified": 3728,
+      "gzip": 1329,
+      "brotli": 1176
+    },
+    {
+      "name": "ts-match { match, P }",
+      "library": "ts-match",
+      "entry": "{ match, P }",
+      "minified": 34486,
+      "gzip": 8992,
+      "brotli": 8226
+    },
+    {
+      "name": "ts-match { matchBy, P }",
+      "library": "ts-match",
+      "entry": "{ matchBy, P }",
+      "minified": 21125,
+      "gzip": 5953,
+      "brotli": 5444
+    },
+    {
+      "name": "ts-match { match, matchBy, P }",
+      "library": "ts-match",
+      "entry": "{ match, matchBy, P }",
+      "minified": 46094,
+      "gzip": 11382,
+      "brotli": 10382
+    },
+    {
+      "name": "ts-match { isMatching, P }",
+      "library": "ts-match",
+      "entry": "{ isMatching, P }",
+      "minified": 25133,
+      "gzip": 6530,
+      "brotli": 5943
+    },
+    {
+      "name": "ts-match { assertMatching, P }",
+      "library": "ts-match",
+      "entry": "{ assertMatching, P }",
+      "minified": 34188,
+      "gzip": 8883,
+      "brotli": 8116
+    },
+    {
+      "name": "ts-match { match, matchBy, P, isMatching, assertMatching }",
+      "library": "ts-match",
+      "entry": "{ match, matchBy, P, isMatching, assertMatching }",
+      "minified": 51047,
+      "gzip": 12541,
+      "brotli": 11430
+    },
+    {
+      "name": "ts-match everything",
+      "library": "ts-match",
+      "entry": "everything",
+      "minified": 52638,
+      "gzip": 12979,
+      "brotli": 11769
+    },
+    {
+      "name": "ts-match subpath ./match",
+      "library": "ts-match",
+      "entry": "subpath ./match",
+      "minified": 30719,
+      "gzip": 7914,
+      "brotli": 7272
+    },
+    {
+      "name": "ts-match subpath ./match-by",
+      "library": "ts-match",
+      "entry": "subpath ./match-by",
+      "minified": 17361,
+      "gzip": 4860,
+      "brotli": 4458
+    },
+    {
+      "name": "ts-match subpath ./patterns",
+      "library": "ts-match",
+      "entry": "subpath ./patterns",
+      "minified": 4435,
+      "gzip": 1573,
+      "brotli": 1420
+    },
+    {
+      "name": "ts-match subpath ./assertions",
+      "library": "ts-match",
+      "entry": "subpath ./assertions",
+      "minified": 30657,
+      "gzip": 7881,
+      "brotli": 7183
+    },
+    {
+      "name": "ts-match subpath ./errors",
+      "library": "ts-match",
+      "entry": "subpath ./errors",
+      "minified": 6376,
+      "gzip": 2228,
+      "brotli": 2041
+    },
+    {
+      "name": "ts-match subpath ./group",
+      "library": "ts-match",
+      "entry": "subpath ./group",
+      "minified": 820,
+      "gzip": 385,
+      "brotli": 309
+    },
+    {
+      "name": "ts-match subpath ./eslint",
+      "library": "ts-match",
+      "entry": "subpath ./eslint",
+      "minified": 18626,
+      "gzip": 5472,
+      "brotli": 4967
+    },
+    {
+      "name": "ts-match require()",
+      "library": "ts-match",
+      "entry": "require()",
+      "minified": 78069,
+      "gzip": 17130,
+      "brotli": 15206
+    },
+    {
+      "name": "ts-pattern { match }",
+      "library": "ts-pattern",
+      "entry": "{ match }",
+      "minified": 5231,
+      "gzip": 1786,
+      "brotli": 1632
+    },
+    {
+      "name": "ts-pattern { isMatching }",
+      "library": "ts-pattern",
+      "entry": "{ isMatching }",
+      "minified": 4321,
+      "gzip": 1504,
+      "brotli": 1363
+    },
+    {
+      "name": "ts-pattern { P }",
+      "library": "ts-pattern",
+      "entry": "{ P }",
+      "minified": 7038,
+      "gzip": 2288,
+      "brotli": 2078
+    },
+    {
+      "name": "ts-pattern { match, P }",
+      "library": "ts-pattern",
+      "entry": "{ match, P }",
+      "minified": 8192,
+      "gzip": 2665,
+      "brotli": 2428
+    },
+    {
+      "name": "ts-pattern everything",
+      "library": "ts-pattern",
+      "entry": "everything",
+      "minified": 8245,
+      "gzip": 2688,
+      "brotli": 2445
+    }
+  ]
+}

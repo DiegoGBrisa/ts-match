@@ -1,0 +1,30 @@
+{
+  "policy": "Scenarios where ts-match may be slower than ts-pattern beyond the 5% margin, each with a cap it must not exceed. This list may only shrink: remove an entry once the scenario is within 5% of ts-pattern; never add one without a stated reason and a tracking issue.",
+  "exceptions": [
+    {
+      "scenario": "tuple pattern",
+      "maxSlowdown": 1.25,
+      "reason": "Measured 1.07x slower than ts-pattern with bench:compare when this list was created; within 5% on Node 24/26 in the runtime gate."
+    },
+    {
+      "scenario": "promise object pattern",
+      "maxSlowdown": 1.5,
+      "reason": "match.promise resolves the input and builds a promise matcher; measured 1.00x-1.22x of ts-pattern awaiting first and matching."
+    },
+    {
+      "scenario": "anonymous select",
+      "maxSlowdown": 2,
+      "reason": "Selection bookkeeping on the match path; measured 0.80x-1.65x of ts-pattern."
+    },
+    {
+      "scenario": "named selects",
+      "maxSlowdown": 2,
+      "reason": "Named selection objects cost more than ts-pattern; measured 1.31x-1.48x."
+    },
+    {
+      "scenario": "array collect",
+      "maxSlowdown": 4,
+      "reason": "P.collect over arrays; measured 1.93x-3.61x of ts-pattern P.array with P.select."
+    }
+  ]
+}
