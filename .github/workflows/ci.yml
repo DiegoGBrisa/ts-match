@@ -121,6 +121,11 @@ jobs:
       - name: Run editor DX tests
         run: bun run test:editor-dx
 
+      # The static job runs the examples on Bun; this runs them on Node. Node 20 cannot strip types.
+      - name: Run examples on Node
+        if: matrix.node-version != 20
+        run: node --experimental-strip-types scripts/run-examples.ts
+
       - name: Check package contents and tarball smoke
         run: bun run pack:check:only
 

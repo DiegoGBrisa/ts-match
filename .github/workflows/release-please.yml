@@ -154,6 +154,10 @@ jobs:
       - name: Run editor DX tests
         run: bun run test:editor-dx
 
+      - name: Run examples on Node
+        if: matrix.node-version != 20
+        run: node --experimental-strip-types scripts/run-examples.ts
+
       - name: Check package contents and tarball smoke
         run: bun run pack:check:only
 
