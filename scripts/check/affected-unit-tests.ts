@@ -3,14 +3,16 @@
  * the merge base with origin/main (committed, staged, unstaged or untracked), found through
  * Vitest's module graph (`vitest related`). Vitest runs on Bun locally and on Node in CI.
  *
- *   bun scripts/check/affected-unit-tests.ts [--base <ref>]
+ *   bun scripts/check/affected-unit-tests.ts [--base <ref>] [--editor-dx]
  *
  * - No merge base with the base (no origin/main, say): every test, never nothing.
  * - No changed file: nothing runs, and the step passes.
  * - A change to `bun.lock`, `package.json`, a Vitest config or a tsconfig: every test, since the
  *   module graph stops at node_modules and configs change how every test runs.
- * - A change to TypeScript under `src/` adds the editor-DX tests: their language service reads the
- *   source from disk, so the module graph does not see it.
+ * - The editor-DX tests never run here: they time out next to lint and typecheck. `--editor-dx`
+ *   (the exclusive `editor-dx-affected` step) runs all of them alone when TypeScript under `src/`
+ *   or a whole-tier file changed, since their language service reads the source from disk and the
+ *   module graph does not see it.
  * - A change to any file that is not TypeScript under `src/` or `tests/` adds the tests that read
  *   repository files from disk: the scripts' tests and the CLI tests (which read skills/).
  *

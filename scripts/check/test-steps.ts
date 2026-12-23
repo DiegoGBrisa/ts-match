@@ -48,7 +48,7 @@ export const TEST_STEPS: readonly CheckStep[] = [
   },
   {
     id: 'editor-dx-affected',
-    summary: 'editor-DX tests when source changed since the merge base, run alone',
+    summary: 'editor-DX tests when source or a whole-tier file changed since the merge base, run alone',
     commands: [bunScript('scripts/check/affected-unit-tests.ts', '--editor-dx')],
     // Same reason as editor-dx: the language-service tests time out next to lint and typecheck.
     exclusive: true,

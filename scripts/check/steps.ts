@@ -38,6 +38,7 @@ const BUILD_STEP: CheckStep = {
     'package.json',
     'bun.lock',
     'scripts/write-cjs-package-json.ts',
+    'scripts/script-utils.ts',
   ],
   cache: { outputs: ['dist/index.js', 'dist/index.d.ts', 'dist-cjs/index.js', 'dist-cjs/package.json'] },
   findings: 'tsc',
@@ -199,7 +200,8 @@ export const GATES: readonly CheckGate[] = [
   },
   {
     id: 'verify',
-    summary: 'pre-push: commit policy, format, lint, typecheck, standards, no-cheating, affected tests',
+    summary:
+      'pre-push: commit policy, format, lint, typecheck, standards, no-cheating, affected tests, editor DX when source changed',
     steps: ['commits', ...FAST_STEPS, 'test-affected', 'editor-dx-affected'],
   },
 ]

@@ -173,6 +173,7 @@ const ALLOWED: readonly string[] = [
   'git push --force-if-includes',
   // the ow/* lease exception: replaying an agent's own PR branch onto main
   'git push --force-with-lease=ow/pr:8158f70ca origin HEAD:ow/pr',
+  'git push --force-with-lease=ow/pr:8158f70ca source HEAD:ow/pr',
   'git push --force-with-lease=ow/pr:8158f70caad0e85f4344331316e8d1df37907e1b origin ow/pr',
   'git push --force-with-lease=refs/heads/ow/pr:8158f70ca origin HEAD:refs/heads/ow/pr',
   'git push --force-with-lease=ow/pr:8158f70ca --force-if-includes origin HEAD:ow/pr',

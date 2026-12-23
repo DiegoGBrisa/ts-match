@@ -68,6 +68,22 @@ describe('the declared step graph', () => {
     expect(STEPS.find((entry) => entry.id === 'test-affected')?.cache).toBeUndefined()
     expect(STEPS.find((entry) => entry.id === 'bench-runtime')?.exclusive).toBe(true)
   })
+
+  it('runs the editor-DX tests alone: in check as editor-dx, in verify as editor-dx-affected', () => {
+    const steps = (id: string) => GATES.find((gate) => gate.id === id)?.steps ?? []
+    expect(steps('verify')).toContain('editor-dx-affected')
+    expect(steps('verify')).not.toContain('editor-dx')
+    expect(steps('check')).toContain('editor-dx')
+    expect(steps('check')).not.toContain('editor-dx-affected')
+    for (const id of ['editor-dx', 'editor-dx-affected']) {
+      expect(STEPS.find((entry) => entry.id === id)?.exclusive).toBe(true)
+    }
+  })
+
+  it('rebuilds when a script the build runs changes', () => {
+    const inputs = STEPS.find((entry) => entry.id === 'build')?.inputs ?? []
+    expect(inputs).toEqual(expect.arrayContaining(['scripts/write-cjs-package-json.ts', 'scripts/script-utils.ts']))
+  })
 })
 
 describe('validateStepGraph', () => {
