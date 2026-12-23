@@ -83,6 +83,10 @@ function nextInstallMode(current: InstallMode | undefined, token: string) {
 }
 
 export function parseInstallArgs(args: readonly string[]): ParsedInstallArgs | ParsedInstallHelp | ParsedInstallError {
+  if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) {
+    return { ok: true, help: true }
+  }
+
   let target = 'agents'
   let explicitTarget = false
   let mode: InstallMode | undefined
@@ -91,7 +95,6 @@ export function parseInstallArgs(args: readonly string[]): ParsedInstallArgs | P
   for (let index = 0; index < args.length; index += 1) {
     const token = args[index]
     if (token === undefined) continue
-    if (token === '--help' || token === '-h') return { ok: true, help: true }
     if (token === '--force' || token === '-f') {
       force = true
       continue
@@ -182,23 +185,42 @@ function isSafeInstalledSkillDirectory(directory: string) {
   return existsSync(join(directory, 'SKILL.md'))
 }
 
-function removeExistingTarget(destination: string, force: boolean) {
+function assertSafeSymlinkOverwrite(destination: string, force: boolean) {
+  if (force || !existsSync(destination)) return
+  const targetRealPath = realpathSync(destination)
+  const targetStats = lstatSync(targetRealPath)
+  if (!targetStats.isDirectory() || !isSafeInstalledSkillDirectory(targetRealPath)) {
+    throw new Error(
+      `Refusing to overwrite existing symlink to non-skill target at ${destination}. Pass --force to replace it.`,
+    )
+  }
+}
+
+function assertSafeOverwrite(destination: string, force: boolean) {
   const stats = readLstat(destination)
   if (!stats) return
 
   if (stats.isSymbolicLink()) {
-    rmSync(destination, { force: true })
+    assertSafeSymlinkOverwrite(destination, force)
     return
   }
   if (!stats.isDirectory()) {
     if (!force) {
       throw new Error(`Refusing to overwrite existing file at ${destination}. Pass --force to replace it.`)
     }
-    rmSync(destination, { force: true })
     return
   }
   if (!force && !isSafeInstalledSkillDirectory(destination)) {
     throw new Error(`Refusing to overwrite existing non-skill directory at ${destination}. Pass --force to replace it.`)
+  }
+}
+
+function removeExistingTarget(destination: string) {
+  const stats = readLstat(destination)
+  if (!stats) return
+  if (stats.isSymbolicLink() || !stats.isDirectory()) {
+    rmSync(destination, { force: true })
+    return
   }
   rmSync(destination, { recursive: true, force: true })
 }
@@ -211,10 +233,15 @@ export function installSkillDirectory(
 ): InstallSkillResult {
   const realSource = realpathSync(sourceDir)
   const destinations = resolveInstallDestinations(cwd, parsed.target)
+
   for (const destination of destinations) {
     assertSafeDestination(cwd, realSource, destination)
+    assertSafeOverwrite(destination, parsed.force)
+  }
+
+  for (const destination of destinations) {
     mkdirSync(dirname(destination), { recursive: true })
-    removeExistingTarget(destination, parsed.force)
+    removeExistingTarget(destination)
     if (parsed.mode === 'symlink') {
       const symlinkType = platform === 'win32' ? 'junction' : 'dir'
       symlinkSync(realSource, destination, symlinkType)

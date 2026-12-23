@@ -2,7 +2,10 @@ import type { TsMatchAstNode } from './types.js'
 
 export const SKILL_POINTER = 'node_modules/@openwaggle/ts-match/skills/ts-match/SKILL.md'
 
-const TERMINAL_METHODS = new Set(['exhaustive', 'otherwise', 'safeExhaustive', 'safeOtherwise', 'cases'])
+const SYNC_MATCH_TERMINALS = new Set(['exhaustive', 'otherwise'])
+const PROMISE_MATCH_TERMINALS = new Set(['exhaustive', 'otherwise', 'safeExhaustive', 'safeOtherwise'])
+const SYNC_MATCH_BY_TERMINALS = new Set(['exhaustive', 'otherwise', 'cases'])
+const PROMISE_MATCH_BY_TERMINALS = new Set(['exhaustive', 'otherwise', 'cases', 'safeExhaustive', 'safeOtherwise'])
 
 const ITERATION_ARRAY_METHODS = new Set([
   'map',
@@ -142,12 +145,20 @@ export function collectMatcherChain(rootNode: TsMatchAstNode, kind: MatcherKind)
   return { kind, rootCall: rootNode, outerNode: current, steps }
 }
 
-export function hasTerminalMethod(steps: readonly ChainedCallStep[]): boolean {
-  return steps.some((step) => TERMINAL_METHODS.has(step.methodName))
+function terminalsForKind(kind: MatcherKind) {
+  if (kind === 'match' || kind === 'match.handler') return SYNC_MATCH_TERMINALS
+  if (kind === 'match.promise') return PROMISE_MATCH_TERMINALS
+  if (kind === 'matchBy' || kind === 'matchBy.handler') return SYNC_MATCH_BY_TERMINALS
+  return PROMISE_MATCH_BY_TERMINALS
 }
 
-export function isTerminalMethodName(methodName: string): boolean {
-  return TERMINAL_METHODS.has(methodName)
+export function hasTerminalMethod(steps: readonly ChainedCallStep[], kind: MatcherKind): boolean {
+  const allowed = terminalsForKind(kind)
+  return steps.some((step) => allowed.has(step.methodName))
+}
+
+export function isTerminalMethodName(methodName: string, kind: MatcherKind): boolean {
+  return terminalsForKind(kind).has(methodName)
 }
 
 function isIterationCallbackFunction(fnNode: TsMatchAstNode) {

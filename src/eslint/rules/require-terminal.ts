@@ -20,8 +20,11 @@ import type { TsMatchAstNode, TsMatchRuleModule } from '../types.js'
 const STATEMENT_LIST_KEYS: Readonly<Record<string, string>> = {
   BlockStatement: 'body',
   Program: 'body',
+  StaticBlock: 'body',
   SwitchCase: 'consequent',
 }
+
+const FUNCTION_BOUNDARY_TYPES = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
 
 const SCOPE_BOUNDARY_TYPES = new Set([
   'FunctionDeclaration',
@@ -58,36 +61,17 @@ function getBoundVariableInfo(outerNode: TsMatchAstNode) {
 
   if (parent.type === 'VariableDeclarator' && getAstChild(parent, 'init') === expr) {
     const id = getAstChild(parent, 'id')
-    if (id?.type === 'Identifier') {
-      const name = getStringProp(id, 'name')
-      if (name) return { name, anchor: parent }
-    }
+    const name = id?.type === 'Identifier' ? getStringProp(id, 'name') : undefined
+    if (name) return { name, anchor: parent, isDeclaration: true }
   }
 
   if (parent.type === 'AssignmentExpression' && parent.operator === '=' && getAstChild(parent, 'right') === expr) {
     const left = getAstChild(parent, 'left')
-    if (left?.type === 'Identifier') {
-      const name = getStringProp(left, 'name')
-      if (name) return { name, anchor: parent }
-    }
+    const name = left?.type === 'Identifier' ? getStringProp(left, 'name') : undefined
+    if (name) return { name, anchor: parent, isDeclaration: false }
   }
 
   return undefined
-}
-
-function findEnclosingStatementSlice(anchor: TsMatchAstNode) {
-  let current: TsMatchAstNode = anchor
-  while (current.parent && isAstNode(current.parent)) {
-    const parent = current.parent
-    const listKey = STATEMENT_LIST_KEYS[parent.type]
-    if (listKey !== undefined) {
-      const statements = getAstNodeArray(parent, listKey)
-      const index = statements.indexOf(current)
-      if (index !== -1) return statements.slice(index + 1)
-    }
-    current = parent
-  }
-  return []
 }
 
 function patternDeclaresName(pattern: TsMatchAstNode | undefined, targetName: string): boolean {
@@ -106,25 +90,40 @@ function patternDeclaresName(pattern: TsMatchAstNode | undefined, targetName: st
   return false
 }
 
+function declarationListDeclaresName(statement: TsMatchAstNode, targetName: string) {
+  if (statement.type === 'VariableDeclaration') {
+    return getAstNodeArray(statement, 'declarations').some((decl) =>
+      patternDeclaresName(getAstChild(decl, 'id'), targetName),
+    )
+  }
+  if (statement.type === 'FunctionDeclaration' || statement.type === 'ClassDeclaration') {
+    return patternDeclaresName(getAstChild(statement, 'id'), targetName)
+  }
+  return false
+}
+
+function blockDeclaresName(block: TsMatchAstNode, targetName: string) {
+  const listKey = STATEMENT_LIST_KEYS[block.type]
+  if (listKey === undefined) return false
+  return getAstNodeArray(block, listKey).some((stmt) => declarationListDeclaresName(stmt, targetName))
+}
+
 function scopeNodeShadowsName(node: TsMatchAstNode, targetName: string) {
   if (node.type === 'CatchClause') return patternDeclaresName(getAstChild(node, 'param'), targetName)
-  if (
-    node.type === 'FunctionDeclaration' ||
-    node.type === 'FunctionExpression' ||
-    node.type === 'ArrowFunctionExpression'
-  ) {
+  if (FUNCTION_BOUNDARY_TYPES.has(node.type)) {
     const id = getAstChild(node, 'id')
     if (id && patternDeclaresName(id, targetName)) return true
     return getAstNodeArray(node, 'params').some((param) => patternDeclaresName(param, targetName))
   }
-  if (node.type === 'BlockStatement') {
-    for (const stmt of getAstNodeArray(node, 'body')) {
-      if (stmt.type !== 'VariableDeclaration') continue
-      for (const decl of getAstNodeArray(stmt, 'declarations')) {
-        if (patternDeclaresName(getAstChild(decl, 'id'), targetName)) return true
-      }
-    }
+  if (node.type === 'ForStatement') {
+    const init = getAstChild(node, 'init')
+    return init ? declarationListDeclaresName(init, targetName) : false
   }
+  if (node.type === 'ForInStatement' || node.type === 'ForOfStatement') {
+    const left = getAstChild(node, 'left')
+    return left ? declarationListDeclaresName(left, targetName) : false
+  }
+  if (node.type === 'BlockStatement') return blockDeclaresName(node, targetName)
   return false
 }
 
@@ -156,21 +155,74 @@ function collectIdentifierReferences(node: TsMatchAstNode, targetName: string, o
   }
 }
 
+function subsequentSiblingDeclarators(anchor: TsMatchAstNode) {
+  if (anchor.type !== 'VariableDeclarator') return []
+  const parent = anchor.parent
+  if (!parent || !isAstNode(parent) || parent.type !== 'VariableDeclaration') return []
+  const declarations = getAstNodeArray(parent, 'declarations')
+  const index = declarations.indexOf(anchor)
+  return index === -1 ? [] : declarations.slice(index + 1)
+}
+
+function collectSubsequentStatementNodes(anchor: TsMatchAstNode, targetName: string, isDeclaration: boolean) {
+  const nodes: TsMatchAstNode[] = [...subsequentSiblingDeclarators(anchor)]
+  let current: TsMatchAstNode = anchor
+
+  while (current.parent && isAstNode(current.parent)) {
+    const parent = current.parent
+    const listKey = STATEMENT_LIST_KEYS[parent.type]
+    if (listKey !== undefined) {
+      const statements = getAstNodeArray(parent, listKey)
+      const index = statements.indexOf(current)
+      if (index !== -1) nodes.push(...statements.slice(index + 1))
+      if (isDeclaration || parent.type === 'StaticBlock' || blockDeclaresName(parent, targetName)) break
+    }
+    if (FUNCTION_BOUNDARY_TYPES.has(parent.type)) break
+    current = parent
+  }
+
+  return nodes
+}
+
+function getUnconditionalOverwriteRhs(statement: TsMatchAstNode, targetName: string) {
+  if (statement.type !== 'ExpressionStatement') return undefined
+  const expr = getAstChild(statement, 'expression')
+  if (!expr || expr.type !== 'AssignmentExpression' || expr.operator !== '=') return undefined
+  const left = getAstChild(expr, 'left')
+  if (!left || left.type !== 'Identifier' || getStringProp(left, 'name') !== targetName) return undefined
+  return getAstChild(expr, 'right')
+}
+
+function inspectNodeReferences(node: TsMatchAstNode, name: string, kind: MatcherKind) {
+  const refs: TsMatchAstNode[] = []
+  collectIdentifierReferences(node, name, refs)
+  const continuations: TsMatchAstNode[] = []
+  for (const ref of refs) {
+    const chain = collectMatcherChain(ref, kind)
+    if (chain.steps.length === 0) continue
+    if (hasTerminalMethod(chain.steps, kind)) return { finalized: true as const, continuations }
+    continuations.push(chain.outerNode)
+  }
+  return { finalized: false as const, continuations }
+}
+
 function isVariableEventuallyFinalized(outerNode: TsMatchAstNode, kind: MatcherKind, remainingHops: number): boolean {
   if (remainingHops <= 0) return false
   const bound = getBoundVariableInfo(outerNode)
   if (!bound) return false
 
-  const laterStatements = findEnclosingStatementSlice(bound.anchor)
-  for (const statement of laterStatements) {
-    const refs: TsMatchAstNode[] = []
-    collectIdentifierReferences(statement, bound.name, refs)
-    for (const ref of refs) {
-      const chain = collectMatcherChain(ref, kind)
-      if (chain.steps.length === 0) continue
-      if (hasTerminalMethod(chain.steps)) return true
-      if (isVariableEventuallyFinalized(chain.outerNode, kind, remainingHops - 1)) return true
+  const subsequentNodes = collectSubsequentStatementNodes(bound.anchor, bound.name, bound.isDeclaration)
+  for (const node of subsequentNodes) {
+    const overwriteRhs = getUnconditionalOverwriteRhs(node, bound.name)
+    const targetNode = overwriteRhs ?? node
+    const inspection = inspectNodeReferences(targetNode, bound.name, kind)
+    if (inspection.finalized) return true
+    if (
+      inspection.continuations.some((nextOuter) => isVariableEventuallyFinalized(nextOuter, kind, remainingHops - 1))
+    ) {
+      return true
     }
+    if (overwriteRhs) return false
   }
   return false
 }
@@ -189,6 +241,8 @@ export const requireTerminalRule: TsMatchRuleModule = {
   },
   create(context) {
     const matchers = createImportedMatchers()
+    const callNodes: TsMatchAstNode[] = []
+
     return {
       ImportDeclaration(node) {
         if (isAstNode(node)) recordTsMatchImport(node, matchers)
@@ -197,19 +251,23 @@ export const requireTerminalRule: TsMatchRuleModule = {
         if (isAstNode(node)) recordTsMatchRequire(node, matchers)
       },
       CallExpression(node) {
-        if (!isAstNode(node)) return
-        const kind = classifyMatcherRootCall(node, matchers, context)
-        if (!kind) return
+        if (isAstNode(node)) callNodes.push(node)
+      },
+      'Program:exit'() {
+        for (const node of callNodes) {
+          const kind = classifyMatcherRootCall(node, matchers, context)
+          if (!kind) continue
 
-        const chain = collectMatcherChain(node, kind)
-        if (hasTerminalMethod(chain.steps)) return
-        if (isVariableEventuallyFinalized(chain.outerNode, kind, MAX_DERIVED_HOPS)) return
+          const chain = collectMatcherChain(node, kind)
+          if (hasTerminalMethod(chain.steps, kind)) continue
+          if (isVariableEventuallyFinalized(chain.outerNode, kind, MAX_DERIVED_HOPS)) continue
 
-        context.report({
-          node: chain.outerNode,
-          messageId: 'missingTerminal',
-          data: { kind, terminals: recommendedTerminals(kind) },
-        })
+          context.report({
+            node: chain.outerNode,
+            messageId: 'missingTerminal',
+            data: { kind, terminals: recommendedTerminals(kind) },
+          })
+        }
       },
     }
   },

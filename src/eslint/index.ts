@@ -45,7 +45,7 @@ export const rules: TsMatchPluginRules = {
   'no-switch': noSwitchRule,
 }
 
-const pluginMeta = {
+export const meta = {
   name: '@openwaggle/ts-match/eslint',
 } as const
 
@@ -60,7 +60,7 @@ function createPlugin() {
   }
 
   const plugin: TsMatchEslintPlugin = {
-    meta: pluginMeta,
+    meta,
     rules,
     configs,
   }

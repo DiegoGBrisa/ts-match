@@ -42,6 +42,14 @@ function isDiscriminantLiteralValue(node: TsMatchAstNode | undefined) {
   return false
 }
 
+function getStaticStringKey(key: TsMatchAstNode | undefined, computed: boolean) {
+  if (!key) return undefined
+  if (!computed && key.type === 'Identifier') return getStringProp(key, 'name')
+  if (key.type === 'Literal' && typeof key.value === 'string') return key.value
+  if (computed && key.type === 'TemplateLiteral') return getStaticPropertyName(key, true)
+  return undefined
+}
+
 function extractSingleLiteralKey(pattern: TsMatchAstNode) {
   const unwrapped = unwrapTypeExpression(pattern)
   if (!unwrapped || unwrapped.type !== 'ObjectExpression') return undefined
@@ -53,7 +61,7 @@ function extractSingleLiteralKey(pattern: TsMatchAstNode) {
     return undefined
   }
 
-  const keyName = getStaticPropertyName(getAstChild(property, 'key'), property.computed === true)
+  const keyName = getStaticStringKey(getAstChild(property, 'key'), property.computed === true)
   if (!keyName) return undefined
   return isDiscriminantLiteralValue(getAstChild(property, 'value')) ? keyName : undefined
 }
@@ -119,6 +127,7 @@ export const preferMatchByRule: TsMatchRuleModule = {
   create(context) {
     const matchers = createImportedMatchers()
     const checkSwitch = shouldCheckSwitch(context.options)
+    const callNodes: TsMatchAstNode[] = []
 
     return {
       ImportDeclaration(node) {
@@ -128,22 +137,26 @@ export const preferMatchByRule: TsMatchRuleModule = {
         if (isAstNode(node)) recordTsMatchRequire(node, matchers)
       },
       CallExpression(node) {
-        if (!isAstNode(node)) return
-        const kind = classifyMatcherRootCall(node, matchers, context)
-        if (kind !== 'match' && kind !== 'match.promise' && kind !== 'match.handler') return
+        if (isAstNode(node)) callNodes.push(node)
+      },
+      'Program:exit'() {
+        for (const node of callNodes) {
+          const kind = classifyMatcherRootCall(node, matchers, context)
+          if (kind !== 'match' && kind !== 'match.promise' && kind !== 'match.handler') continue
 
-        const chain = collectMatcherChain(node, kind)
-        const key = findSharedDiscriminantKey(chain.steps)
-        if (!key) return
+          const chain = collectMatcherChain(node, kind)
+          const key = findSharedDiscriminantKey(chain.steps)
+          if (!key) continue
 
-        context.report({
-          node,
-          messageId: 'preferMatchByChain',
-          data: {
-            key,
-            suggestion: suggestedMatchByApi(kind, key),
-          },
-        })
+          context.report({
+            node,
+            messageId: 'preferMatchByChain',
+            data: {
+              key,
+              suggestion: suggestedMatchByApi(kind, key),
+            },
+          })
+        }
       },
       SwitchStatement(node) {
         if (!checkSwitch || !isAstNode(node)) return

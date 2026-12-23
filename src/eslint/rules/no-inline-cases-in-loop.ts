@@ -11,7 +11,7 @@ import {
   recordTsMatchImport,
   recordTsMatchRequire,
 } from '../imports.js'
-import type { TsMatchRuleModule } from '../types.js'
+import type { TsMatchAstNode, TsMatchRuleModule } from '../types.js'
 
 const INLINE_MAP_METHODS = new Set(['cases', 'partial'])
 
@@ -29,6 +29,8 @@ export const noInlineCasesInLoopRule: TsMatchRuleModule = {
   },
   create(context) {
     const matchers = createImportedMatchers()
+    const callNodes: TsMatchAstNode[] = []
+
     return {
       ImportDeclaration(node) {
         if (isAstNode(node)) recordTsMatchImport(node, matchers)
@@ -37,23 +39,27 @@ export const noInlineCasesInLoopRule: TsMatchRuleModule = {
         if (isAstNode(node)) recordTsMatchRequire(node, matchers)
       },
       CallExpression(node) {
-        if (!isAstNode(node)) return
-        const kind = classifyMatcherRootCall(node, matchers, context)
-        if (kind !== 'matchBy' && kind !== 'matchBy.promise' && kind !== 'matchBy.handler') return
-        if (!isInsideLoopOrIterationCallback(node)) return
+        if (isAstNode(node)) callNodes.push(node)
+      },
+      'Program:exit'() {
+        for (const node of callNodes) {
+          const kind = classifyMatcherRootCall(node, matchers, context)
+          if (kind !== 'matchBy' && kind !== 'matchBy.promise' && kind !== 'matchBy.handler') continue
+          if (!isInsideLoopOrIterationCallback(node)) continue
 
-        const chain = collectMatcherChain(node, kind)
-        for (const step of chain.steps) {
-          if (!INLINE_MAP_METHODS.has(step.methodName)) continue
-          const firstArg = unwrapTypeExpression(step.argumentsList[0])
-          if (firstArg?.type !== 'ObjectExpression') continue
+          const chain = collectMatcherChain(node, kind)
+          for (const step of chain.steps) {
+            if (!INLINE_MAP_METHODS.has(step.methodName)) continue
+            const firstArg = unwrapTypeExpression(step.argumentsList[0])
+            if (firstArg?.type !== 'ObjectExpression') continue
 
-          context.report({
-            node: step.callNode,
-            messageId: 'inlineCasesInLoop',
-            data: { method: step.methodName },
-          })
-          return
+            context.report({
+              node: step.callNode,
+              messageId: 'inlineCasesInLoop',
+              data: { method: step.methodName },
+            })
+            break
+          }
         }
       },
     }

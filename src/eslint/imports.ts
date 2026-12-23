@@ -4,6 +4,7 @@ import {
   getMemberCallName,
   getStaticPropertyName,
   getStringProp,
+  isAstNode,
   unwrapTypeExpression,
   type MatcherKind,
 } from './ast.js'
@@ -16,20 +17,29 @@ const TS_MATCH_PACKAGES = new Set([
 ])
 
 export interface ImportedMatchers {
-  readonly matchNames: Map<string, TsMatchAstNode>
-  readonly matchByNames: Map<string, TsMatchAstNode>
-  readonly namespaceNames: Map<string, TsMatchAstNode>
+  readonly matchNames: Map<string, Set<TsMatchAstNode>>
+  readonly matchByNames: Map<string, Set<TsMatchAstNode>>
+  readonly namespaceNames: Map<string, Set<TsMatchAstNode>>
 }
 
 export function createImportedMatchers(): ImportedMatchers {
   return { matchNames: new Map(), matchByNames: new Map(), namespaceNames: new Map() }
 }
 
+function addBinding(map: Map<string, Set<TsMatchAstNode>>, name: string, node: TsMatchAstNode) {
+  let set = map.get(name)
+  if (!set) {
+    set = new Set()
+    map.set(name, set)
+  }
+  set.add(node)
+}
+
 function recordImportSpecifier(specifier: TsMatchAstNode, matchers: ImportedMatchers) {
   if (specifier.type === 'ImportNamespaceSpecifier') {
     const local = getAstChild(specifier, 'local')
     const localName = local ? getStringProp(local, 'name') : undefined
-    if (localName) matchers.namespaceNames.set(localName, specifier)
+    if (localName) addBinding(matchers.namespaceNames, localName, specifier)
     return
   }
   if (specifier.type !== 'ImportSpecifier' || getStringProp(specifier, 'importKind') === 'type') return
@@ -38,8 +48,8 @@ function recordImportSpecifier(specifier: TsMatchAstNode, matchers: ImportedMatc
   const localName = local ? getStringProp(local, 'name') : undefined
   if (!importedName || !localName) return
 
-  if (importedName === 'match') matchers.matchNames.set(localName, specifier)
-  if (importedName === 'matchBy') matchers.matchByNames.set(localName, specifier)
+  if (importedName === 'match') addBinding(matchers.matchNames, localName, specifier)
+  if (importedName === 'matchBy') addBinding(matchers.matchByNames, localName, specifier)
 }
 
 export function recordTsMatchImport(node: TsMatchAstNode, matchers: ImportedMatchers) {
@@ -60,30 +70,49 @@ function recordRequireObjectPattern(pattern: TsMatchAstNode, declarator: TsMatch
     const value = getAstChild(prop, 'value')
     const localName = value?.type === 'Identifier' ? getStringProp(value, 'name') : undefined
     if (!importedName || !localName) continue
-    if (importedName === 'match') matchers.matchNames.set(localName, declarator)
-    if (importedName === 'matchBy') matchers.matchByNames.set(localName, declarator)
+    if (importedName === 'match') addBinding(matchers.matchNames, localName, declarator)
+    if (importedName === 'matchBy') addBinding(matchers.matchByNames, localName, declarator)
   }
 }
 
-function extractRequireSource(declarator: TsMatchAstNode) {
-  const init = unwrapTypeExpression(getAstChild(declarator, 'init'))
-  if (!init || init.type !== 'CallExpression') return undefined
-  const callee = unwrapTypeExpression(getAstChild(init, 'callee'))
+function extractRequireCallSource(node: TsMatchAstNode | undefined) {
+  const unwrapped = unwrapTypeExpression(node)
+  if (!unwrapped || unwrapped.type !== 'CallExpression') return undefined
+  const callee = unwrapTypeExpression(getAstChild(unwrapped, 'callee'))
   if (!callee || callee.type !== 'Identifier' || getStringProp(callee, 'name') !== 'require') return undefined
-  const firstArg = getAstNodeArray(init, 'arguments')[0]
+  const firstArg = getAstNodeArray(unwrapped, 'arguments')[0]
   return firstArg?.type === 'Literal' && typeof firstArg.value === 'string' ? firstArg.value : undefined
+}
+
+function recordMemberRequire(declarator: TsMatchAstNode, init: TsMatchAstNode, matchers: ImportedMatchers) {
+  const sourceValue = extractRequireCallSource(getAstChild(init, 'object'))
+  if (!sourceValue || !TS_MATCH_PACKAGES.has(sourceValue)) return
+  const memberName = getMemberCallName(init)
+  const id = getAstChild(declarator, 'id')
+  const localName = id?.type === 'Identifier' ? getStringProp(id, 'name') : undefined
+  if (!memberName || !localName) return
+
+  if (memberName === 'match') addBinding(matchers.matchNames, localName, declarator)
+  if (memberName === 'matchBy') addBinding(matchers.matchByNames, localName, declarator)
 }
 
 export function recordTsMatchRequire(node: TsMatchAstNode, matchers: ImportedMatchers) {
   if (node.type !== 'VariableDeclarator') return
-  const sourceValue = extractRequireSource(node)
+  const init = unwrapTypeExpression(getAstChild(node, 'init'))
+  if (!init) return
+  if (init.type === 'MemberExpression') {
+    recordMemberRequire(node, init, matchers)
+    return
+  }
+
+  const sourceValue = extractRequireCallSource(init)
   if (!sourceValue || !TS_MATCH_PACKAGES.has(sourceValue)) return
 
   const id = getAstChild(node, 'id')
   if (!id) return
   if (id.type === 'Identifier') {
     const localName = getStringProp(id, 'name')
-    if (localName) matchers.namespaceNames.set(localName, node)
+    if (localName) addBinding(matchers.namespaceNames, localName, node)
     return
   }
   if (id.type === 'ObjectPattern') recordRequireObjectPattern(id, node, matchers)
@@ -113,21 +142,26 @@ function callGetScope(sourceCode: unknown, node: TsMatchAstNode) {
 function isBindingMatch(
   identifierNode: TsMatchAstNode,
   name: string,
-  expectedDefNode: TsMatchAstNode | undefined,
+  expectedDefNodes: Set<TsMatchAstNode> | undefined,
   context: TsMatchRuleContext,
 ) {
-  if (!expectedDefNode) return false
+  if (!expectedDefNodes || expectedDefNodes.size === 0) return false
 
   try {
     const scope = callGetScope(context.sourceCode, identifierNode)
     if (scope === undefined) return true
     const variable: unknown = resolveScopeVariable(scope, name)
     if (typeof variable !== 'object' || variable === null || !('defs' in variable) || !Array.isArray(variable.defs)) {
-      return true
+      return false
     }
-    if (variable.defs.length === 0) return true
+    if (variable.defs.length === 0) return false
     return variable.defs.some(
-      (def: unknown) => typeof def === 'object' && def !== null && 'node' in def && def.node === expectedDefNode,
+      (def: unknown) =>
+        typeof def === 'object' &&
+        def !== null &&
+        'node' in def &&
+        isAstNode(def.node) &&
+        expectedDefNodes.has(def.node),
     )
   } catch {
     return true

@@ -149,4 +149,33 @@ describe('ts-match CLI safety and edge cases', () => {
       'Invalid @openwaggle/ts-match package root',
     )
   })
+
+  it('validates --target all atomically and protects live symlinks to non-skill targets', () => {
+    const cwd = createTempDir('ts-match-cli-atomic-')
+    const claudeExisting = join(cwd, '.claude', 'skills', 'ts-match')
+    mkdirSync(claudeExisting, { recursive: true })
+    writeFileSync(join(claudeExisting, 'package.json'), '{"name":"keep-me"}\n')
+
+    const failedAll = captureCli(['skill', 'install', '--target', 'all'], cwd)
+    expect(failedAll.exitCode).toBe(1)
+    expect(failedAll.stderr).toContain('Refusing to overwrite existing non-skill directory')
+    expect(existsSync(join(cwd, '.agents', 'skills', 'ts-match'))).toBe(false)
+
+    const externalPkg = join(cwd, 'external-pkg')
+    mkdirSync(externalPkg, { recursive: true })
+    writeFileSync(join(externalPkg, 'package.json'), '{"name":"external"}\n')
+    mkdirSync(join(cwd, 'links'), { recursive: true })
+    symlinkSync(externalPkg, join(cwd, 'links', 'ts-match'), 'dir')
+
+    const refusedLiveLink = captureCli(['skill', 'install', '--target', 'links'], cwd)
+    expect(refusedLiveLink.exitCode).toBe(1)
+    expect(refusedLiveLink.stderr).toContain('Refusing to overwrite existing symlink to non-skill target')
+
+    const forcedLiveLink = captureCli(['skill', 'install', '--target', 'links', '--force'], cwd)
+    expect(forcedLiveLink.exitCode).toBe(0)
+    expect(existsSync(join(externalPkg, 'package.json'))).toBe(true)
+
+    expect(captureCli(['skill', 'path', 'help'], cwd).exitCode).toBe(1)
+    expect(captureCli(['skill', 'install', '--bogus', '--help'], cwd).exitCode).toBe(1)
+  })
 })

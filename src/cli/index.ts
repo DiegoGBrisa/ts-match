@@ -120,8 +120,12 @@ export function resolveSkillDirectory(
   return join(resolvePackageRoot(options), SKILL_RELATIVE_DIR)
 }
 
-function isHelpToken(token: string | undefined) {
-  return token === '--help' || token === '-h' || token === 'help'
+function isHelpFlag(token: string | undefined) {
+  return token === '--help' || token === '-h'
+}
+
+function isHelpCommand(token: string | undefined) {
+  return isHelpFlag(token) || token === 'help'
 }
 
 function handleSkillPrint(
@@ -131,7 +135,7 @@ function handleSkillPrint(
   stderr: (text: string) => void,
 ) {
   const [topic, extra] = args
-  if (isHelpToken(topic)) {
+  if (args.length === 1 && isHelpFlag(topic)) {
     stdout(`${USAGE_TEXT}\n`)
     return { exitCode: 0 }
   }
@@ -198,6 +202,24 @@ function handleSkillInstall(
   return { exitCode: 0 }
 }
 
+function isSingleHelpFlag(args: readonly string[]) {
+  return args.length === 1 && isHelpFlag(args[0])
+}
+
+function handleSkillPath(
+  args: readonly string[],
+  options: CliOptions,
+  stdout: (text: string) => void,
+  stderr: (text: string) => void,
+) {
+  if (args.length > 0) {
+    stderr(`Unexpected argument for "skill path": ${args[0] ?? ''}\n`)
+    return { exitCode: 1 }
+  }
+  stdout(`${join(resolveSkillDirectory(options), SKILL_ENTRY_FILE)}\n`)
+  return { exitCode: 0 }
+}
+
 function handleSkillCommand(
   args: readonly string[],
   options: CliOptions,
@@ -205,38 +227,18 @@ function handleSkillCommand(
   stderr: (text: string) => void,
 ) {
   const [subcommand, ...rest] = args
-  if (!subcommand || isHelpToken(subcommand)) {
+  if (!subcommand || isHelpCommand(subcommand)) {
     stdout(`${USAGE_TEXT}\n`)
     return { exitCode: 0 }
   }
 
-  if (subcommand === 'path') {
-    if (isHelpToken(rest[0])) {
+  if (subcommand === 'path' || subcommand === 'print' || subcommand === 'install') {
+    if (isSingleHelpFlag(rest)) {
       stdout(`${USAGE_TEXT}\n`)
       return { exitCode: 0 }
     }
-    if (rest.length > 0) {
-      stderr(`Unexpected argument for "skill path": ${rest[0] ?? ''}\n`)
-      return { exitCode: 1 }
-    }
-    const skillDir = resolveSkillDirectory(options)
-    stdout(`${join(skillDir, SKILL_ENTRY_FILE)}\n`)
-    return { exitCode: 0 }
-  }
-
-  if (subcommand === 'print') {
-    if (isHelpToken(rest[0])) {
-      stdout(`${USAGE_TEXT}\n`)
-      return { exitCode: 0 }
-    }
-    return handleSkillPrint(resolveSkillDirectory(options), rest, stdout, stderr)
-  }
-
-  if (subcommand === 'install') {
-    if (rest.includes('--help') || rest.includes('-h')) {
-      stdout(`${USAGE_TEXT}\n`)
-      return { exitCode: 0 }
-    }
+    if (subcommand === 'path') return handleSkillPath(rest, options, stdout, stderr)
+    if (subcommand === 'print') return handleSkillPrint(resolveSkillDirectory(options), rest, stdout, stderr)
     const cwd = resolve(options.cwd ?? process.cwd())
     const platform = options.platform ?? process.platform
     return handleSkillInstall(resolveSkillDirectory(options), cwd, rest, platform, stdout, stderr)
@@ -254,7 +256,7 @@ export function runCli(argv: readonly string[], options: CliOptions = {}): CliRe
   const stderr = options.stderr ?? ((text: string) => process.stderr.write(text))
   const [command, ...rest] = argv
 
-  if (!command || isHelpToken(command)) {
+  if (!command || isHelpCommand(command)) {
     stdout(`${USAGE_TEXT}\n`)
     return { exitCode: 0 }
   }

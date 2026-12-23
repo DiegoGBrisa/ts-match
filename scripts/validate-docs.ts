@@ -1,7 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
-const DOC_FILES = ['README.md', 'docs/design.md', 'skills/ts-match/SKILL.md'] as const
+const DOC_FILES = [
+  'README.md',
+  'docs/design.md',
+  'docs/release.md',
+  'skills/ts-match/SKILL.md',
+  'skills/ts-match/references/match-by.md',
+  'skills/ts-match/references/patterns.md',
+  'skills/ts-match/references/promises-and-errors.md',
+] as const
 const linkPattern = /!?\[[^\]]*\]\(([^)]+)\)/gu
 const missingLinks: string[] = []
 
