@@ -1,6 +1,5 @@
 import type {
   AwaitedReturn,
-  CoveredByPath,
   DiagnosticArgs,
   Discriminant,
   ExhaustiveEntriesArgument,
@@ -19,6 +18,7 @@ import type {
   PathValue,
   PromiseReturnTypeBound,
   PropertyPath,
+  RemainingByPath,
   ReturnTypeCompatibilityArgument,
   TerminalBranchOutput,
   UnsetReturnType,
@@ -74,7 +74,7 @@ export interface PromiseMatchByBuilder<
   ): PromiseMatchByBuilder<
     TInput,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number]>>,
+    RemainingByPath<TRemaining, TPath, TTags[number]>,
     NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
@@ -90,7 +90,7 @@ export interface PromiseMatchByBuilder<
   ): PromiseMatchByBuilder<
     TInput,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number]>>,
+    RemainingByPath<TRemaining, TPath, TTags[number]>,
     NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
@@ -195,7 +195,7 @@ export interface PromiseMatchByBuilder<
   ): PromiseMatchByBuilder<
     TInput,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, EntryTags<TEntries>>>,
+    RemainingByPath<TRemaining, TPath, EntryTags<TEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
@@ -221,7 +221,7 @@ export interface PromiseMatchByBuilder<
   ): PromiseMatchByBuilder<
     TInput,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<readonly [T0]>>>,
+    RemainingByPath<TRemaining, TPath, TupleEntryListTags<readonly [T0]>>,
     NextBranchOutput<TOutput, TExpected, R0>,
     TExpected
   >
@@ -236,7 +236,7 @@ export interface PromiseMatchByBuilder<
   ): PromiseMatchByBuilder<
     TInput,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>>,
+    RemainingByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
@@ -256,7 +256,7 @@ export interface PromiseMatchByBuilder<
   ): PromiseMatchByBuilder<
     TInput,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>>,
+    RemainingByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
@@ -266,7 +266,7 @@ export interface PromiseMatchByBuilder<
   ): PromiseMatchByBuilder<
     TInput,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, EntryTags<TEntries>>>,
+    RemainingByPath<TRemaining, TPath, EntryTags<TEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >

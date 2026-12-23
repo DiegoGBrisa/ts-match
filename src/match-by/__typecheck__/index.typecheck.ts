@@ -249,3 +249,95 @@ matchBy(action, 'type').cases([
   ['load-success', () => 0],
   ['load-failure', () => 0],
 ])
+
+// Issue #43: a member whose discriminant is a union is narrowed tag by tag,
+// so handling its tags in separate branches still reaches exhaustiveness.
+type SplitTagState = { readonly status: 'ready' } | { readonly status: 'live' | 'loading'; readonly message?: string }
+
+declare const splitTagState: SplitTagState
+
+const _splitTagWith = matchBy(splitTagState, 'status')
+  .with('ready', () => 0)
+  .with('loading', (value) => {
+    type _value = Expect<Equal<typeof value, { status: 'loading'; readonly message?: string }>>
+    return value.status
+  })
+  .with('live', (value) => {
+    type _value = Expect<Equal<typeof value, { status: 'live'; readonly message?: string }>>
+    return value.status
+  })
+  .exhaustive()
+type _splitTagWith = Expect<Equal<typeof _splitTagWith, 0 | 'loading' | 'live'>>
+
+const _splitTagRemaining = matchBy(splitTagState, 'status')
+  .with('loading', () => 1)
+  .otherwise((value) => {
+    type _value = Expect<
+      Equal<typeof value, { readonly status: 'ready' } | { status: 'live'; readonly message?: string }>
+    >
+    return value.status
+  })
+type _splitTagRemaining = Expect<Equal<typeof _splitTagRemaining, 1 | 'ready' | 'live'>>
+
+// @ts-expect-error 'live' is still unhandled
+matchBy(splitTagState, 'status')
+  .with('ready', () => 0)
+  .with('loading', () => 1)
+  .exhaustive()
+
+matchBy(splitTagState, 'status')
+  .with('loading', () => 1)
+  // @ts-expect-error 'loading' was already handled
+  .with('loading', () => 2)
+
+const _splitTagPartialMap = matchBy(splitTagState, 'status')
+  .partial({ loading: () => 1 })
+  .partial({ live: () => 2, ready: () => 0 })
+  .exhaustive()
+type _splitTagPartialMap = Expect<Equal<typeof _splitTagPartialMap, number>>
+
+const _splitTagPartialEntries = matchBy(splitTagState, 'status')
+  .partial([['loading', () => 1]])
+  .partial((group) => [group('live', () => 2)])
+  .with('ready', () => 0)
+  .exhaustive()
+type _splitTagPartialEntries = Expect<Equal<typeof _splitTagPartialEntries, number>>
+
+const compiledSplitTag = matchBy
+  .handler<SplitTagState>()('status')
+  .with('ready', () => 0)
+  .with('loading', () => 1)
+  .with('live', () => 2)
+  .exhaustive()
+type _compiledSplitTag = Expect<Equal<typeof compiledSplitTag, (value: SplitTagState) => 0 | 1 | 2>>
+void compiledSplitTag
+
+const _splitTagPromise = matchBy
+  .promise(Promise.resolve(splitTagState), 'status')
+  .with('ready', () => 0)
+  .with('loading', () => 1)
+  .with('live', () => 2)
+  .exhaustive()
+type _splitTagPromise = Expect<Equal<typeof _splitTagPromise, Promise<0 | 1 | 2>>>
+
+type NestedSplitTagState =
+  | { readonly meta: { readonly phase: 'idle' } }
+  | { readonly meta: { readonly phase: 'start' | 'end'; readonly at: number } }
+
+declare const nestedSplitTagState: NestedSplitTagState
+
+const _nestedSplitTag = matchBy(nestedSplitTagState, 'meta.phase')
+  .with('idle', () => 0)
+  .with('start', () => 1)
+  .with('end', (value) => {
+    type _value = Expect<Equal<typeof value, { meta: { phase: 'end'; readonly at: number } }>>
+    return value.meta.phase
+  })
+  .exhaustive()
+type _nestedSplitTag = Expect<Equal<typeof _nestedSplitTag, 0 | 1 | 'end'>>
+
+const _tupleSplitTag = matchBy(nestedSplitTagState, ['meta', 'phase'])
+  .with('start', () => 1)
+  .with('idle', 'end', () => 2)
+  .exhaustive()
+type _tupleSplitTag = Expect<Equal<typeof _tupleSplitTag, 1 | 2>>

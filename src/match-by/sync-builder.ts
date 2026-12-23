@@ -1,5 +1,4 @@
 import type {
-  CoveredByPath,
   DiagnosticArgs,
   Discriminant,
   ExhaustiveEntriesArgument,
@@ -16,6 +15,7 @@ import type {
   PartialEntriesArgument,
   PathValue,
   PropertyPath,
+  RemainingByPath,
   ReturnTypeBound,
   ReturnTypeCompatibilityArgument,
   TerminalBranchOutput,
@@ -70,7 +70,7 @@ export interface SyncMatchByBuilder<
   ): SyncMatchByBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number]>>,
+    RemainingByPath<TRemaining, TPath, TTags[number]>,
     NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
@@ -84,7 +84,7 @@ export interface SyncMatchByBuilder<
   ): SyncMatchByBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number]>>,
+    RemainingByPath<TRemaining, TPath, TTags[number]>,
     NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
@@ -179,7 +179,7 @@ export interface SyncMatchByBuilder<
   ): SyncMatchByBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, EntryTags<TEntries>>>,
+    RemainingByPath<TRemaining, TPath, EntryTags<TEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
@@ -205,7 +205,7 @@ export interface SyncMatchByBuilder<
   ): SyncMatchByBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<readonly [T0]>>>,
+    RemainingByPath<TRemaining, TPath, TupleEntryListTags<readonly [T0]>>,
     NextBranchOutput<TOutput, TExpected, R0>,
     TExpected
   >
@@ -223,7 +223,7 @@ export interface SyncMatchByBuilder<
   ): SyncMatchByBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number] | EntryTags<TRest>>>,
+    RemainingByPath<TRemaining, TPath, TTags[number] | EntryTags<TRest>>,
     NextBranchOutput<TOutput, TExpected, R0 | EntryReturn<TRest>>,
     TExpected
   >
@@ -238,7 +238,7 @@ export interface SyncMatchByBuilder<
   ): SyncMatchByBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>>,
+    RemainingByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
@@ -253,7 +253,7 @@ export interface SyncMatchByBuilder<
   ): SyncMatchByBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>>,
+    RemainingByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
@@ -263,7 +263,7 @@ export interface SyncMatchByBuilder<
   ): SyncMatchByBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, EntryTags<TEntries>>>,
+    RemainingByPath<TRemaining, TPath, EntryTags<TEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >

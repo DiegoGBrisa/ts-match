@@ -96,7 +96,15 @@ export type {
 
 export type { GuardedValue, HandlerInput } from './selection-payloads.js'
 
-export type { CaseMap, CoveredByPath, ExtractByPath, MatchByPath, ObjectCaseKeys, PathValue } from './match-by-paths.js'
+export type {
+  CaseMap,
+  CoveredByPath,
+  ExtractByPath,
+  MatchByPath,
+  ObjectCaseKeys,
+  PathValue,
+  RemainingByPath,
+} from './match-by-paths.js'
 
 export type {
   AwaitedReturn,

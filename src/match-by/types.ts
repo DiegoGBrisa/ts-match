@@ -1,7 +1,6 @@
 import type {
   CaseMap,
   CasesEntry,
-  CoveredByPath,
   Discriminant,
   ExpectedBranchReturn,
   ExpectedPromiseBranchReturn,
@@ -13,6 +12,7 @@ import type {
   PathValue,
   PromiseReturnTypeBound,
   PropertyPath,
+  RemainingByPath,
   ReturnTypeBound,
   UnsetReturnType,
 } from '../types/index.js'
@@ -259,19 +259,16 @@ export type EntryTags<TEntries extends readonly unknown[]> = TEntries[number] ex
         : never
   : never
 
-export type RemainingAfterMap<TValue, TPath extends PropertyPath, TTags, TKeys> = Exclude<
+export type RemainingAfterMap<TValue, TPath extends PropertyPath, TTags, TKeys> = RemainingByPath<
   TValue,
-  CoveredByPath<
-    TValue,
-    TPath,
-    TTags extends unknown
-      ? TKeys extends ObjectCaseKeys<TTags>
-        ? ObjectCaseKeys<TTags> extends TKeys
-          ? TTags
-          : never
+  TPath,
+  TTags extends unknown
+    ? TKeys extends ObjectCaseKeys<TTags>
+      ? ObjectCaseKeys<TTags> extends TKeys
+        ? TTags
         : never
       : never
-  >
+    : never
 >
 
 export type MatchByBuilder<

@@ -168,6 +168,39 @@ export type CoveredByPath<TValue, TPath extends PropertyPath, TTag> = TValue ext
     : never
   : never
 
+/**
+ * Removes the tags handled by a `matchBy` branch from a value union.
+ *
+ * Members whose path value is fully covered drop out. Members that are only
+ * partly covered stay, with the path value narrowed to the tags that are left,
+ * so a member such as `{ status: 'a' | 'b' }` drops out once `'a'` and `'b'`
+ * have been handled by separate branches.
+ *
+ * @typeParam TValue - Remaining value union.
+ * @typeParam TPath - Selected path.
+ * @typeParam TTag - Tags handled by the branch.
+ * @see https://github.com/OpenWaggle/ts-match#matchby
+ */
+export type RemainingByPath<TValue, TPath extends PropertyPath, TTag> = TValue extends unknown
+  ? TagFullyCovers<PathValue<TValue, TPath>, TTag> extends true
+    ? never
+    : TagOverlaps<PathValue<TValue, TPath>, TTag> extends true
+      ? NarrowRemainingByPath<TValue, TPath, PathValue<TValue, TPath>, Exclude<PathValue<TValue, TPath>, TTag>>
+      : TValue
+  : never
+
+/**
+ * Narrows a partly covered member to its unhandled tags. Keeps the member whole
+ * when nothing was excluded or when the path cannot be narrowed precisely.
+ */
+export type NarrowRemainingByPath<TValue, TPath extends PropertyPath, TPathValue, TLeft> = [TPathValue] extends [TLeft]
+  ? TValue
+  : RefineByPath<TValue, TPath, TLeft> extends infer TRefined
+    ? [PathValue<TRefined, TPath>] extends [TLeft]
+      ? TRefined
+      : TValue
+    : TValue
+
 export type TagOverlaps<TPathValue, TTag> = [LiteralMatch<TPathValue, TTag>] extends [never]
   ? [TTag] extends [undefined]
     ? undefined extends TPathValue
