@@ -10,7 +10,7 @@ export const CHECK_OUTPUT_DIRECTORY = '.tmp/check'
 export const REPORT_FILE = `${CHECK_OUTPUT_DIRECTORY}/report.json`
 const MILLISECONDS_PER_SECOND = 1000
 
-export type StepStatus = 'passed' | 'failed' | 'cached' | 'blocked' | 'unchanged' | 'skipped'
+export type StepStatus = 'passed' | 'failed' | 'cached' | 'blocked' | 'unchanged'
 
 export interface StepReport {
   readonly id: string
@@ -48,11 +48,9 @@ function extrasSuffix(reports: readonly StepReport[]) {
   const count = (status: StepStatus) => reports.filter((report) => report.status === status).length
   const cached = count('cached')
   const unchanged = count('unchanged')
-  const skipped = reports.filter((report) => report.status === 'skipped').map((report) => report.id)
   const extras = [
     cached > 0 ? `${cached} cached` : '',
     unchanged > 0 ? `${unchanged} with no changed files` : '',
-    skipped.length > 0 ? `skipped until their package.json script exists: ${skipped.join(', ')}` : '',
   ].filter(Boolean)
   return extras.length === 0 ? '' : ` (${extras.join('; ')})`
 }
@@ -62,7 +60,7 @@ export function summaryLine(gate: string, reports: readonly StepReport[], durati
   const failed = reports.filter((report) => report.status === 'failed')
   const suffix = extrasSuffix(reports)
   if (failed.length === 0) {
-    const ran = reports.filter((report) => report.status !== 'unchanged' && report.status !== 'skipped').length
+    const ran = reports.filter((report) => report.status !== 'unchanged').length
     return `${gate}: ${ran} ${ran === 1 ? 'step' : 'steps'} passed in ${seconds(durationMs)}${suffix}`
   }
   const blocked = reports.filter((report) => report.status === 'blocked').length
@@ -77,6 +75,7 @@ export async function failureOutput(step: CheckStep, report: StepReport) {
   const findings = capFindings(parseFindings(step.findings, log), report.log)
   return [
     `FAIL ${step.id} (${seconds(report.durationMs)}, exit ${String(report.exitCode)}, log ${report.log})`,
+    ...(report.note === undefined ? [] : [report.note]),
     ...findings,
     `fix: ${step.hint}`,
   ]

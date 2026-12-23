@@ -99,8 +99,10 @@ export function runGateScripts(scripts: readonly string[], run: (script: string)
 export function runReadyGate() {
   removeOldGateLogs()
   const { scripts, skipped } = gateScripts(definedScripts(readFileSync('package.json', 'utf8')))
-  for (const step of skipped) {
-    console.log(`gate: ${step} skipped, no such script in package.json`)
+  if (skipped.length > 0) {
+    // A gate with a missing script would pass while checking nothing.
+    for (const step of skipped) console.error(`gate: package.json has no ${step} script`)
+    return { commands: gateCommands(scripts), passed: false, runtimeLogPath: undefined }
   }
   const runtimeScript = scripts.find((script) => RUNTIME_GATE_SCRIPTS.has(script))
   return {

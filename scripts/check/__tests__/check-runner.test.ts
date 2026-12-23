@@ -181,15 +181,9 @@ describe('findings', () => {
 })
 
 describe('summaryLine', () => {
-  it('is one line when green, naming cached, unchanged and skipped steps', () => {
-    expect(
-      summaryLine(
-        'check',
-        [report('a', 'passed'), report('b', 'cached'), report('c', 'unchanged'), report('d', 'skipped')],
-        2500,
-      ),
-    ).toBe(
-      'check: 2 steps passed in 2.5s (1 cached; 1 with no changed files; skipped until their package.json script exists: d)',
+  it('is one line when green, naming cached and unchanged steps', () => {
+    expect(summaryLine('check', [report('a', 'passed'), report('b', 'cached'), report('c', 'unchanged')], 2500)).toBe(
+      'check: 2 steps passed in 2.5s (1 cached; 1 with no changed files)',
     )
   })
 
@@ -201,7 +195,7 @@ describe('summaryLine', () => {
 })
 
 describe('executeSteps', () => {
-  it('runs the graph, blocks dependents of a failure, skips missing scripts and runs exclusive steps last', async () => {
+  it('runs the graph, blocks dependents of a failure, fails missing scripts and runs exclusive steps last', async () => {
     mkdirSync(CHECK_OUTPUT_DIRECTORY, { recursive: true })
     const planned = markMissingScripts(
       planAll([
@@ -220,7 +214,7 @@ describe('executeSteps', () => {
       'test-runner-ok': 'passed',
       'test-runner-fail': 'failed',
       'test-runner-blocked': 'blocked',
-      'test-runner-missing': 'skipped',
+      'test-runner-missing': 'failed',
     })
     const exclusiveStart = reports.get('test-runner-exclusive')?.startMs ?? 0
     const okEnd = (reports.get('test-runner-ok')?.startMs ?? 0) + (reports.get('test-runner-ok')?.durationMs ?? 0)

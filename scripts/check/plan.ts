@@ -75,7 +75,7 @@ export function planAll(selected: readonly CheckStep[]) {
   })
 }
 
-/** Marks the steps whose package.json script does not exist yet, so the scheduler skips them. */
+/** Marks the steps whose package.json script does not exist, so the scheduler fails them. */
 export function markMissingScripts(planned: readonly PlannedStep[], scripts: ReadonlySet<string>) {
   return planned.map((entry) => {
     const script = entry.step.requiresScript

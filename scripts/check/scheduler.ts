@@ -137,8 +137,9 @@ class StepGraphRun {
     const startMs = this.elapsed()
     const base = { startMs, commands: commands.map((command) => command.join(' ')) }
     if (missingScript !== undefined) {
-      const note = `package.json has no "${missingScript}" script yet`
-      this.finish(step.id, { ...base, status: 'skipped', durationMs: 0, exitCode: null, note })
+      // A gate step with no script would pass while checking nothing, so it fails.
+      const note = `package.json has no "${missingScript}" script`
+      this.finish(step.id, { ...base, status: 'failed', durationMs: 0, exitCode: null, note })
       return
     }
     if (unchanged === true) {
@@ -160,7 +161,7 @@ class StepGraphRun {
   private isSatisfied(id: string) {
     if (!this.plannedIds.has(id)) return true
     const status = this.reports.get(id)?.status
-    return status === 'passed' || status === 'cached' || status === 'unchanged' || status === 'skipped'
+    return status === 'passed' || status === 'cached' || status === 'unchanged'
   }
 
   private isFinished(id: string) {
