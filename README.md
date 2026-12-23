@@ -13,6 +13,8 @@ yarn add @openwaggle/ts-match
 bun add @openwaggle/ts-match
 ```
 
+> **Migrating from `@diegogbrisa/ts-match`?** `@openwaggle/ts-match` is a drop-in replacement (`1.7.x` has no breaking changes from `1.6.2`). Replace `@diegogbrisa/ts-match` with `@openwaggle/ts-match` in `package.json` and update your imports (plus any `node_modules/@openwaggle/ts-match/SKILL.md` references).
+
 `ts-match` is built for the kind of TypeScript branching that gets ugly fast:
 
 - reducers and event routers
