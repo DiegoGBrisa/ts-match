@@ -4,7 +4,9 @@ Where ts-match's runtime is slower than ts-pattern or than native code, and why.
 
 ## Slower than ts-pattern: the exceptions list
 
-`benchmarks/runtime-exceptions.json` (a list that may only shrink: ADR 0004, `no-cheating/only-shrinks`) started with five scenarios, each with a cap: tuple pattern, `match.promise` object pattern, anonymous `P.select`, named selects and `P.collect` on arrays. Selection and collection bookkeeping on the match path is the likely cause of the last three. The tuple entry came from `bench:compare`, which runs on Bun (JavaScriptCore); on Node the gate measures it at 0.45–0.83x ts-pattern and prints a hint to remove it once the Node 24 CI lane agrees. `bench:compare` numbers are not Node numbers.
+`benchmarks/runtime-exceptions.json` (a list that may only shrink: ADR 0004, `no-cheating/only-shrinks`) started with five scenarios, each with a cap: tuple pattern, `match.promise` object pattern, anonymous `P.select`, named selects and `P.collect` on arrays. Selection and collection bookkeeping on the match path is the likely cause of the last three. The tuple entry came from `bench:compare`, which runs on Bun (JavaScriptCore); every Node lane measured 0.26–0.83x, so it was removed after the first CI run. `bench:compare` numbers are not Node numbers. The other four are tracked in #54.
+
+The ratio budgets (`benchmarks/runtime-budgets.json`) are twice the median of the first Node 24 CI run (Linux x64), the larger where the macOS figure was higher. Shared runners are noisy: that run measured discriminant dispatch at 38x native, against 15–20x on the Node 20 and 22 lanes of the same commit. To recalibrate, run `bun run bench:runtime -- --propose` in the Node 24 lane and take the printed JSON.
 
 ## Inline `.cases({...})` costs about 160x native
 
