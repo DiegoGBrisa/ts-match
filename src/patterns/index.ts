@@ -1,3 +1,12 @@
+/**
+ * Pattern helper subpath (`@openwaggle/ts-match/patterns`).
+ *
+ * Exports the `P` helper namespace and tree-shakable named `p*` aliases (`pString`, `pUnion`,
+ * `pIntersection`, `pSelect`, `pCollect`, `pExact`, `pMap`, `pSet`, `pTemporal*`, etc.).
+ * Full guide: `node_modules/@openwaggle/ts-match/skills/ts-match/references/patterns.md`.
+ *
+ * @packageDocumentation
+ */
 import {
   pAny,
   pBigint,

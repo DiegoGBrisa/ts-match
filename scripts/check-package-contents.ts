@@ -76,7 +76,10 @@ function distCjsFilesFromSource() {
 const expectedPackageFiles = [
   'package/package.json',
   'package/README.md',
-  'package/SKILL.md',
+  'package/skills/ts-match/SKILL.md',
+  'package/skills/ts-match/references/match-by.md',
+  'package/skills/ts-match/references/patterns.md',
+  'package/skills/ts-match/references/promises-and-errors.md',
   'package/CHANGELOG.md',
   'package/LICENSE',
   'package/docs/design.md',

@@ -11,11 +11,23 @@ export const architecturePolicy = {
   typecheckDirectory: '__typecheck__',
   forbiddenInternalDirectory: '_internal',
 
-  featureFolders: ['assertions', 'errors', 'group', 'match', 'match-by', 'patterns', 'promise', 'runtime', 'types'],
+  featureFolders: [
+    'assertions',
+    'cli',
+    'errors',
+    'eslint',
+    'group',
+    'match',
+    'match-by',
+    'patterns',
+    'promise',
+    'runtime',
+    'types',
+  ],
 
-  deepFeatureFolders: ['match', 'match-by', 'patterns', 'runtime', 'types'],
+  deepFeatureFolders: ['eslint', 'match', 'match-by', 'patterns', 'runtime', 'types'],
 
-  publicSubpaths: ['assertions', 'errors', 'group', 'match', 'match-by', 'patterns'],
+  publicSubpaths: ['assertions', 'errors', 'eslint', 'group', 'match', 'match-by', 'patterns'],
 
   crossRuntimeTestFolders: ['adversarial', 'integration'],
 

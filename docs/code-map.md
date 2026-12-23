@@ -7,7 +7,9 @@ This map is the starting point for repository navigation. Use `CONTEXT.md` for l
 | Concept                   | Source seam               | Implementation    | Runtime tests                         | Type-level tests                |
 | ------------------------- | ------------------------- | ----------------- | ------------------------------------- | ------------------------------- |
 | Assertion helpers         | `src/assertions/index.ts` | `src/assertions/` | `src/assertions/__tests__/`           | Cross-feature fixtures          |
+| CLI (skill helper)        | `src/cli/index.ts`        | `src/cli/`        | `src/cli/__tests__/`                  | Not applicable                  |
 | Diagnostics errors        | `src/errors/index.ts`     | `src/errors/`     | `src/errors/__tests__/`               | `type-tests/public-api/`        |
+| ESLint plugin             | `src/eslint/index.ts`     | `src/eslint/`     | `src/eslint/__tests__/`               | `src/eslint/__typecheck__/`     |
 | Grouped cases             | `src/group/index.ts`      | `src/group/`      | `src/match-by/__tests__/`             | `src/match-by/__typecheck__/`   |
 | Matcher                   | `src/match/index.ts`      | `src/match/`      | `src/match/__tests__/`                | Cross-feature fixtures          |
 | matchBy                   | `src/match-by/index.ts`   | `src/match-by/`   | `src/match-by/__tests__/`             | `src/match-by/__typecheck__/`   |

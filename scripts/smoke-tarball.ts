@@ -29,6 +29,7 @@ const matchByModule = await import('@openwaggle/ts-match/match-by')
 const patternsModule = await import('@openwaggle/ts-match/patterns')
 const assertionsModule = await import('@openwaggle/ts-match/assertions')
 const errorsModule = await import('@openwaggle/ts-match/errors')
+const eslintModule = await import('@openwaggle/ts-match/eslint')
 const groupModule = await import('@openwaggle/ts-match/group')
 const cjsRoot = require('@openwaggle/ts-match')
 const cjsGroupModule = require('@openwaggle/ts-match/group')
@@ -38,6 +39,7 @@ if (matchByModule.matchBy({ type: 'a', value: 3 }, 'type').cases({ a: (value) =>
 if (!patternsModule.P.string) throw new Error('patterns failed')
 if (!assertionsModule.isMatching(patternsModule.P.string, 'x')) throw new Error('assertions failed')
 if (!(new errorsModule.NonExhaustiveMatchError('x') instanceof Error)) throw new Error('errors failed')
+if (eslintModule.default.meta.name !== '@openwaggle/ts-match/eslint') throw new Error('eslint subpath failed')
 if (groupModule.group('a', () => 1).tags[0] !== 'a') throw new Error('group failed')
 if (root.match('x').with(cjsRoot.P.string, () => 'matched').exhaustive() !== 'matched') {
   throw new Error('mixed esm match with commonjs pattern failed')
@@ -98,6 +100,7 @@ console.log('tarball exports smoke ok')
 import { assertMatching, group, isMatching, matchBy, NonExhaustiveMatchError, P } from '@openwaggle/ts-match'
 import { assertMatching as assertMatchingSubpath } from '@openwaggle/ts-match/assertions'
 import { NonExhaustiveMatchError as NonExhaustiveMatchErrorSubpath } from '@openwaggle/ts-match/errors'
+import tsMatchEslint from '@openwaggle/ts-match/eslint'
 import { group as groupSubpath } from '@openwaggle/ts-match/group'
 import { match } from '@openwaggle/ts-match/match'
 import { matchBy as matchBySubpath } from '@openwaggle/ts-match/match-by'
@@ -120,6 +123,9 @@ assertMatchingSubpath(patternsSubpath.string, 'x')
 if (!(new NonExhaustiveMatchError('x') instanceof NonExhaustiveMatchErrorSubpath)) {
   throw new Error('tsx script errors subpath failed')
 }
+if (tsMatchEslint.meta.name !== '@openwaggle/ts-match/eslint') {
+  throw new Error('tsx script eslint subpath failed')
+}
 if (group('a', () => 1).tags[0] !== groupSubpath('a', () => 1).tags[0]) {
   throw new Error('tsx script group subpath failed')
 }
@@ -135,6 +141,7 @@ console.log('tarball tsx script smoke ok')
 const root = require('@openwaggle/ts-match')
 const assertionsModule = require('@openwaggle/ts-match/assertions')
 const errorsModule = require('@openwaggle/ts-match/errors')
+const eslintModule = require('@openwaggle/ts-match/eslint')
 const groupModule = require('@openwaggle/ts-match/group')
 const { match } = require('@openwaggle/ts-match/match')
 const matchByModule = require('@openwaggle/ts-match/match-by')
@@ -155,6 +162,9 @@ if (!assertionsModule.isMatching(patternsModule.P.string, 'x')) {
 if (!(new errorsModule.NonExhaustiveMatchError('x') instanceof Error)) {
   throw new Error('commonjs errors subpath failed')
 }
+if (eslintModule.tsMatchEslintPlugin.meta.name !== '@openwaggle/ts-match/eslint') {
+  throw new Error('commonjs eslint subpath failed')
+}
 if (groupModule.group('a', () => 1).tags[0] !== 'a') {
   throw new Error('commonjs group subpath failed')
 }
@@ -168,6 +178,25 @@ console.log('tarball commonjs smoke ok')
     stdio: 'inherit',
   })
   execFileSync('pnpm', ['exec', 'tsx', 'script.ts'], { cwd: scriptDirectory, stdio: 'inherit' })
+  const skillPathOutput = execFileSync('pnpm', ['exec', 'ts-match', 'skill', 'path'], {
+    cwd: scriptDirectory,
+    encoding: 'utf8',
+  }).trim()
+  if (!skillPathOutput.endsWith('skills/ts-match/SKILL.md')) {
+    throw new Error(`tarball cli skill path failed: ${skillPathOutput}`)
+  }
+  const skillPrintOutput = execFileSync('pnpm', ['exec', 'ts-match', 'skill', 'print'], {
+    cwd: scriptDirectory,
+    encoding: 'utf8',
+  })
+  if (!skillPrintOutput.includes('# ts-match usage skill')) {
+    throw new Error('tarball cli skill print failed')
+  }
+  execFileSync('pnpm', ['exec', 'ts-match', 'skill', 'install'], {
+    cwd: scriptDirectory,
+    stdio: 'pipe',
+  })
+  console.log('tarball cli smoke ok')
 } finally {
   rmSync(esmDirectory, { recursive: true, force: true })
   rmSync(scriptDirectory, { recursive: true, force: true })

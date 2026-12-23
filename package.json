@@ -35,10 +35,13 @@
     "benchmarks/benchmark-event-fixtures.ts",
     "benchmarks/native*.ts",
     "README.md",
-    "SKILL.md",
+    "skills/ts-match",
     "CHANGELOG.md",
     "LICENSE"
   ],
+  "bin": {
+    "ts-match": "./dist/cli/bin.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -54,6 +57,11 @@
       "types": "./dist/errors/index.d.ts",
       "import": "./dist/errors/index.js",
       "require": "./dist-cjs/errors/index.js"
+    },
+    "./eslint": {
+      "types": "./dist/eslint/index.d.ts",
+      "import": "./dist/eslint/index.js",
+      "require": "./dist-cjs/eslint/index.js"
     },
     "./group": {
       "types": "./dist/group/index.d.ts",
@@ -74,9 +82,19 @@
       "types": "./dist/patterns/index.d.ts",
       "import": "./dist/patterns/index.js",
       "require": "./dist-cjs/patterns/index.js"
-    }
+    },
+    "./SKILL.md": "./skills/ts-match/SKILL.md",
+    "./package.json": "./package.json"
   },
   "types": "./dist/index.d.ts",
+  "peerDependencies": {
+    "eslint": ">=9.0.0"
+  },
+  "peerDependenciesMeta": {
+    "eslint": {
+      "optional": true
+    }
+  },
   "scripts": {
     "build": "pnpm clean && tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && tsx scripts/write-cjs-package-json.ts",
     "clean": "rm -rf dist dist-cjs",

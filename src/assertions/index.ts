@@ -1,3 +1,11 @@
+/**
+ * Runtime guard and boundary assertion subpath (`@openwaggle/ts-match/assertions`).
+ *
+ * Exports `isMatching(pattern)` / `isMatching(pattern, value)` and `assertMatching(pattern, value)`.
+ * Full guide: `node_modules/@openwaggle/ts-match/skills/ts-match/references/promises-and-errors.md`.
+ *
+ * @packageDocumentation
+ */
 import { PatternMismatchError } from '../errors/index.js'
 import {
   createPatternMatcher,

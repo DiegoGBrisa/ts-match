@@ -64,8 +64,16 @@ _Avoid_: parser, decoder
 A matcher created by `match.promise(...)` or `matchBy.promise(...)` that resolves maybe-promise input and promise-normalizes terminal output.
 _Avoid_: async matcher; the public API name is promise, not async
 
+**Compiled handler**:
+A reusable matcher function built once with `match.handler<T>()` or `matchBy.handler<T>()(path)` and finalized with a **Terminal**.
+_Avoid_: cached matcher, factory matcher
+
+**Terminal**:
+A finalizing method that evaluates a **Matcher** or completes a **Compiled handler**, such as `.exhaustive()`, `.otherwise(...)`, `.safeExhaustive()`, or `.safeOtherwise(...)`.
+_Avoid_: end method, finalize
+
 **Safe terminal**:
-A promise-builder terminal that returns `MatchPromiseResult<T>` instead of rejecting, currently `safeExhaustive()` or `safeOtherwise(...)`.
+A **Promise builder** **Terminal** that returns `MatchPromiseResult<T>` instead of rejecting, currently `safeExhaustive()` or `safeOtherwise(...)`.
 _Avoid_: try/catch mode
 
 **Diagnostic fixture**:
@@ -74,7 +82,8 @@ _Avoid_: negative test when referring to published diagnostic examples
 
 ## Relationships
 
-- A **Matcher** evaluates a **Value** through ordered **Branches** or **Cases**.
+- A **Matcher** evaluates a **Value** through ordered **Branches** or **Cases** when finalized by a **Terminal**.
+- A **Compiled handler** compiles ordered **Branches** or **Cases** once and returns a reusable function when finalized by a **Terminal**.
 - A **Pattern** narrows the handler input and may reduce the remaining union for **Exhaustiveness**.
 - A **Pattern helper** creates a **Pattern** with specific runtime and type-level semantics.
 - `matchBy` reads a **Tag** from a **Property path** and dispatches **Cases** by exact tag equality.

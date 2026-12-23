@@ -1,3 +1,11 @@
+/**
+ * Grouped `matchBy` case entry subpath (`@openwaggle/ts-match/group`).
+ *
+ * Exports `group(...)` for reusable multi-tag entries in `matchBy(...).cases(...)`.
+ * Full guide: `node_modules/@openwaggle/ts-match/skills/ts-match/references/match-by.md`.
+ *
+ * @packageDocumentation
+ */
 import { GROUP_TOKEN } from './token.js'
 import type { Discriminant, GroupEntry } from '../types/index.js'
 
