@@ -1,0 +1,5 @@
+# Refuse pushes that drop commits from the remote, except a lease push that replays an agent's own
+# ow/* PR branch (see the git-guardrails skill), then run `bun run verify`: the static checks and
+# the tests the branch's changes affect (scripts/git-hooks/pre-push.ts). git's ref updates arrive
+# on stdin; exec keeps them there.
+exec bun scripts/git-hooks/pre-push.ts

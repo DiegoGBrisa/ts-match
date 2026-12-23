@@ -1,6 +1,18 @@
+import { readFileSync } from 'node:fs'
 import { CLI_ARGUMENT_OFFSET, commandOutput } from './script-utils.js'
 
-const ALLOWED_TYPES = ['feat', 'fix', 'docs', 'test', 'chore', 'refactor', 'ci', 'build'] as const
+export const ALLOWED_TYPES = [
+  'feat',
+  'fix',
+  'docs',
+  'test',
+  'chore',
+  'refactor',
+  'perf',
+  'ci',
+  'build',
+  'revert',
+] as const
 const SHA_PREVIEW_LENGTH = 12
 
 /** Commit identity and subject parsed from `git log` for Conventional Commit validation. */
@@ -153,26 +165,88 @@ function isSkippableSubject(subject: string) {
  * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#commit-messages
  * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#release-prs
  */
-function isConventionalSubject(subject: string) {
+export function isConventionalSubject(subject: string) {
   const allowedTypes = ALLOWED_TYPES.join('|')
   const pattern = new RegExp(`^(${allowedTypes})(\\([a-z0-9._/-]+\\))?!?: .+`)
   return pattern.test(subject)
 }
 
-const range = commitRange()
-const output = commandOutput('git', ['log', '--format=%H%x1f%s', range])
-const commits = parseCommitSubjects(output)
-const invalidCommits = commits.filter(
-  (commit) => !isSkippableSubject(commit.subject) && !isConventionalSubject(commit.subject),
-)
+const MESSAGE_FILE_FLAG = '--message-file'
+const SCISSORS_LINE = '# ------------------------ >8 ------------------------'
+/** Subjects git writes itself (`git merge`, `git revert`) or that `git rebase --autosquash` folds away. */
+const GENERATED_SUBJECT_PATTERN = /^(?:Merge |Revert "|fixup! |squash! |amend! )/u
 
-if (invalidCommits.length > 0) {
-  const details = invalidCommits
-    .map((commit) => `  - ${commit.sha.slice(0, SHA_PREVIEW_LENGTH)} ${commit.subject}`)
-    .join('\n')
-  throw new Error(
-    `Conventional Commit check failed for range ${range}.\nAllowed types: ${ALLOWED_TYPES.join(', ')}.\n${details}`,
+/**
+ * The subject git records for a commit message file: its first line that is neither blank nor a
+ * comment, above the scissors line `git commit --verbose` adds.
+ *
+ * @param message - Contents of the commit message file git passes to the `commit-msg` hook.
+ * @returns The trimmed subject, or an empty string when the message is empty.
+ */
+export function commitMessageSubject(message: string) {
+  const [body = ''] = message.split(SCISSORS_LINE)
+  return (
+    body
+      .split(/\r?\n/u)
+      .map((line) => line.trim())
+      .find((line) => line.length > 0 && !line.startsWith('#')) ?? ''
   )
 }
 
-console.log(`conventional commits ok (${commits.length} commits checked, range ${range})`)
+/**
+ * The `commit-msg` hook's check (`.husky/commit-msg`): the subject must be a Conventional Commit.
+ *
+ * @param message - Contents of the commit message file.
+ * @returns One line per problem; empty when the message passes.
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#commit-messages
+ */
+export function validateCommitMessage(message: string) {
+  const subject = commitMessageSubject(message)
+  if (subject.length === 0) return ['The commit message is empty.']
+  if (GENERATED_SUBJECT_PATTERN.test(subject) || isConventionalSubject(subject)) return []
+  return [
+    `${JSON.stringify(subject)} is not a Conventional Commit subject. Use \`<type>(<scope>)?: <summary>\` with a type of ${ALLOWED_TYPES.join(', ')}.`,
+  ]
+}
+
+function messageFileArgument() {
+  const args = process.argv.slice(CLI_ARGUMENT_OFFSET)
+  const index = args.indexOf(MESSAGE_FILE_FLAG)
+  if (index === -1) return undefined
+  const file = args[index + 1]
+  if (file === undefined || file.length === 0) throw new Error(`${MESSAGE_FILE_FLAG} needs a file path`)
+  return file
+}
+
+function checkMessageFile(file: string) {
+  const problems = validateCommitMessage(readFileSync(file, 'utf8'))
+  if (problems.length === 0) return
+  console.error(`commit-msg: ${problems.join('\n')}`)
+  process.exitCode = 1
+}
+
+function checkCommitRange() {
+  const range = commitRange()
+  const output = commandOutput('git', ['log', '--format=%H%x1f%s', range])
+  const commits = parseCommitSubjects(output)
+  const invalidCommits = commits.filter(
+    (commit) => !isSkippableSubject(commit.subject) && !isConventionalSubject(commit.subject),
+  )
+
+  if (invalidCommits.length > 0) {
+    const details = invalidCommits
+      .map((commit) => `  - ${commit.sha.slice(0, SHA_PREVIEW_LENGTH)} ${commit.subject}`)
+      .join('\n')
+    throw new Error(
+      `Conventional Commit check failed for range ${range}.\nAllowed types: ${ALLOWED_TYPES.join(', ')}.\n${details}`,
+    )
+  }
+
+  console.log(`conventional commits ok (${commits.length} commits checked, range ${range})`)
+}
+
+if (import.meta.main) {
+  const messageFile = messageFileArgument()
+  if (messageFile === undefined) checkCommitRange()
+  else checkMessageFile(messageFile)
+}
