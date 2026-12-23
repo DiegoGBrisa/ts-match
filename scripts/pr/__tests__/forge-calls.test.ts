@@ -8,6 +8,7 @@ vi.mock('../cli.js', async (importOriginal) =>
 const source = await import('../source.js')
 const github = await import('../github.js')
 const remote = await import('../source-remote.js')
+const create = await import('../create.js')
 
 beforeEach(resetCalls)
 
@@ -100,6 +101,17 @@ describe('github.ts: what stays on gh', () => {
 
     expect(github.hasGithubPullRequest('ow/a')).toBe(true)
     expect(github.hasGithubPullRequest('ow/b')).toBe(false)
+  })
+
+  it('waits for the GitHub PR and reports a gh failure as unknown', async () => {
+    const quick = { attempts: 2, intervalMs: 1 }
+    calls.output.set('gh pr list --repo OpenWaggle/ts-match --head ow/a', '1')
+    calls.output.set('gh pr list --repo OpenWaggle/ts-match --head ow/b', '0')
+
+    await expect(create.waitForGithubPullRequest('ow/a', quick)).resolves.toBe('open')
+    await expect(create.waitForGithubPullRequest('ow/b', quick)).resolves.toBe('missing')
+    expect(calls.ran.filter((line) => line.includes('ow/b'))).toHaveLength(2)
+    await expect(create.waitForGithubPullRequest('ow/no-gh', quick)).resolves.toBe('unknown')
   })
 
   it('sends owner and name as raw strings and the PR number typed', () => {

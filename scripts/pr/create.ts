@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { commandOutput, currentBranch, isWorkingTreeClean, PrScriptError, reportFailure, userArgs } from './cli.js'
@@ -58,7 +59,33 @@ function assertNoOpenPr(branch: string) {
   }
 }
 
-function main() {
+const GITHUB_PR_ATTEMPTS = 12
+const GITHUB_PR_INTERVAL_MS = 5000
+
+/**
+ * Source opens the GitHub PR shortly after its own push, so this asks GitHub for up to a minute.
+ * A `gh` failure (not installed, logged out, offline) is `unknown`, never a failed `pr:create`:
+ * the PR already exists by then, and a retry would only hit "already has an open PR".
+ */
+export async function waitForGithubPullRequest(
+  branch: string,
+  options: { readonly attempts: number; readonly intervalMs: number } = {
+    attempts: GITHUB_PR_ATTEMPTS,
+    intervalMs: GITHUB_PR_INTERVAL_MS,
+  },
+) {
+  for (let attempt = 1; attempt <= options.attempts; attempt += 1) {
+    try {
+      if (hasGithubPullRequest(branch)) return 'open' as const
+    } catch {
+      return 'unknown' as const
+    }
+    if (attempt < options.attempts) await sleep(options.intervalMs)
+  }
+  return 'missing' as const
+}
+
+async function main() {
   const args = userArgs()
   if (isHelpRequest(args)) {
     printHelp()
@@ -85,7 +112,12 @@ function main() {
     throw new PrScriptError(`${cli} pr create failed; check the forge before retrying.`)
   }
   console.log(`pr:create: draft PR for ${branch} at ${commandOutput('git', ['rev-parse', '--short', 'HEAD'])}`)
-  if (!hasGithubPullRequest(branch)) {
+  const onGithub = await waitForGithubPullRequest(branch)
+  if (onGithub === 'unknown') {
+    console.warn(
+      'pr:create: could not ask GitHub whether the PR exists there (gh failed); check `gh pr view` yourself.',
+    )
+  } else if (onGithub === 'missing') {
     console.warn(
       [
         'pr:create: the PR is on Source only; GitHub has no PR for this branch, so GitHub Actions will not run.',
@@ -99,8 +131,10 @@ function main() {
   }
 }
 
-try {
-  main()
-} catch (error: unknown) {
-  reportFailure('pr:create', error)
+if (import.meta.main) {
+  try {
+    await main()
+  } catch (error: unknown) {
+    reportFailure('pr:create', error)
+  }
 }
