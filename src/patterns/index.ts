@@ -93,11 +93,11 @@ export {
  *
  * @example
  * ```ts
- * import { match, P } from '@diegogbrisa/ts-match'
+ * import { match, P } from '@openwaggle/ts-match'
  * match(value).with({ type: 'ready', payload: P.string }, ({ payload }) => payload).exhaustive()
  * ```
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
- * @see https://github.com/DiegoGBrisa/ts-match#named-p-helper-exports
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#named-p-helper-exports
  */
 export const P = Object.freeze({
   _: pWildcard,

@@ -4,7 +4,7 @@ Repository-specific conventions come first. Use `AGENTS.md`, `CONTEXT.md`, docs 
 
 ## Baseline expectations
 
-- Preserve the published contract of `@diegogbrisa/ts-match`.
+- Preserve the published contract of `@openwaggle/ts-match`.
 - Keep runtime code dependency-free, deterministic, and ESM-compatible.
 - Keep public API names aligned with repository terminology: Matcher, Value, Pattern, Pattern helper, Branch, Case, Discriminant, Tag, Property path, Exhaustiveness, Fallback, Selection, Assertion helper, Promise builder, Safe terminal, Diagnostic fixture.
 - Prefer small, explicit runtime helpers over abstractions that obscure matching semantics.

@@ -1,16 +1,16 @@
 # ts-match
 
-[![npm version](https://img.shields.io/npm/v/%40diegogbrisa%2Fts-match.svg)](https://www.npmjs.com/package/@diegogbrisa/ts-match)
+[![npm version](https://img.shields.io/npm/v/%40openwaggle%2Fts-match.svg)](https://www.npmjs.com/package/@openwaggle/ts-match)
 
 **Exhaustive matching for TypeScript discriminated unions** — with ergonomic `matchBy(...)`, strong inference, structural patterns when you need them, and zero runtime dependencies.
 
 ## Installation
 
 ```bash
-npm install @diegogbrisa/ts-match
-pnpm add @diegogbrisa/ts-match
-yarn add @diegogbrisa/ts-match
-bun add @diegogbrisa/ts-match
+npm install @openwaggle/ts-match
+pnpm add @openwaggle/ts-match
+yarn add @openwaggle/ts-match
+bun add @openwaggle/ts-match
 ```
 
 `ts-match` is built for the kind of TypeScript branching that gets ugly fast:
@@ -21,7 +21,7 @@ bun add @diegogbrisa/ts-match
 - nested object/tuple matching when `switch` stops being enough
 
 ```ts
-import { matchBy } from '@diegogbrisa/ts-match'
+import { matchBy } from '@openwaggle/ts-match'
 
 type CartAction =
   | { type: 'addItem'; sku: string; quantity: number }
@@ -153,7 +153,7 @@ You may not need it when your branch is already trivial and a normal condition r
 Use `matchBy(value, path)` for discriminated unions when one key decides the branch and handlers still need the full narrowed value.
 
 ```ts
-import { matchBy } from '@diegogbrisa/ts-match'
+import { matchBy } from '@openwaggle/ts-match'
 
 type State =
   | { status: 'idle'; rows: readonly string[] }
@@ -208,21 +208,21 @@ Use this library where those constraints make code clearer. Keep simple branches
 
 ## Imports and package entrypoints
 
-Install and import from the published package name, `@diegogbrisa/ts-match`. Root imports cover normal usage:
+Install and import from the published package name, `@openwaggle/ts-match`. Root imports cover normal usage:
 
 ```ts
-import { assertMatching, group, isMatching, match, matchBy, P } from '@diegogbrisa/ts-match'
+import { assertMatching, group, isMatching, match, matchBy, P } from '@openwaggle/ts-match'
 ```
 
 Focused subpath imports are available:
 
 ```ts
-import { match } from '@diegogbrisa/ts-match/match'
-import { matchBy } from '@diegogbrisa/ts-match/match-by'
-import { P, pString } from '@diegogbrisa/ts-match/patterns'
-import { isMatching } from '@diegogbrisa/ts-match/assertions'
-import { NonExhaustiveMatchError } from '@diegogbrisa/ts-match/errors'
-import { group } from '@diegogbrisa/ts-match/group'
+import { match } from '@openwaggle/ts-match/match'
+import { matchBy } from '@openwaggle/ts-match/match-by'
+import { P, pString } from '@openwaggle/ts-match/patterns'
+import { isMatching } from '@openwaggle/ts-match/assertions'
+import { NonExhaustiveMatchError } from '@openwaggle/ts-match/errors'
+import { group } from '@openwaggle/ts-match/group'
 ```
 
 There is no default export.
@@ -232,7 +232,7 @@ There is no default export.
 `match(value)` checks patterns in order. The first matching branch wins.
 
 ```ts
-import { match, P } from '@diegogbrisa/ts-match'
+import { match, P } from '@openwaggle/ts-match'
 
 const pageUrl = new URL('https://shop.example/products?view=grid&coupon=SPRING')
 const view = pageUrl.searchParams.get('view')
@@ -327,7 +327,7 @@ Runtime error: `NonExhaustiveMatchError` if unexpected data reaches the terminal
 A match expression returns whatever its handler returns, so JSX can be the result of a branch. This is useful for UI states where the data shape decides what should be rendered:
 
 ```tsx
-import { match, P } from '@diegogbrisa/ts-match'
+import { match, P } from '@openwaggle/ts-match'
 
 type ProductContent = { type: 'text'; body: string } | { type: 'image'; src: string; alt: string }
 
@@ -782,7 +782,7 @@ group('start', 'resume', 'retry', (value) => `active:${value.at}`)
 The exported `group(...)` helper is useful for reusable prebuilt groups, especially when the handler does not need the narrowed value:
 
 ```ts
-import { group } from '@diegogbrisa/ts-match'
+import { group } from '@openwaggle/ts-match'
 
 const reusableStatusCases = [
   group(['start', 'resume'], () => 'active'),
@@ -798,7 +798,7 @@ Limitation: standalone exported `group(...)` is created before `.cases(...)` has
 Import the namespace when readability is more important than individual helper imports:
 
 ```ts
-import { P } from '@diegogbrisa/ts-match'
+import { P } from '@openwaggle/ts-match'
 ```
 
 Checked example using common helpers: [`examples/08-pattern-helpers.ts`](examples/08-pattern-helpers.ts).
@@ -893,7 +893,7 @@ const id = match(value)
 
 Temporal helpers are dependency-free and do not polyfill Temporal. When `globalThis.Temporal` is unavailable, `P.temporal` and the specific Temporal helpers match nothing and do not throw. When Temporal constructors are available natively or through a caller-installed global polyfill, helpers use constructor identity such as `value instanceof globalThis.Temporal.PlainDate`; they do not accept duck-typed objects or spoofed `Symbol.toStringTag` values.
 
-The public Temporal helper types do not require consumers to include TypeScript's `ESNext.Temporal` lib. They use package-local value interfaces so projects can import `@diegogbrisa/ts-match` before Temporal is available in every target TypeScript/runtime combination.
+The public Temporal helper types do not require consumers to include TypeScript's `ESNext.Temporal` lib. They use package-local value interfaces so projects can import `@openwaggle/ts-match` before Temporal is available in every target TypeScript/runtime combination.
 
 ### Object patterns
 
@@ -1173,7 +1173,7 @@ Both public error classes preserve `instanceof` identity when ESM imports and Co
 
 Checked example: [`examples/12-error-handling.ts`](examples/12-error-handling.ts).
 
-The ts-match errors subpath (`@diegogbrisa/ts-match/errors`) also currently exports `preview(value)` and the `MatchErrorMetadata` interface used by `NonExhaustiveMatchError`. They are low-level diagnostic exports; normal application code should prefer the error classes.
+The ts-match errors subpath (`@openwaggle/ts-match/errors`) also currently exports `preview(value)` and the `MatchErrorMetadata` interface used by `NonExhaustiveMatchError`. They are low-level diagnostic exports; normal application code should prefer the error classes.
 
 ## TypeScript inference guide
 
@@ -1506,8 +1506,8 @@ These are mainly for library authors and advanced integrations:
 Advanced type helpers are useful when you are building wrappers around ts-match:
 
 ```ts
-import type { InferPattern, MatchByPath, MatchPromiseResult } from '@diegogbrisa/ts-match'
-import { P } from '@diegogbrisa/ts-match'
+import type { InferPattern, MatchByPath, MatchPromiseResult } from '@openwaggle/ts-match'
+import { P } from '@openwaggle/ts-match'
 
 type UserPayload = InferPattern<{ id: typeof P.string; role: typeof P.string }>
 // { id: string; role: string }
@@ -1524,14 +1524,14 @@ Builder types (`SyncMatchBuilder`, `PromiseMatchBuilder`, `SyncMatchHandlerBuild
 
 ### Focused subpath exports
 
-| Published subpath                  | Public exports                                                                                                                                                                           |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@diegogbrisa/ts-match/match`      | `match`, `SyncMatchBuilder`, `PromiseMatchBuilder`, `SyncMatchHandlerBuilder`, `MatchFunction`, `MatchedValue`, `MatchPromiseResult`                                                     |
-| `@diegogbrisa/ts-match/match-by`   | `matchBy`, `SyncMatchByBuilder`, `PromiseMatchByBuilder`, `SyncMatchByHandlerBuilder`, `MatchByHandlerFactory`, `MatchByBuilder`, `MatchByFunction`, `MatchByPath`, `MatchPromiseResult` |
-| `@diegogbrisa/ts-match/patterns`   | `P` and every public `p*` helper                                                                                                                                                         |
-| `@diegogbrisa/ts-match/assertions` | `isMatching`, `assertMatching`                                                                                                                                                           |
-| `@diegogbrisa/ts-match/errors`     | `NonExhaustiveMatchError`, `PatternMismatchError`, `preview`, `MatchErrorMetadata`, `PatternMismatchMetadata`                                                                            |
-| `@diegogbrisa/ts-match/group`      | `group`                                                                                                                                                                                  |
+| Published subpath                 | Public exports                                                                                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@openwaggle/ts-match/match`      | `match`, `SyncMatchBuilder`, `PromiseMatchBuilder`, `SyncMatchHandlerBuilder`, `MatchFunction`, `MatchedValue`, `MatchPromiseResult`                                                     |
+| `@openwaggle/ts-match/match-by`   | `matchBy`, `SyncMatchByBuilder`, `PromiseMatchByBuilder`, `SyncMatchByHandlerBuilder`, `MatchByHandlerFactory`, `MatchByBuilder`, `MatchByFunction`, `MatchByPath`, `MatchPromiseResult` |
+| `@openwaggle/ts-match/patterns`   | `P` and every public `p*` helper                                                                                                                                                         |
+| `@openwaggle/ts-match/assertions` | `isMatching`, `assertMatching`                                                                                                                                                           |
+| `@openwaggle/ts-match/errors`     | `NonExhaustiveMatchError`, `PatternMismatchError`, `preview`, `MatchErrorMetadata`, `PatternMismatchMetadata`                                                                            |
+| `@openwaggle/ts-match/group`      | `group`                                                                                                                                                                                  |
 
 ## Acknowledgements
 
@@ -1543,7 +1543,7 @@ ts-match is not affiliated with ts-pattern.
 
 ## Package notes
 
-- Package name: `@diegogbrisa/ts-match`.
+- Package name: `@openwaggle/ts-match`.
 - ESM-first package with CommonJS compatibility exports for scripts and tooling.
 - Node 20+.
 - TypeScript 5.4+ recommended.

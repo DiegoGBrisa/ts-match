@@ -1,4 +1,4 @@
-import { matchBy } from '@diegogbrisa/ts-match'
+import { matchBy } from '@openwaggle/ts-match'
 
 type CartAction =
   | { readonly type: 'addItem'; readonly cartId: string; readonly sku: string; readonly quantity: number }

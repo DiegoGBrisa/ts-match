@@ -1,4 +1,4 @@
-import { match, P } from '@diegogbrisa/ts-match'
+import { match, P } from '@openwaggle/ts-match'
 
 const METADATA_COUNT = 2
 const QUALITY_SCORE = 9

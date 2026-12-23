@@ -24,7 +24,7 @@ import {
  *
  * @param pattern - Built-in pattern that is being treated as absent or undefined.
  * @param selection - Mutable capture state to update.
- * @see https://github.com/DiegoGBrisa/ts-match#object-patterns
+ * @see https://github.com/OpenWaggle/ts-match#object-patterns
  */
 function captureUndefinedFromBuiltIn(pattern: BuiltInPattern, selection: SelectionState, options: MatchOptions) {
   if (captureUndefinedFromSelection(pattern, selection, options)) return
@@ -42,7 +42,7 @@ function captureUndefinedFromBuiltIn(pattern: BuiltInPattern, selection: Selecti
  * @param pattern - Built-in pattern being inspected.
  * @param selection - Mutable capture state to update.
  * @returns `true` when `pattern` was a selection and was handled.
- * @see https://github.com/DiegoGBrisa/ts-match#selections-change-the-handler-payload
+ * @see https://github.com/OpenWaggle/ts-match#selections-change-the-handler-payload
  */
 function captureUndefinedFromSelection(pattern: BuiltInPattern, selection: SelectionState, options: MatchOptions) {
   if (pattern[PATTERN_TOKEN] !== 'select') return false
@@ -67,7 +67,7 @@ function captureUndefinedFromCollect(pattern: BuiltInPattern, selection: Selecti
  * @param pattern - Built-in pattern being inspected.
  * @param selection - Mutable capture state to update.
  * @returns `true` when `pattern` was a union and was handled.
- * @see https://github.com/DiegoGBrisa/ts-match#object-patterns
+ * @see https://github.com/OpenWaggle/ts-match#object-patterns
  */
 function captureUndefinedFromUnion(pattern: BuiltInPattern, selection: SelectionState, options: MatchOptions) {
   if (pattern[PATTERN_TOKEN] !== 'union') return false
@@ -104,7 +104,7 @@ function captureUndefinedFromIntersection(pattern: BuiltInPattern, selection: Se
  * @param selection - Mutable capture state to update.
  * @returns `true` when `pattern` was a supported unary wrapper and was handled.
  * @throws {TypeError} When an excluded pattern contains a selection.
- * @see https://github.com/DiegoGBrisa/ts-match#object-patterns
+ * @see https://github.com/OpenWaggle/ts-match#object-patterns
  */
 function captureUndefinedFromUnary(pattern: BuiltInPattern, selection: SelectionState, options: MatchOptions) {
   const kind = pattern[PATTERN_TOKEN]
@@ -124,7 +124,7 @@ function captureUndefinedFromUnary(pattern: BuiltInPattern, selection: Selection
  * @param pattern - Built-in collection pattern being inspected.
  * @param selection - Mutable capture state to update.
  * @returns `true` when `pattern` was a tuple or rest pattern and was handled.
- * @see https://github.com/DiegoGBrisa/ts-match#object-patterns
+ * @see https://github.com/OpenWaggle/ts-match#object-patterns
  */
 function captureUndefinedFromCollection(pattern: BuiltInPattern, selection: SelectionState, options: MatchOptions) {
   const kind = pattern[PATTERN_TOKEN]
@@ -172,7 +172,7 @@ function captureUndefinedFromCollection(pattern: BuiltInPattern, selection: Sele
  *
  * @param pattern - Built-in pattern to validate.
  * @throws {TypeError} When repeated array or record patterns contain selections.
- * @see https://github.com/DiegoGBrisa/ts-match#invalid-pattern-helper-placement
+ * @see https://github.com/OpenWaggle/ts-match#invalid-pattern-helper-placement
  */
 export function validateRepeatedSelectionContainers(pattern: BuiltInPattern) {
   const kind = pattern[PATTERN_TOKEN]
@@ -209,7 +209,7 @@ export function validateRepeatedSelectionContainers(pattern: BuiltInPattern) {
  *
  * @param pattern - Pattern subtree associated with the absent property.
  * @param selection - Mutable capture state to update.
- * @see https://github.com/DiegoGBrisa/ts-match#object-patterns
+ * @see https://github.com/OpenWaggle/ts-match#object-patterns
  */
 export function captureUndefinedSelections(pattern: unknown, selection: SelectionState, options: MatchOptions): void {
   if (isPattern(pattern)) {

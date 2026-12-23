@@ -89,7 +89,7 @@ export type MatchByTuplePath<TValue> =
  * keys that contain dots.
  *
  * @typeParam TValue - Root value type passed to `matchBy`.
- * @see https://github.com/DiegoGBrisa/ts-match#nested-dot-path-and-tuple-path
+ * @see https://github.com/OpenWaggle/ts-match#nested-dot-path-and-tuple-path
  */
 export type MatchByPath<TValue> = MatchByStringPath<TValue> | MatchByTuplePath<TValue>
 
@@ -101,7 +101,7 @@ export type MatchByPath<TValue> = MatchByStringPath<TValue> | MatchByTuplePath<T
  *
  * @typeParam TValue - Root value type.
  * @typeParam TPath - Direct key, dot path, or tuple path.
- * @see https://github.com/DiegoGBrisa/ts-match#nested-dot-path-and-tuple-path
+ * @see https://github.com/OpenWaggle/ts-match#nested-dot-path-and-tuple-path
  */
 export type PathValue<TValue, TPath extends PropertyPath> = TPath extends readonly PropertyKey[]
   ? PathValueFromTuple<TValue, TPath>
@@ -146,7 +146,7 @@ export type PathValueFromTuple<TValue, TPath extends readonly PropertyKey[]> = T
  * @typeParam TValue - Root value union.
  * @typeParam TPath - Selected path.
  * @typeParam TTag - Tag used for narrowing.
- * @see https://github.com/DiegoGBrisa/ts-match#matchby
+ * @see https://github.com/OpenWaggle/ts-match#matchby
  */
 export type ExtractByPath<TValue, TPath extends PropertyPath, TTag> = TValue extends unknown
   ? TagOverlaps<PathValue<TValue, TPath>, TTag> extends true
@@ -160,7 +160,7 @@ export type ExtractByPath<TValue, TPath extends PropertyPath, TTag> = TValue ext
  * @typeParam TValue - Root value union.
  * @typeParam TPath - Selected path.
  * @typeParam TTag - Tag handled by the branch.
- * @see https://github.com/DiegoGBrisa/ts-match#matchby
+ * @see https://github.com/OpenWaggle/ts-match#matchby
  */
 export type CoveredByPath<TValue, TPath extends PropertyPath, TTag> = TValue extends unknown
   ? TagFullyCovers<PathValue<TValue, TPath>, TTag> extends true
@@ -228,7 +228,7 @@ export type ObjectCaseTags<TTags> = Exclude<TTags, null | undefined>
  * Property keys an object case map can use for a tag union.
  *
  * @typeParam TTags - Tag union to normalize into object keys.
- * @see https://github.com/DiegoGBrisa/ts-match#object-map-case-mistakes
+ * @see https://github.com/OpenWaggle/ts-match#object-map-case-mistakes
  */
 export type ObjectCaseKeys<TTags> =
   | NormalizedCaseKey<ObjectCaseTags<TTags>>
@@ -270,7 +270,7 @@ export type ExtractByNormalizedKey<TValue, TPath extends PropertyPath, TTags, TK
  * @typeParam TValue - Root value type.
  * @typeParam TPath - Selected path.
  * @typeParam TTags - Tags represented by the map.
- * @see https://github.com/DiegoGBrisa/ts-match#cases
+ * @see https://github.com/OpenWaggle/ts-match#cases
  */
 export type CaseMap<TValue, TPath extends PropertyPath, TTags> = {
   [K in ObjectCaseKeys<TTags>]: (value: ExtractByNormalizedKey<TValue, TPath, TTags, K>) => unknown

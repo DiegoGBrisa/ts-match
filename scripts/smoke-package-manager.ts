@@ -15,8 +15,8 @@ const DEFAULT_YARN_VERSION = '4.5.3'
 type PackageManager = (typeof PACKAGE_MANAGERS)[number]
 
 const smokeSource = `
-import { matchBy, P } from '@diegogbrisa/ts-match'
-import { match } from '@diegogbrisa/ts-match/match'
+import { matchBy, P } from '@openwaggle/ts-match'
+import { match } from '@openwaggle/ts-match/match'
 
 type Event =
   | { type: 'ok'; value: number }
@@ -50,7 +50,7 @@ console.log('package-manager smoke ok')
  *
  * @param value - CLI argument after `pnpm smoke:package-manager --`.
  * @returns `true` when `value` is one of the supported package-manager names.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#local-preflight
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#local-preflight
  */
 function isPackageManager(value: string | undefined): value is PackageManager {
   return value !== undefined && PACKAGE_MANAGERS.some((packageManager) => packageManager === value)
@@ -83,7 +83,7 @@ function installedTypescriptPackage() {
  * @param tarball - Packed library tarball produced by `pnpm pack`.
  * @param typescriptPackage - Exact installed TypeScript package specifier.
  * @throws When installation fails.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#local-preflight
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#local-preflight
  */
 function installWithPackageManager(
   packageManager: PackageManager,

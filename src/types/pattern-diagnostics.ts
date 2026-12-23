@@ -183,7 +183,7 @@ export type TsMatchTypeError<TMessage extends string, TDetails = unknown> = {
  * primary API arguments autocomplete-friendly while preserving compile failures.
  *
  * @typeParam TDiagnostic - Diagnostic gate result, usually `unknown` or `TsMatchTypeError`.
- * @see https://github.com/DiegoGBrisa/ts-match#typescript-diagnostics-and-troubleshooting
+ * @see https://github.com/OpenWaggle/ts-match#typescript-diagnostics-and-troubleshooting
  */
 export type DiagnosticArgs<TDiagnostic> = unknown extends TDiagnostic ? readonly [] : readonly [diagnostic: TDiagnostic]
 

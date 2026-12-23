@@ -1,5 +1,5 @@
-import { assertMatching, NonExhaustiveMatchError, PatternMismatchError, P } from '@diegogbrisa/ts-match'
-import { preview } from '@diegogbrisa/ts-match/errors'
+import { assertMatching, NonExhaustiveMatchError, PatternMismatchError, P } from '@openwaggle/ts-match'
+import { preview } from '@openwaggle/ts-match/errors'
 
 const invalidUserForm = Object.fromEntries(new URLSearchParams('type=user&id=u1&role=owner'))
 let validationMessage = ''

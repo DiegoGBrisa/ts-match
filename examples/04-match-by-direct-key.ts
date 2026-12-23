@@ -1,4 +1,4 @@
-import { matchBy } from '@diegogbrisa/ts-match'
+import { matchBy } from '@openwaggle/ts-match'
 
 const PERCENT_SCALE = 100
 const SPRING_PERCENT_OFF = 15

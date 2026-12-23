@@ -2,12 +2,12 @@
 
 ## Product goal
 
-ts-match is a TypeScript-first pattern matching library for frontend, backend, library, and CLI code. It focuses on small runtime code, tree-shakable ESM output, script-friendly CommonJS compatibility, strong TypeScript inference, and zero runtime dependencies. Install it from npm as `@diegogbrisa/ts-match`.
+ts-match is a TypeScript-first pattern matching library for frontend, backend, library, and CLI code. It focuses on small runtime code, tree-shakable ESM output, script-friendly CommonJS compatibility, strong TypeScript inference, and zero runtime dependencies. Install it from npm as `@openwaggle/ts-match`.
 
 The canonical API is:
 
 ```ts
-import { match, matchBy, P } from '@diegogbrisa/ts-match'
+import { match, matchBy, P } from '@openwaggle/ts-match'
 ```
 
 User-facing guide: [`../README.md`](../README.md). Checked examples: [`../examples`](../examples). Agent skill: [`../SKILL.md`](../SKILL.md).
@@ -15,7 +15,7 @@ User-facing guide: [`../README.md`](../README.md). Checked examples: [`../exampl
 ## Locked API decisions
 
 - Brand/name: ts-match.
-- Published npm package: `@diegogbrisa/ts-match`.
+- Published npm package: `@openwaggle/ts-match`.
 - Runtime dependencies: none.
 - Module format: ESM-first package with CommonJS compatibility exports for scripts and tooling.
 - Runtime target: Node 20+ and modern browsers/bundlers.

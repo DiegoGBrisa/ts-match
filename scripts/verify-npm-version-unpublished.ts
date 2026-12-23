@@ -11,8 +11,8 @@ import { isRecord } from './script-utils.js'
  *
  * @returns Package name and version from `package.json`.
  * @throws When either field is missing or not a string.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#automated-npm-publishing
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#npm-version-already-exists
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#automated-npm-publishing
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#npm-version-already-exists
  */
 function packageNameAndVersion(): readonly [string, string] {
   const packageJson: unknown = JSON.parse(readFileSync('package.json', 'utf8'))
@@ -31,7 +31,7 @@ function packageNameAndVersion(): readonly [string, string] {
  *
  * @param output - Combined stdout and stderr from `npm view <specifier> version`.
  * @returns `true` when npm reported that the package version does not exist.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#npm-version-already-exists
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#npm-version-already-exists
  */
 function npmViewFailureMeansUnpublished(output: string) {
   return output.includes('E404') || output.includes('404 Not Found') || output.includes('is not in this registry')

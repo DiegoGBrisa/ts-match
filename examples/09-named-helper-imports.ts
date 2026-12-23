@@ -1,4 +1,4 @@
-import { match, pNonEmptyArray, pNumber, pOptional, pSelect, pString, pUnion } from '@diegogbrisa/ts-match'
+import { match, pNonEmptyArray, pNumber, pOptional, pSelect, pString, pUnion } from '@openwaggle/ts-match'
 
 const PRODUCT_RATING = 5
 

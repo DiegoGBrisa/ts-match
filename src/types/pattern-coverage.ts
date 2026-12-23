@@ -66,7 +66,7 @@ export type CoveredVariant<TValue, TPattern> = TPattern extends unknown
  *
  * @typeParam TValue - Union before the branch.
  * @typeParam TPattern - Pattern handled by the branch.
- * @see https://github.com/DiegoGBrisa/ts-match#exhaustiveness-catches-missing-cases
+ * @see https://github.com/OpenWaggle/ts-match#exhaustiveness-catches-missing-cases
  */
 export type RemainingAfterPattern<TValue, TPattern> = TValue extends unknown
   ? [TValue] extends [CoveredVariant<TValue, TPattern>]
@@ -87,7 +87,7 @@ export type RemainingAfterUncoveredPattern<TValue, TPattern> = TPattern extends 
  *
  * @typeParam TValue - Union before the branch.
  * @typeParam TPatterns - Pattern union handled by the branch.
- * @see https://github.com/DiegoGBrisa/ts-match#exhaustiveness-catches-missing-cases
+ * @see https://github.com/OpenWaggle/ts-match#exhaustiveness-catches-missing-cases
  */
 export type RemainingAfterPatterns<TValue, TPatterns> = RemainingAfterPattern<TValue, TPatterns>
 

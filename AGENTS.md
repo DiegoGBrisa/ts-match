@@ -2,7 +2,7 @@
 
 ## Library overview
 
-`ts-match` is a TypeScript-first pattern matching library for exhaustive discriminated-union handling, structural object/tuple/array/record patterns, discriminant/path dispatch via `matchBy`, promise-aware matching, runtime boundary assertions, and readable `ts-match:` diagnostics. It is published as `@diegogbrisa/ts-match`, is ESM-first with CommonJS compatibility exports for scripts and tooling, targets Node 20+, and has zero runtime dependencies.
+`ts-match` is a TypeScript-first pattern matching library for exhaustive discriminated-union handling, structural object/tuple/array/record patterns, discriminant/path dispatch via `matchBy`, promise-aware matching, runtime boundary assertions, and readable `ts-match:` diagnostics. It is published as `@openwaggle/ts-match`, is ESM-first with CommonJS compatibility exports for scripts and tooling, targets Node 20+, and has zero runtime dependencies.
 
 Core public APIs:
 

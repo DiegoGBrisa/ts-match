@@ -1,13 +1,13 @@
 ---
 name: ts-match
-description: This skill should be used when an agent is writing or reviewing TypeScript code that uses ts-match (published as @diegogbrisa/ts-match) for pattern matching, exhaustive discriminated-union handling, compiled reusable matchers, promise-aware branching, runtime validation, grouped cases, pattern helpers, or boundary assertions.
+description: This skill should be used when an agent is writing or reviewing TypeScript code that uses ts-match (published as @openwaggle/ts-match) for pattern matching, exhaustive discriminated-union handling, compiled reusable matchers, promise-aware branching, runtime validation, grouped cases, pattern helpers, or boundary assertions.
 ---
 
 # ts-match usage skill
 
 ## What the library is for
 
-`ts-match` is a TypeScript-first pattern matching library with strong handler inference, exhaustive handling of closed unions, compiled reusable matchers, promise-aware terminals, runtime validation helpers with mismatch-path diagnostics, grouped discriminant cases, and zero runtime dependencies. Install and import it as `@diegogbrisa/ts-match`.
+`ts-match` is a TypeScript-first pattern matching library with strong handler inference, exhaustive handling of closed unions, compiled reusable matchers, promise-aware terminals, runtime validation helpers with mismatch-path diagnostics, grouped discriminant cases, and zero runtime dependencies. Install and import it as `@openwaggle/ts-match`.
 
 Use `ts-match` when code benefits from:
 
@@ -56,7 +56,7 @@ Keep simple `if` conditions when a normal condition is clearer.
 
 ## Hard rules for agents
 
-- Import only public APIs from `@diegogbrisa/ts-match` or documented package subpaths.
+- Import only public APIs from `@openwaggle/ts-match` or documented package subpaths.
 - Never import from `src`, `dist`, or internal files in user code.
 - Do not invent helpers. Use only APIs listed here or in the README.
 - Prefer chained `.with(...).exhaustive()` for closed unions in normal application code.
@@ -80,7 +80,7 @@ Keep simple `if` conditions when a normal condition is clearer.
 Root import for normal usage:
 
 ```ts
-import { assertMatching, group, isMatching, match, matchBy, P } from '@diegogbrisa/ts-match'
+import { assertMatching, group, isMatching, match, matchBy, P } from '@openwaggle/ts-match'
 import type {
   InferPattern,
   IntersectionPattern,
@@ -88,18 +88,18 @@ import type {
   MatchedValue,
   MatchPromiseResult,
   TemporalInstantValue,
-} from '@diegogbrisa/ts-match'
+} from '@openwaggle/ts-match'
 ```
 
 Focused subpaths:
 
 ```ts
-import { match } from '@diegogbrisa/ts-match/match'
-import { matchBy } from '@diegogbrisa/ts-match/match-by'
-import { P, pCollect, pIntersection, pRegex, pString } from '@diegogbrisa/ts-match/patterns'
-import { isMatching, assertMatching } from '@diegogbrisa/ts-match/assertions'
-import { NonExhaustiveMatchError, PatternMismatchError } from '@diegogbrisa/ts-match/errors'
-import { group } from '@diegogbrisa/ts-match/group'
+import { match } from '@openwaggle/ts-match/match'
+import { matchBy } from '@openwaggle/ts-match/match-by'
+import { P, pCollect, pIntersection, pRegex, pString } from '@openwaggle/ts-match/patterns'
+import { isMatching, assertMatching } from '@openwaggle/ts-match/assertions'
+import { NonExhaustiveMatchError, PatternMismatchError } from '@openwaggle/ts-match/errors'
+import { group } from '@openwaggle/ts-match/group'
 ```
 
 There is no default export.
@@ -110,12 +110,12 @@ The package is ESM-first. CommonJS `require(...)` and no-`type` `tsx` scripts ar
 
 Use these only when accepting/forwarding builders or writing library integrations. Most application code should rely on inference.
 
-- `@diegogbrisa/ts-match/match`: `match`, `SyncMatchBuilder`, `PromiseMatchBuilder`, `SyncMatchHandlerBuilder`, `MatchFunction`, `MatchedValue`, `MatchPromiseResult`.
-- `@diegogbrisa/ts-match/match-by`: `matchBy`, `SyncMatchByBuilder`, `PromiseMatchByBuilder`, `SyncMatchByHandlerBuilder`, `MatchByHandlerFactory`, `MatchByBuilder`, `MatchByFunction`, `MatchByPath`, `MatchPromiseResult`.
-- `@diegogbrisa/ts-match/patterns`: `P` and every public `p*` helper.
-- `@diegogbrisa/ts-match/assertions`: `isMatching`, `assertMatching`.
-- `@diegogbrisa/ts-match/errors`: `NonExhaustiveMatchError`, `PatternMismatchError`, `preview`, `MatchErrorMetadata`, `PatternMismatchMetadata`.
-- `@diegogbrisa/ts-match/group`: `group`.
+- `@openwaggle/ts-match/match`: `match`, `SyncMatchBuilder`, `PromiseMatchBuilder`, `SyncMatchHandlerBuilder`, `MatchFunction`, `MatchedValue`, `MatchPromiseResult`.
+- `@openwaggle/ts-match/match-by`: `matchBy`, `SyncMatchByBuilder`, `PromiseMatchByBuilder`, `SyncMatchByHandlerBuilder`, `MatchByHandlerFactory`, `MatchByBuilder`, `MatchByFunction`, `MatchByPath`, `MatchPromiseResult`.
+- `@openwaggle/ts-match/patterns`: `P` and every public `p*` helper.
+- `@openwaggle/ts-match/assertions`: `isMatching`, `assertMatching`.
+- `@openwaggle/ts-match/errors`: `NonExhaustiveMatchError`, `PatternMismatchError`, `preview`, `MatchErrorMetadata`, `PatternMismatchMetadata`.
+- `@openwaggle/ts-match/group`: `group`.
 
 ## Choosing the right matcher
 
@@ -270,7 +270,7 @@ match(['u1', 42, 'u2']).with(
 ### Rendering UI from typed data
 
 ```tsx
-import { match, P } from '@diegogbrisa/ts-match'
+import { match, P } from '@openwaggle/ts-match'
 
 type ProductContent = { type: 'text'; body: string } | { type: 'image'; src: string; alt: string }
 
@@ -394,7 +394,7 @@ Common fixes:
 
 ## Validation checklist
 
-1. Confirm every imported symbol is public from `@diegogbrisa/ts-match` or a documented subpath.
+1. Confirm every imported symbol is public from `@openwaggle/ts-match` or a documented subpath.
 2. Confirm closed unions use `.exhaustive()` or exhaustive `.cases(...)`.
 3. Confirm reusable / hot-path matchers use `matchBy.handler<T>()(path)` or `match.handler<T>()`, not inline `.cases({...})`.
 4. Confirm `.returnType<T>()` is used when branch-local return checking helps prevent subtle reducer/UI bugs.

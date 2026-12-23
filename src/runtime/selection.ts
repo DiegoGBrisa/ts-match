@@ -7,7 +7,7 @@ type SelectionMode = 'none' | 'anonymous' | 'named'
  * captures per successful pattern. This state records the active capture mode and
  * payload while nested pattern helpers are traversed.
  *
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#selection-semantics
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#selection-semantics
  */
 export interface SelectionState {
   mode: SelectionMode
@@ -85,7 +85,7 @@ export function restoreSelection(selection: SelectionState, checkpoint: Selectio
  *
  * @param selection - Current capture state.
  * @returns Independent capture state with the same payload.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#selection-semantics
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#selection-semantics
  */
 export function cloneSelection(selection: SelectionState): SelectionState {
   if (selection.mode === 'named') {
@@ -148,7 +148,7 @@ function copySelectionProperties<T>(target: Record<PropertyKey, unknown>, source
  *
  * @param target - Capture state owned by the outer pattern attempt.
  * @param source - Capture state from the successful branch.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#selection-semantics
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#selection-semantics
  */
 export function commitSelection(target: SelectionState, source: SelectionState) {
   target.mode = source.mode
@@ -189,7 +189,7 @@ export function selectedPayload(selection: SelectionState): Record<PropertyKey, 
  * @param selection - Mutable capture state for this pattern attempt.
  * @param value - Runtime value to pass directly to the handler.
  * @throws {TypeError} When selection modes are mixed or duplicated.
- * @see https://github.com/DiegoGBrisa/ts-match#selections-change-the-handler-payload
+ * @see https://github.com/OpenWaggle/ts-match#selections-change-the-handler-payload
  */
 export function captureAnonymous(selection: SelectionState, value: unknown) {
   if (selection.mode === 'named') {
@@ -212,7 +212,7 @@ export function captureAnonymous(selection: SelectionState, value: unknown) {
  * @param name - Capture key used in the handler payload object.
  * @param value - Runtime value to store under `name`.
  * @throws {TypeError} When selection modes are mixed or names are duplicated.
- * @see https://github.com/DiegoGBrisa/ts-match#selections-change-the-handler-payload
+ * @see https://github.com/OpenWaggle/ts-match#selections-change-the-handler-payload
  */
 export function captureNamed(selection: SelectionState, name: PropertyKey, value: unknown) {
   if (selection.mode === 'anonymous') {

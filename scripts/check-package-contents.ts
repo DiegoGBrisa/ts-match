@@ -105,7 +105,7 @@ const expectedPackageFiles = [
  * @param tarball - Path to the `.tgz` package archive produced by `pnpm pack`.
  * @returns Sorted package-relative tarball entries such as `package/dist/index.js`.
  * @throws When the `tar` command cannot read the archive.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#package-contents
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#package-contents
  */
 function listTarballFiles(tarball: string): readonly string[] {
   return execFileSync('tar', ['-tf', tarball], { encoding: 'utf8' })
@@ -125,7 +125,7 @@ function listTarballFiles(tarball: string): readonly string[] {
  * @param tarball - Path to the `.tgz` package archive produced by `pnpm pack`.
  * @returns Parsed package metadata from `package/package.json`.
  * @throws When the archive cannot be read or contains invalid JSON.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#automated-npm-publishing
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#automated-npm-publishing
  */
 function readTarballPackageJson(tarball: string): unknown {
   return JSON.parse(execFileSync('tar', ['-xOf', tarball, 'package/package.json'], { encoding: 'utf8' }))

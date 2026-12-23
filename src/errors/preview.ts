@@ -247,7 +247,7 @@ function formatValue(value: unknown, ancestors: Set<object>, depth: number, budg
  *
  * @param value - Unknown value or pattern to include in an error message.
  * @returns A stable string preview capped to the internal preview length.
- * @see https://github.com/DiegoGBrisa/ts-match#error-classes
+ * @see https://github.com/OpenWaggle/ts-match#error-classes
  */
 export function preview(value: unknown): string {
   try {

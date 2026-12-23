@@ -29,7 +29,7 @@ interface BenchmarkMeasurement {
  *
  * @param value - Unknown JSON value from `benchmarks/budgets.json`.
  * @returns `true` when `value` is a usable budget entry.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
  */
 function isBenchmarkBudget(value: unknown): value is BenchmarkBudget {
   return isRecord(value) && typeof value.name === 'string' && typeof value.maxNsPerOp === 'number'
@@ -44,7 +44,7 @@ function isBenchmarkBudget(value: unknown): value is BenchmarkBudget {
  *
  * @param value - Parsed object that may contain the `budgets` property.
  * @returns `true` when every budget entry has the expected shape.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
  */
 function hasBudgetList(value: { readonly [key: string]: unknown }) {
   return Array.isArray(value.budgets) && value.budgets.every(isBenchmarkBudget)
@@ -59,7 +59,7 @@ function hasBudgetList(value: { readonly [key: string]: unknown }) {
  *
  * @param value - Parsed JSON value from `benchmarks/budgets.json`.
  * @returns `true` when the file can drive runtime budget validation.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
  */
 function isBenchmarkBudgetsFile(value: unknown): value is BenchmarkBudgetsFile {
   if (!isRecord(value)) return false
@@ -74,7 +74,7 @@ function isBenchmarkBudgetsFile(value: unknown): value is BenchmarkBudgetsFile {
  *
  * @returns The typed budget file used to compare benchmark measurements.
  * @throws When the JSON shape is invalid.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
  */
 function readBudgets(): BenchmarkBudgetsFile {
   const value: unknown = JSON.parse(readFileSync('benchmarks/budgets.json', 'utf8'))
@@ -91,7 +91,7 @@ function readBudgets(): BenchmarkBudgetsFile {
  *
  * @param value - Numeric string captured from benchmark output.
  * @returns The finite number, or `undefined` when parsing fails.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
  */
 function parseFiniteNumber(value: string | undefined): number | undefined {
   const parsed = Number(value)
@@ -107,7 +107,7 @@ function parseFiniteNumber(value: string | undefined): number | undefined {
  *
  * @param match - Match produced by `parseMeasurement`'s benchmark-line regex.
  * @returns A typed measurement, or `undefined` for malformed captures.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
  */
 function measurementFromMatch(match: RegExpExecArray): BenchmarkMeasurement | undefined {
   const [, rawName, rawNsPerOp] = match
@@ -125,7 +125,7 @@ function measurementFromMatch(match: RegExpExecArray): BenchmarkMeasurement | un
  *
  * @param line - One line of benchmark stdout.
  * @returns Parsed measurement when the line is a benchmark row.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
  */
 function parseMeasurement(line: string): BenchmarkMeasurement | undefined {
   const match = /^(.+?)\s+\d+(?:\.\d+)?ms\s+(\d+(?:\.\d+)?)ns\/op\s+/.exec(line)
@@ -140,7 +140,7 @@ function parseMeasurement(line: string): BenchmarkMeasurement | undefined {
  *
  * @returns Parsed benchmark measurements keyed by their printed scenario names.
  * @throws When the benchmark process fails.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#runtime-benchmark-budgets
  */
 function runBenchmark(): readonly BenchmarkMeasurement[] {
   const output = execFileSync('pnpm', ['exec', 'tsx', 'benchmarks/native.ts'], { encoding: 'utf8', stdio: 'pipe' })

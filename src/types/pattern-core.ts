@@ -3,7 +3,7 @@ import type { PATTERN_TOKEN } from '../patterns/token.js'
 /**
  * Primitive literal values that can be matched directly or through primitive helpers.
  *
- * @see https://github.com/DiegoGBrisa/ts-match#literal-patterns
+ * @see https://github.com/OpenWaggle/ts-match#literal-patterns
  */
 export type Primitive = string | number | boolean | bigint | symbol | null | undefined
 
@@ -11,7 +11,7 @@ export type Primitive = string | number | boolean | bigint | symbol | null | und
  * Runtime primitive helper name associated with a primitive TypeScript type.
  *
  * @typeParam TPrimitive - Primitive type to name.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export type PrimitiveName<TPrimitive extends Primitive> = TPrimitive extends string
   ? 'string'
@@ -34,7 +34,7 @@ export type PrimitiveName<TPrimitive extends Primitive> = TPrimitive extends str
  * limited to property-key-compatible representations while grouped entries can
  * represent every discriminant value.
  *
- * @see https://github.com/DiegoGBrisa/ts-match#matchby
+ * @see https://github.com/OpenWaggle/ts-match#matchby
  */
 export type Discriminant = PropertyKey | boolean | null | undefined
 
@@ -43,7 +43,7 @@ export type Discriminant = PropertyKey | boolean | null | undefined
  *
  * Use a direct key, dot-separated string path, or readonly tuple path.
  *
- * @see https://github.com/DiegoGBrisa/ts-match#nested-dot-path-and-tuple-path
+ * @see https://github.com/OpenWaggle/ts-match#nested-dot-path-and-tuple-path
  */
 export type PropertyPath = string | readonly PropertyKey[]
 
@@ -51,14 +51,14 @@ export type PropertyPath = string | readonly PropertyKey[]
  * Constructor shape accepted by `P.instanceOf(...)`.
  *
  * @typeParam T - Instance type produced by the constructor.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export type AbstractConstructor<T = object> = abstract new (...args: never[]) => T
 
 /**
  * Internal kind names for built-in `P.*` pattern helper objects.
  *
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export type PatternKind =
   | 'wildcard'
@@ -97,7 +97,7 @@ export type PatternKind =
  * Shared internal token field carried by every built-in pattern helper object.
  *
  * @typeParam TKind - Concrete pattern-helper kind.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#pattern-helpers
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#pattern-helpers
  */
 export interface PatternBase<TKind extends PatternKind> {
   readonly [PATTERN_TOKEN]: TKind
@@ -106,7 +106,7 @@ export interface PatternBase<TKind extends PatternKind> {
 /**
  * Type of `P._` and `P.any`, which match every value.
  *
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export type WildcardPattern = PatternBase<'wildcard'>
 
@@ -114,7 +114,7 @@ export type WildcardPattern = PatternBase<'wildcard'>
  * Type of primitive helpers such as `P.string`, `P.number`, and `P.undefined`.
  *
  * @typeParam TPrimitive - Primitive value type matched by the helper.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export interface PrimitivePattern<TPrimitive extends Primitive> extends PatternBase<'primitive'> {
   readonly primitive: PrimitiveName<TPrimitive>
@@ -169,7 +169,7 @@ export interface TemporalPattern<TTemporalKind extends TemporalPatternKind> exte
  * object/function/array values by reference identity.
  *
  * @typeParam TLiteral - Literal or reference value that must match with `Object.is`.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export interface LiteralPattern<TLiteral> extends PatternBase<'literal'> {
   readonly literal: TLiteral
@@ -232,7 +232,7 @@ export type TemporalValueForKind<TTemporalKind extends TemporalPatternKind> = TT
  * Type of `P.union(...)`, which matches any one of several patterns.
  *
  * @typeParam TPatterns - Ordered alternative patterns.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export interface UnionPattern<TPatterns extends readonly unknown[]> extends PatternBase<'union'> {
   readonly patterns: TPatterns
@@ -242,7 +242,7 @@ export interface UnionPattern<TPatterns extends readonly unknown[]> extends Patt
  * Type of `P.intersection(...)`, which requires every listed pattern to match.
  *
  * @typeParam TPatterns - Ordered patterns that must all match the same value.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export interface IntersectionPattern<TPatterns extends readonly unknown[]> extends PatternBase<'intersection'> {
   readonly patterns: TPatterns
@@ -252,7 +252,7 @@ export interface IntersectionPattern<TPatterns extends readonly unknown[]> exten
  * Type of `P.exclude(...)`, which matches values rejected by the nested pattern.
  *
  * @typeParam TPattern - Pattern to reject.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export interface ExcludePattern<TPattern> extends PatternBase<'exclude'> {
   readonly pattern: TPattern
@@ -262,7 +262,7 @@ export interface ExcludePattern<TPattern> extends PatternBase<'exclude'> {
  * Type of `P.optional(...)`, which accepts undefined or absent object properties.
  *
  * @typeParam TPattern - Pattern required when the value is present.
- * @see https://github.com/DiegoGBrisa/ts-match#object-patterns
+ * @see https://github.com/OpenWaggle/ts-match#object-patterns
  */
 export interface OptionalPattern<TPattern> extends PatternBase<'optional'> {
   readonly pattern: TPattern
@@ -272,7 +272,7 @@ export interface OptionalPattern<TPattern> extends PatternBase<'optional'> {
  * Type of `P.array(...)`, which matches arrays where every item matches.
  *
  * @typeParam TPattern - Item pattern.
- * @see https://github.com/DiegoGBrisa/ts-match#tuple-and-array-patterns
+ * @see https://github.com/OpenWaggle/ts-match#tuple-and-array-patterns
  */
 export interface ArrayPattern<TPattern> extends PatternBase<'array'> {
   readonly item: TPattern

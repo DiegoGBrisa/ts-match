@@ -9,8 +9,8 @@ export { preview }
  * property path, object key, or discriminant tag failed. Consumers can read the
  * copied fields on `NonExhaustiveMatchError` instead of parsing the message.
  *
- * @see https://github.com/DiegoGBrisa/ts-match#error-classes
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#matchby-semantics
+ * @see https://github.com/OpenWaggle/ts-match#error-classes
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#matchby-semantics
  */
 export interface MatchErrorMetadata {
   readonly matcher?: 'match' | 'matchBy' | 'isMatching' | 'assertMatching'
@@ -27,8 +27,8 @@ export interface PatternMismatchMetadata {
   readonly reason?: string
 }
 
-const NON_EXHAUSTIVE_MATCH_ERROR_TOKEN: unique symbol = Symbol.for('@diegogbrisa/ts-match.NonExhaustiveMatchError')
-const PATTERN_MISMATCH_ERROR_TOKEN: unique symbol = Symbol.for('@diegogbrisa/ts-match.PatternMismatchError')
+const NON_EXHAUSTIVE_MATCH_ERROR_TOKEN: unique symbol = Symbol.for('@openwaggle/ts-match.NonExhaustiveMatchError')
+const PATTERN_MISMATCH_ERROR_TOKEN: unique symbol = Symbol.for('@openwaggle/ts-match.PatternMismatchError')
 
 function defineErrorBrand(error: Error, brand: symbol) {
   Object.defineProperty(error, brand, {
@@ -66,8 +66,8 @@ function hasErrorBrand(value: unknown, brand: symbol) {
  *   if (error instanceof NonExhaustiveMatchError) console.error(error.valuePreview)
  * }
  * ```
- * @see https://github.com/DiegoGBrisa/ts-match#nonexhaustivematcherror
- * @see https://github.com/DiegoGBrisa/ts-match#missing-exhaustive-cases
+ * @see https://github.com/OpenWaggle/ts-match#nonexhaustivematcherror
+ * @see https://github.com/OpenWaggle/ts-match#missing-exhaustive-cases
  */
 export class NonExhaustiveMatchError extends Error {
   readonly valuePreview: string
@@ -121,8 +121,8 @@ export class NonExhaustiveMatchError extends Error {
  * ```ts
  * assertMatching({ type: 'ready' }, value)
  * ```
- * @see https://github.com/DiegoGBrisa/ts-match#patternmismatcherror
- * @see https://github.com/DiegoGBrisa/ts-match#assertmatching
+ * @see https://github.com/OpenWaggle/ts-match#patternmismatcherror
+ * @see https://github.com/OpenWaggle/ts-match#assertmatching
  */
 export class PatternMismatchError extends Error {
   readonly valuePreview: string

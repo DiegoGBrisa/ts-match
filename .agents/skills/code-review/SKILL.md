@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review local diffs and pull requests for @diegogbrisa/ts-match: runtime correctness, type-level behavior, diagnostics, public API compatibility, tests, docs, packaging, and maintainability.
+description: Review local diffs and pull requests for @openwaggle/ts-match: runtime correctness, type-level behavior, diagnostics, public API compatibility, tests, docs, packaging, and maintainability.
 ---
 
 # Code Review
