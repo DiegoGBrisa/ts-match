@@ -26,7 +26,7 @@ import type {
  */
 export function pTuple<const TPatterns extends readonly unknown[]>(
   items: TPatterns & TuplePatternArgument<TPatterns>,
-): TuplePattern<TPatterns>
+): TuplePattern<Readonly<TPatterns>>
 export function pTuple(items: readonly unknown[]): TuplePattern<readonly unknown[]> {
   return freezePattern({ [PATTERN_TOKEN]: 'tuple', items: Object.freeze([...items]) })
 }

@@ -172,3 +172,22 @@ const _validUnionAndSiblingNamed = match(pairObj)
   .with(P.intersection(P.union({ a: P.select('a', P.string) }, { a: P.number }), { b: P.select('b') }), (p) => p.b)
   .exhaustive()
 type _ValidUnionAndSiblingNamed = Expect<Equal<typeof _validUnionAndSiblingNamed, number>>
+
+// Nested mixed anonymous/named union inside object preserves both payload shapes
+type WrappedMixed = {
+  readonly box: { readonly kind: 'a'; readonly v: string } | { readonly kind: 'b'; readonly v: number }
+}
+declare const wrappedMixed: WrappedMixed
+const _nestedMixed = match(wrappedMixed)
+  .with({ box: P.union({ kind: 'a', v: P.select() }, { kind: 'b', v: P.select('n', P.number) }) }, (payload) => {
+    type _MustIncludeNamed = Expect<Equal<typeof payload, string | { n: number }>>
+    return typeof payload === 'string' ? payload : String(payload.n)
+  })
+  .exhaustive()
+type _NestedMixed = Expect<Equal<typeof _nestedMixed, string>>
+
+// Frozen P.tuple metadata is readonly even when given a mutable tuple variable
+const mutableItems: [typeof P.string] = [P.string]
+const readonlyTuplePattern = P.tuple(mutableItems)
+// @ts-expect-error frozen tuple items must be readonly in the return type
+readonlyTuplePattern.items[0] = P.string

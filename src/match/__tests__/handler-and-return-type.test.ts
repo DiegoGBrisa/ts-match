@@ -108,5 +108,24 @@ describe('match.handler and returnType', () => {
       .with(fnPat, (captured) => captured)
       .otherwise(() => 'miss')
     expect(fnCaptured).toEqual({ tag: 'picked' })
+
+    // Frozen sparse array inheriting a slot from a mutable prototype must not cache as immutable
+    const sparseProto: unknown[] = [P.number]
+    const sparseTuple: unknown[] = []
+    Object.setPrototypeOf(sparseTuple, sparseProto)
+    sparseTuple.length = 1
+    Object.freeze(sparseTuple)
+    const sparseWrapper = P.array(sparseTuple)
+    expect(
+      match<unknown>([[1]])
+        .with(sparseWrapper, (v) => v)
+        .otherwise(() => 'miss'),
+    ).toEqual([[1]])
+    sparseProto[0] = P.collect('xs', P.number)
+    expect(
+      match<unknown>([[1]])
+        .with(sparseWrapper, (v) => v)
+        .otherwise(() => 'miss'),
+    ).toEqual({ xs: [1] })
   })
 })

@@ -35,7 +35,7 @@ export interface NonEmptyArrayPattern<TPattern> extends PatternBase<'non-empty-a
  * @see https://github.com/DiegoGBrisa/ts-match#tuple-and-array-patterns
  */
 export interface TuplePattern<TPatterns extends readonly unknown[]> extends PatternBase<'tuple'> {
-  readonly items: TPatterns
+  readonly items: Readonly<TPatterns>
 }
 
 /**

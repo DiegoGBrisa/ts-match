@@ -105,35 +105,37 @@ export type ObjectSelectPayloadUnion<TValue, TPattern extends object> = {
 export type AnonymousSelectPayload<TValue, TPattern> =
   TPattern extends AnonymousSelectPattern<infer TInner>
     ? MatchedValue<TValue, TInner>
-    : TPattern extends UnionPattern<infer TPatterns>
-      ? TPatterns[number] extends infer TArm
-        ? TArm extends unknown
-          ? AnonymousSelectPayload<MatchedValue<TValue, TArm>, TArm>
-          : never
-        : never
-      : TPattern extends IntersectionPattern<infer TPatterns>
-        ? AnonymousSelectPayload<TValue, TPatterns[number]>
-        : TPattern extends OptionalPattern<infer TInner>
-          ? AnonymousSelectPayload<Exclude<TValue, undefined>, TInner> extends infer TInnerPayload
-            ? [TInnerPayload] extends [never]
-              ? never
-              : TInnerPayload | undefined
+    : TPattern extends NamedSelectPattern<infer TName, infer TInner>
+      ? { [K in TName]: MatchedValue<TValue, TInner> }
+      : TPattern extends UnionPattern<infer TPatterns>
+        ? TPatterns[number] extends infer TArm
+          ? TArm extends unknown
+            ? AnonymousSelectPayload<MatchedValue<TValue, TArm>, TArm>
             : never
-          : TPattern extends TuplePattern<infer TItems>
-            ? AnonymousSelectPayloadFromTuple<TValue, TItems>
-            : TPattern extends readonly unknown[]
-              ? AnonymousSelectPayloadFromTuple<TValue, TPattern>
-              : TPattern extends ExactPattern<infer TInner>
-                ? AnonymousSelectPayload<TValue, TInner>
-                : TPattern extends BuiltInPattern
-                  ? never
-                  : TPattern extends object
-                    ? {
-                        [K in keyof TPattern]-?: K extends keyof TValue
-                          ? AnonymousSelectPayload<TValue[K], TPattern[K]>
-                          : never
-                      }[keyof TPattern]
-                    : never
+          : never
+        : TPattern extends IntersectionPattern<infer TPatterns>
+          ? AnonymousSelectPayload<TValue, TPatterns[number]>
+          : TPattern extends OptionalPattern<infer TInner>
+            ? AnonymousSelectPayload<Exclude<TValue, undefined>, TInner> extends infer TInnerPayload
+              ? [TInnerPayload] extends [never]
+                ? never
+                : TInnerPayload | undefined
+              : never
+            : TPattern extends TuplePattern<infer TItems>
+              ? AnonymousSelectPayloadFromTuple<TValue, TItems>
+              : TPattern extends readonly unknown[]
+                ? AnonymousSelectPayloadFromTuple<TValue, TPattern>
+                : TPattern extends ExactPattern<infer TInner>
+                  ? AnonymousSelectPayload<TValue, TInner>
+                  : TPattern extends BuiltInPattern
+                    ? never
+                    : TPattern extends object
+                      ? {
+                          [K in keyof TPattern]-?: K extends keyof TValue
+                            ? AnonymousSelectPayload<TValue[K], TPattern[K]>
+                            : never
+                        }[keyof TPattern]
+                      : never
 
 export type AnonymousSelectPayloadFromTuple<TValue, TPatterns extends readonly unknown[]> = TValue extends readonly [
   infer THead,

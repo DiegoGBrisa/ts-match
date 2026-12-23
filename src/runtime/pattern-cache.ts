@@ -50,9 +50,9 @@ function isLeafBuiltInPattern(pattern: BuiltInPattern) {
   return LEAF_PATTERN_KINDS.has(pattern[PATTERN_TOKEN])
 }
 
-function hasAccessorDescriptor(target: object, key: PropertyKey) {
+function hasOwnDataDescriptor(target: object, key: PropertyKey) {
   const descriptor = Object.getOwnPropertyDescriptor(target, key)
-  return descriptor?.get !== undefined || descriptor?.set !== undefined
+  return descriptor !== undefined && descriptor.get === undefined && descriptor.set === undefined
 }
 
 function scanEntries(
@@ -82,7 +82,7 @@ function scanList(
   if (!Object.isFrozen(items)) flags.immutable = false
   const checkAccessors = flags.immutable
   for (let index = 0; index < items.length; index += 1) {
-    if (checkAccessors && hasAccessorDescriptor(items, index)) flags.immutable = false
+    if (checkAccessors && !hasOwnDataDescriptor(items, index)) flags.immutable = false
     scanPatternSummary(items[index], names, flags, depth + 1, seen)
   }
 }
@@ -180,7 +180,7 @@ function scanPatternSummary(
   for (let index = 0; index < keys.length; index += 1) {
     const key = keys[index]
     if (key === undefined) continue
-    if (checkAccessors && hasAccessorDescriptor(pattern, key)) flags.immutable = false
+    if (checkAccessors && !hasOwnDataDescriptor(pattern, key)) flags.immutable = false
     scanPatternSummary(readProperty(pattern, key), names, flags, depth + 1, visited)
   }
 }

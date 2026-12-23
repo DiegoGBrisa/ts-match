@@ -121,3 +121,14 @@ matchBy
     sub: (value) => -value.amount,
     reset: () => 0,
   })
+
+// Callback group entry preserves constrained return type instead of defaulting to never
+matchBy(action, 'type')
+  .returnType<string>()
+  .cases((group) => {
+    const entry = group('reset', () => 'reset')
+    // @ts-expect-error entry.handler returns string, not never or number
+    const _wrong: number = entry.handler({ type: 'reset' })
+    void _wrong
+    return [entry, group('add', 'sub', () => 'delta')]
+  })

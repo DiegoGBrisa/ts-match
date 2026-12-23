@@ -183,12 +183,18 @@ export type CaseBuilder<
       ...tags: TTags,
       handler: (value: ExtractByPath<TValue, TPath, TTags[number]>) => CaseBuilderReturn<TExpected, TPromise, TResult>,
     ]
-  ): GroupEntry<TTags, (value: ExtractByPath<TValue, TPath, TTags[number]>) => TResult>
+  ): GroupEntry<
+    TTags,
+    (value: ExtractByPath<TValue, TPath, TTags[number]>) => CaseBuilderReturn<TExpected, TPromise, TResult>
+  >
 
   <const TTags extends PathTagTuple<TValue, TPath>, const TResult = never>(
     tags: TTags & readonly [PathTag<TValue, TPath>, ...PathTag<TValue, TPath>[]],
     handler: (value: ExtractByPath<TValue, TPath, TTags[number]>) => CaseBuilderReturn<TExpected, TPromise, TResult>,
-  ): GroupEntry<TTags, (value: ExtractByPath<TValue, TPath, TTags[number]>) => TResult>
+  ): GroupEntry<
+    TTags,
+    (value: ExtractByPath<TValue, TPath, TTags[number]>) => CaseBuilderReturn<TExpected, TPromise, TResult>
+  >
 
   <const TResult = never>(
     tags: readonly PathTag<TValue, TPath>[],
@@ -197,7 +203,7 @@ export type CaseBuilder<
     ) => CaseBuilderReturn<TExpected, TPromise, TResult>,
   ): GroupEntry<
     readonly PathTag<TValue, TPath>[],
-    (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => TResult
+    (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => CaseBuilderReturn<TExpected, TPromise, TResult>
   >
 
   <const TTags extends readonly [Discriminant, ...Discriminant[]], const TResult = never>(
@@ -214,7 +220,10 @@ export type CaseBuilder<
             value: ExtractByPath<TValue, TPath, TTags[number]>,
           ) => CaseBuilderReturn<TExpected, TPromise, TResult>,
         ]
-  ): GroupEntry<TTags, (value: ExtractByPath<TValue, TPath, TTags[number]>) => TResult>
+  ): GroupEntry<
+    TTags,
+    (value: ExtractByPath<TValue, TPath, TTags[number]>) => CaseBuilderReturn<TExpected, TPromise, TResult>
+  >
 }
 
 export interface RuntimeTagCase {
