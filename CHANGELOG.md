@@ -4,6 +4,22 @@ All notable changes to ts-match are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) and uses Conventional Commits with release-please for releases after `1.0.0`.
 
+## [1.8.0](https://github.com/OpenWaggle/ts-match/compare/v1.7.1...v1.8.0) (2026-12-23)
+
+
+### Features
+
+* add progressive skill, CLI installer, ESLint subpath, and package docs ([9cc7843](https://github.com/OpenWaggle/ts-match/commit/9cc7843bc3695543a94ecefad71c81fdcd27510a))
+* add progressive skill, CLI installer, ESLint subpath, and package docs ([60cca31](https://github.com/OpenWaggle/ts-match/commit/60cca3175cf339724974fafde190a846678679a1))
+
+
+### Bug Fixes
+
+* harden CLI safety, ESLint AST analysis, and subpath package docs ([7b155c6](https://github.com/OpenWaggle/ts-match/commit/7b155c646354c4a20275ed194605c2f52cefc635))
+* resolve Round 2 ESLint control-flow, binding scope, and atomic CLI findings ([128cba1](https://github.com/OpenWaggle/ts-match/commit/128cba133988c64c1cfceda1cb55c6286a2f23ec))
+* resolve Round 3 ESLint value-carrier, memoization, and CLI ancestor findings ([955e1d6](https://github.com/OpenWaggle/ts-match/commit/955e1d6812ed787e1cf5a6b7ceb23b9a2a24ce62))
+* resolve Round 4 ESLint variable-carrier, var scoping, and CLI hint findings ([fe1db26](https://github.com/OpenWaggle/ts-match/commit/fe1db26cf3d5c7ae3f280205b34eecdf717be85e))
+
 ## [1.7.1](https://github.com/OpenWaggle/ts-match/compare/v1.7.0...v1.7.1) (2026-12-23)
 
 
