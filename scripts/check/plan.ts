@@ -25,6 +25,10 @@ export const MAX_SCOPED_FILES = 300
 export function selectSteps(steps: readonly CheckStep[], gate: CheckGate, options: Pick<RunOptions, 'only' | 'skip'>) {
   const requested = options.only.length > 0 ? options.only : gate.steps
   const skipped = new Set(options.skip)
+  // A renamed step would otherwise slip out of a `--skip` list (CI's) and quietly start running.
+  const known = new Set(steps.map((step) => step.id))
+  const unknown = options.skip.filter((id) => !known.has(id))
+  if (unknown.length > 0) throw new Error(`--skip names unknown step ${unknown.map((id) => `"${id}"`).join(', ')}`)
   return withDependencies(steps, requested).filter((step) => !skipped.has(step.id))
 }
 

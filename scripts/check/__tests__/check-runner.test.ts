@@ -121,6 +121,7 @@ describe('planning', () => {
 
   it('adds dependencies and drops skipped steps', () => {
     expect(selectSteps(steps, gate, { only: [], skip: ['docs'] }).map((entry) => entry.id)).toEqual(['build', 'lint'])
+    expect(() => selectSteps(steps, gate, { only: [], skip: ['doc'] })).toThrow('--skip names unknown step "doc"')
   })
 
   it('scopes file steps to the changed files, dot files included, with their dependencies', () => {
@@ -138,7 +139,7 @@ describe('planning', () => {
     expect(planChanged(steps, steps, ['README.md'])).toEqual([{ step: steps[1], commands: [], unchanged: true }])
   })
 
-  it('skips a step whose package.json script does not exist yet', () => {
+  it('marks a step whose package.json script does not exist', () => {
     const planned = markMissingScripts(planAll([step('bench', { requiresScript: 'bench:check' })]), new Set())
     expect(planned[0]).toMatchObject({ commands: [], missingScript: 'bench:check' })
     expect(markMissingScripts(planned.slice(0, 0), new Set())).toEqual([])
