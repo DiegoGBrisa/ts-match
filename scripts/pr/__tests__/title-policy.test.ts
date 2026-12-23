@@ -21,6 +21,7 @@ describe('pr:create title policy', () => {
       /"refactor" does not release.*src\/runtime\/core\.ts/,
     )
     expect(violations('docs(skill): tweak', ['skills/ts-match/SKILL.md'])).toHaveLength(1)
+    expect(violations('revert: undo the cache', ['src/runtime/core.ts'])[0]).toMatch(/"revert" does not release/)
     expect(violations('chore: exports', ['package.json'], ['exports'])[0]).toMatch(/package\.json exports/)
     expect(violations('fix(runtime): inline cache', ['src/runtime/core.ts'])).toEqual([])
     expect(violations('feat(patterns): add P.uuid', ['src/patterns/primitives.ts'])).toEqual([])

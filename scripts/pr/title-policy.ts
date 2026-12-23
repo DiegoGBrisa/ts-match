@@ -4,8 +4,11 @@ import { changedPackageFields } from './package-json-risk.js'
 
 /** The title follows the same commit policy as `scripts/check-conventional-commits.ts`. */
 const TITLE_PATTERN = new RegExp(`^(?<type>${TITLE_TYPES.join('|')})(\\([a-z0-9._/-]+\\))?(?<breaking>!)?: .+`)
-/** release-please turns these into a release; `!` on any type is a major release. */
-const RELEASING_TYPES: ReadonlySet<string> = new Set(['feat', 'fix', 'revert'])
+/**
+ * release-please turns these into a release (release-please-config.json has changelog sections for
+ * feat and fix only); `!` on any type is a major release. Revert a shipped change with a `fix:` title.
+ */
+const RELEASING_TYPES: ReadonlySet<string> = new Set(['feat', 'fix'])
 const RELEASING_PACKAGE_FIELDS: ReadonlySet<string> = new Set(['exports', 'files'])
 const MAX_LISTED_PATHS = 5
 const NON_SHIPPING_SOURCE = /\/(?:__tests__|__typecheck__)\/|\.md$/
