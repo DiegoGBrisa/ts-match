@@ -1,22 +1,22 @@
-# Issue tracker: GitHub
+# Issue tracker: GitHub Issues through `src`
 
-Issues and PRDs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
+Issues and PRDs for this repository are GitHub issues on `OpenWaggle/ts-match`. Create and change them with the TanStack Source CLI, `src`, which writes them to GitHub with the same number (ADR 0005). This clone's only remote is GitHub, so pass `-R OpenWaggle/ts-match` to every `src` command.
 
 ## Conventions
 
-- **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
-- **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
-- **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
-- **Comment on an issue**: `gh issue comment <number> --body "..."`
-- **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
-- **Close**: `gh issue close <number> --comment "..."`
+- **Create an issue**: `src issue create -R OpenWaggle/ts-match --title "..." --body-file <file>`. Write multi-line bodies to a file in `$TMPDIR` first.
+- **Read an issue**: `src issue view -R OpenWaggle/ts-match <number> --comments`.
+- **List issues**: `src issue list -R OpenWaggle/ts-match --state open --label <label>`.
+- **Comment on an issue**: `src issue comment -R OpenWaggle/ts-match <number> --body "..."`.
+- **Apply or remove labels**: `src issue edit -R OpenWaggle/ts-match <number> --add-label "..."` or `--remove-label "..."`. A label missing on GitHub is created there.
+- **Close**: `src issue comment` with the reason, then `src issue close -R OpenWaggle/ts-match <number>`. `src issue close` has no `--reason` flag.
 
-Infer the repo from `git remote -v` — `gh` does this automatically when run inside a clone.
+Link an issue as `https://source.tanstack.com/@OpenWaggle/ts-match/issues/<number>`.
 
 ## When a skill says "publish to the issue tracker"
 
-Create a GitHub issue.
+Create an issue with `src issue create`.
 
 ## When a skill says "fetch the relevant ticket"
 
-Run `gh issue view <number> --comments`.
+Run `src issue view -R OpenWaggle/ts-match <number> --comments`.

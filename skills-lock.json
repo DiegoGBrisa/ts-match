@@ -1,0 +1,227 @@
+{
+  "lockfileVersion": 1,
+  "firstParty": [
+    "babysit",
+    "code-review",
+    "hive-orchestration",
+    "pr",
+    "ready",
+    "release",
+    "retro",
+    "type-performance",
+    "write-docs"
+  ],
+  "skills": {
+    "caveman": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/productivity/caveman",
+          "ref": "0a4b76776dfd9979bfe013d99b5562a03b743839",
+          "hash": "sha256-fa4b4ab97fab9bb89d55810f5f0fd397cd91d535634d7e70d3b524dbe98bcf19"
+        }
+      ],
+      "hash": "sha256-28f983593a8e387c29afe03b81e5b719a8ce14d661691313808a3a104c6d11ab",
+      "localEdits": "Markdown is formatted with this repository's Prettier config. The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows. It drops disable-model-invocation, and the destructive-command example drops the table instead of deleting its rows."
+    },
+    "diagnose": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/diagnose",
+          "ref": "694fa30311e02c2639942308513555e61ee84a6f",
+          "hash": "sha256-c3f9b767a0877b4bf35b85156041f2498f7a602fcffee41dbcd90f0179e170f4"
+        }
+      ],
+      "hash": "sha256-20b84cc7c6279a5b738675e8f945cc8db29d99b54f5979ea2a875a3a304ee84f",
+      "localEdits": "The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows."
+    },
+    "fallow": {
+      "upstream": [
+        {
+          "repository": "https://github.com/fallow-rs/fallow-skills",
+          "path": "fallow/skills/fallow",
+          "ref": "3d42464b9172bbfaabd7dac6fe899f418d1f32a9",
+          "hash": "sha256-9d78294b924b32d40c3615a44cf9da70e5e2689939f85661b8060ea0d81a206c"
+        }
+      ],
+      "hash": "sha256-393e5f2823b7f6ffec5eb8b92f21b3e47fe67747aae95023fbf6bcd88e92b6ac",
+      "localEdits": "Markdown is formatted with this repository's Prettier config. The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows. references/patterns.md drops the Claude Code PreToolUse git push guard section: this repository guards pushes with its own hooks and Pi extension."
+    },
+    "git-guardrails": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/misc/git-guardrails-claude-code",
+          "ref": "67bce91c80cd1020a4f068ced32d0281656842ad",
+          "hash": "sha256-b3b9d6234098c865c2cc6cd8b6ef5a9d31ca6243688f29f38c1a47a21f2eb3e4"
+        }
+      ],
+      "hash": "sha256-ad848f2ac75a50487dd7064de743057dd1f5b1cfad121a9f4dcd6e0f8c45ae9d",
+      "localEdits": "Rewritten as a tool-neutral guardrail policy for any agent runtime, with a section on how this repository enforces it (.pi/extensions/git-guardrails.ts, scripts/agent-guardrails/, the pre-push hook) and the lease push that replays an agent's own ow/* PR branch; the upstream hook script for one agent is not vendored."
+    },
+    "grill-me": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/productivity/grill-me",
+          "ref": "694fa30311e02c2639942308513555e61ee84a6f",
+          "hash": "sha256-16a898096b1967bbaa578f807ec2efb54c0752b2d1fcca43fae220eeee2bd90b"
+        }
+      ],
+      "hash": "sha256-f3a4f744cbb53ff560a8dc18ab46f2df0d8c8ed4357a7045f11cf245d57e5773",
+      "localEdits": "The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows."
+    },
+    "grill-with-docs": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/grill-with-docs",
+          "ref": "a36584e09eaee067c425938fd66bc7ccddf089e2",
+          "hash": "sha256-a2ed65a31ccbfac33f32faa88048ddaa581e663d8b5c439ea32c03b49788347e"
+        }
+      ],
+      "hash": "sha256-b6f9d12e763c276f3567faa97b93463f008de3c81c75c2907058266184792ca9",
+      "localEdits": "Markdown is formatted with this repository's Prettier config. The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows. Untagged code fences are tagged text."
+    },
+    "handoff": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/productivity/handoff",
+          "ref": "a36584e09eaee067c425938fd66bc7ccddf089e2",
+          "hash": "sha256-89e42a4f238cd58759444390daf812185a5afed012acbe234aefb5dd8f833d3a"
+        }
+      ],
+      "hash": "sha256-0fbbee1a777bda4d5ec1552f42b171312b4508635128fcbb3bcf121653d6a100",
+      "localEdits": "Markdown is formatted with this repository's Prettier config."
+    },
+    "improve-codebase-architecture": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/improve-codebase-architecture",
+          "ref": "bd96a9f0c61405844acdaa8c891aaab961f57eeb",
+          "hash": "sha256-6650440b42669ea6544632fe6597c17db684e38fa582ecbe2b26177caafdbcce"
+        }
+      ],
+      "hash": "sha256-0df8a0bc124c6f1f52efede5f8fc3134781d4b31423a07e8009f304f02a01626",
+      "localEdits": "Markdown is formatted with this repository's Prettier config. The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows."
+    },
+    "prototype": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/prototype",
+          "ref": "694fa30311e02c2639942308513555e61ee84a6f",
+          "hash": "sha256-ee10d28723d8df7e95bdf525f95c81bbe4a198eb663038a827671a77526fe472"
+        }
+      ],
+      "hash": "sha256-e5307cc3e419fa1f3135310cdf2f7b633169bb047c5c2072b666a681bc12666b",
+      "localEdits": "Markdown is formatted with this repository's Prettier config. The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows."
+    },
+    "setup-matt-pocock-skills": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/setup-matt-pocock-skills",
+          "ref": "694fa30311e02c2639942308513555e61ee84a6f",
+          "hash": "sha256-5d51b430ec6e1f43db16182bbd16fd1cb2929a25c0b615facf06346b08fb17ce"
+        }
+      ],
+      "hash": "sha256-cbf18cfd852e0d7a85ba9ea71705883b1b4033298e2483da4b74f43f2607c510",
+      "localEdits": "Markdown is formatted with this repository's Prettier config. The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows."
+    },
+    "tdd": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/tdd",
+          "ref": "694fa30311e02c2639942308513555e61ee84a6f",
+          "hash": "sha256-c19d9a9dd3a23b41b323df2aef01e7b4345ebe11c8a0231bb7d94bafa2cdd105"
+        }
+      ],
+      "hash": "sha256-c433157ecf4bbd95e726b3d34e56cbaf73655d1ccd38b7ac271f8d5e39a67c42",
+      "localEdits": "Markdown is formatted with this repository's Prettier config. The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows. Untagged code fences are tagged text, and the tests.md mocking example uses jest.spyOn."
+    },
+    "to-issues": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/to-issues",
+          "ref": "694fa30311e02c2639942308513555e61ee84a6f",
+          "hash": "sha256-52b24d59c2166d622d9b259246be777e3915d9fbc588309d32577a92c2e870f9"
+        }
+      ],
+      "hash": "sha256-8aa9fff1399b5401097df57855d9f441b2e59f2c53cf25d8d30a448322583c10",
+      "localEdits": "The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows."
+    },
+    "to-prd": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/to-prd",
+          "ref": "c5a4a8c2e966e28628f56d1bfef07f401d399df0",
+          "hash": "sha256-c8be1cbb5625bbaf0c77f62541225f07ec96ced8b2762b68413d0186b4fe93f7"
+        }
+      ],
+      "hash": "sha256-75050e4edc37815cf8902499692d4113c67cd32dcfb72b515e663d71eef06666",
+      "localEdits": "Markdown is formatted with this repository's Prettier config. The description gains a Use when trigger and disable-model-invocation is dropped. Step 2 sketches deep modules to build or change instead of test seams, and the skill asks for clarification instead of checking seams with the user."
+    },
+    "triage": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/triage",
+          "ref": "694fa30311e02c2639942308513555e61ee84a6f",
+          "hash": "sha256-75924be9e61e4a1aa39edf84f331fdad2e93c0a85d060bd786115d649496da79"
+        }
+      ],
+      "hash": "sha256-0a7ce00d37e7b263c021c67a7b968c8446427738921ae70d8fb4fb2c5f5a26ec",
+      "localEdits": "Markdown is formatted with this repository's Prettier config. The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows. OUT-OF-SCOPE.md closes the example code fences that upstream leaves unbalanced."
+    },
+    "unslop": {
+      "upstream": [
+        {
+          "repository": "https://github.com/cursor/plugins",
+          "path": "pstack/skills/unslop",
+          "ref": "99559f2f52047978602ef365589275831e76af07",
+          "hash": "sha256-8bf3598fc13387efa4390d827133d5ded5d0aa2f4cd4617915449a07e1d2a128"
+        }
+      ],
+      "hash": "sha256-8bf3598fc13387efa4390d827133d5ded5d0aa2f4cd4617915449a07e1d2a128"
+    },
+    "write-a-skill": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/productivity/write-a-skill",
+          "ref": "67bce91c80cd1020a4f068ced32d0281656842ad",
+          "files": ["SKILL.md"],
+          "hash": "sha256-092e0146307d7cc6c9addc3d43b0b3bc23b3425f679df2f14735124f8e49b13c"
+        },
+        {
+          "repository": "https://github.com/anthropics/skills",
+          "path": "skill-creator",
+          "ref": "e5c60158df67e67d7609065ba3ad5605a6794e93",
+          "files": ["LICENSE.txt", "scripts/init_skill.py", "scripts/package_skill.py", "scripts/quick_validate.py"],
+          "hash": "sha256-434a0326cf9f6c5be5049efaef776509687134151c6be7caed94ac63bc58cb4f"
+        }
+      ],
+      "hash": "sha256-509ff1d807c3c5f117ffac7e070a56880b8449990f218c785a8fd41dfc1ac099",
+      "localEdits": "SKILL.md is this repository's own: it merges the skill-creator packaging workflow (whose scripts and license are vendored unchanged) with guidance on descriptions, triggers, the 160-character listing limit, the token cost of always-loaded text, and skills-lock.json."
+    },
+    "zoom-out": {
+      "upstream": [
+        {
+          "repository": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/zoom-out",
+          "ref": "694fa30311e02c2639942308513555e61ee84a6f",
+          "hash": "sha256-270c74314999459009163c35e551afecdf59f3262012d87fcbdde2f09c09666f"
+        }
+      ],
+      "hash": "sha256-749416b4884a2948e53ac1fe45c39626c14cb72a8c90fe3596b23613ab0e9a1d",
+      "localEdits": "The description is rewritten as a \"Use when\" trigger within the 160 characters the skills listing shows."
+    }
+  }
+}

@@ -1,6 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { checkCodeBlocks } from './docs/code-blocks.js'
+import { agentSkillProblems, SHIPPED_SKILL_DIRECTORY, shippedSkillProblems } from './docs/skills.js'
 
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DOC_FILES = [
   'README.md',
   'docs/design.md',
@@ -11,26 +15,44 @@ const DOC_FILES = [
   'skills/ts-match/references/promises-and-errors.md',
 ] as const
 const linkPattern = /!?\[[^\]]*\]\(([^)]+)\)/gu
-const missingLinks: string[] = []
 
-for (const docFile of DOC_FILES) {
-  const content = readFileSync(docFile, 'utf8')
-  const baseDir = dirname(resolve(docFile))
-
+/** Local link targets in `content` (relative to `baseDir`) that do not exist. */
+export function missingLocalLinks(content: string, baseDir: string) {
+  const missing: string[] = []
   for (const match of content.matchAll(linkPattern)) {
-    const rawTarget = match[1]
-    if (!rawTarget) continue
-
-    const target = rawTarget.trim().split(/\s+/u)[0]?.split('#')[0]
-    if (!target || target.startsWith('#')) continue
-    if (/^(?:https?:|mailto:)/u.test(target)) continue
-
-    if (!existsSync(resolve(baseDir, target))) missingLinks.push(`${docFile} -> ${target}`)
+    const target = match[1]?.trim().split(/\s+/u)[0]?.split('#')[0]
+    if (!target || /^(?:https?:|mailto:)/u.test(target)) continue
+    if (!existsSync(resolve(baseDir, target))) missing.push(target)
   }
+  return missing
 }
 
-if (missingLinks.length > 0) {
-  throw new Error(`Documentation contains missing local links: ${missingLinks.join(', ')}`)
+function linkProblems() {
+  return DOC_FILES.flatMap((docFile) => {
+    const absolute = resolve(ROOT, docFile)
+    return missingLocalLinks(readFileSync(absolute, 'utf8'), dirname(absolute)).map(
+      (target) => `${docFile}: missing local link ${target}`,
+    )
+  })
 }
 
-console.log('README and docs links ok')
+function main() {
+  const sections = [
+    { name: 'local links', problems: linkProblems() },
+    { name: 'shipped skill', problems: shippedSkillProblems(ROOT) },
+    { name: 'agent skills', problems: agentSkillProblems(ROOT) },
+    { name: `${SHIPPED_SKILL_DIRECTORY} code blocks`, problems: checkCodeBlocks(ROOT, SHIPPED_SKILL_DIRECTORY) },
+  ]
+  const failed = sections.filter((section) => section.problems.length > 0)
+  for (const section of failed) {
+    console.error(`${section.name}:`)
+    for (const problem of section.problems) console.error(`  ${problem}`)
+  }
+  if (failed.length > 0) {
+    process.exitCode = 1
+    return
+  }
+  console.log(`docs ok: ${sections.map((section) => section.name).join(', ')}`)
+}
+
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()

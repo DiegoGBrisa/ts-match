@@ -1,117 +1,83 @@
 ---
 name: write-a-skill
-description: Create new agent skills with proper structure, progressive disclosure, and bundled resources. Use when user wants to create, write, or build a new skill.
+description: Use when creating, writing, updating, migrating or packaging an agent skill, in .agents/skills or the shipped skills/ts-match: metadata, layout, token cost.
+license: Complete terms in LICENSE.txt
 ---
 
-# Writing Skills
+# Write a skill
 
-## Process
+Create skills as reusable agent expertise, not as long-form documentation dumps.
 
-1. **Gather requirements** - ask user about:
-   - What task/domain does the skill cover?
-   - What specific use cases should it handle?
-   - Does it need executable scripts or just instructions?
-   - Any reference materials to include?
+## Skill shape
 
-2. **Draft the skill** - create:
-   - SKILL.md with concise instructions under 100 lines
-   - Additional reference files when material does not fit in SKILL.md; split auxiliary docs again if they exceed 500 lines
-   - Utility scripts if deterministic operations needed
-
-3. **Review with user** - present draft and ask:
-   - Does this cover your use cases?
-   - Anything missing or unclear?
-   - Should any section be more/less detailed?
-
-## Skill Structure
+Every skill has a required `SKILL.md` file and optional resources:
 
 ```text
 skill-name/
-├── SKILL.md           # Main instructions (required)
-├── REFERENCE.md       # Detailed docs (if needed)
-├── EXAMPLES.md        # Usage examples (if needed)
-└── scripts/           # Utility scripts (if needed)
-    └── helper.js
+  SKILL.md
+  scripts/      # deterministic helpers
+  references/   # detailed docs loaded only when needed
+  assets/       # files used as output/input assets
 ```
 
-## SKILL.md Template
+## Process
 
-```md
----
-name: skill-name
-description: Brief description of capability. Use when [specific triggers].
----
+1. Understand concrete usage examples.
+2. Identify what should be in `SKILL.md` versus `scripts/`, `references/`, or `assets/`.
+3. For new skills, run the bundled initializer:
 
-# Skill Name
-
-## Quick start
-
-[Minimal working example]
-
-## Workflows
-
-[Step-by-step processes with checklists for complex tasks]
-
-## Advanced features
-
-[Link to separate files: See [REFERENCE.md](REFERENCE.md)]
+```bash
+scripts/init_skill.py <skill-name> --path <output-directory>
 ```
 
-## Description Requirements
+4. Keep `SKILL.md` lean. Move detailed reference material into `references/`.
+5. Write metadata carefully. The `name` and `description` decide when agents load the skill (see "Descriptions are context pointers" below).
+6. Use imperative, objective instructions. Avoid chatty second-person prose.
+7. Validate/package with the bundled scripts when useful:
 
-The description is **the only thing your agent sees** when deciding which skill to load. It's surfaced in the system prompt alongside all other installed skills. Your agent reads these descriptions and picks the relevant skill based on the user's request.
-
-**Goal**: Give your agent just enough info to know:
-
-1. What capability this skill provides
-2. When/why to trigger it (specific keywords, contexts, file types)
-
-**Format**:
-
-- Max 1024 chars
-- Write in third person
-- First sentence: what it does
-- Second sentence: "Use when [specific triggers]"
-
-**Good example**:
-
-```text
-Extract text and tables from PDF files, fill forms, merge documents. Use when working with PDF files or when user mentions PDFs, forms, or document extraction.
+```bash
+scripts/quick_validate.py <path/to/skill-folder>
+scripts/package_skill.py <path/to/skill-folder>
 ```
 
-**Bad example**:
+## Metadata requirements
 
-```text
-Helps with documents.
+- `name` is required and matches the folder id.
+- `description` is required, at most 160 characters, and starts with the trigger ("Use when …"). `bun run test:docs` checks both for every `.agents/skills/*/SKILL.md` and for the shipped `skills/ts-match/SKILL.md`.
+- Descriptions are specific enough for an agent to choose between adjacent skills.
+
+## Descriptions are context pointers
+
+A skill's description is a pointer to material the agent has not read yet, and so is every line of always-loaded text: `AGENTS.md`, the skills listing, tool descriptions and tool rules, plus the `MEMORY.md` index that `AGENTS.md` sends agents to before non-trivial work. The agent sees only the pointer. Its wording decides whether the agent ever opens what it points to, so write it for the moment the agent should follow it, not as a summary of the contents.
+
+- Give each distinct case its own trigger. A skill that applies when touching `src/types/` and also when a type benchmark goes red names both. One abstract phrase such as "type work" matches neither request well.
+- Front-load the trigger. Start with "Use when" and the word a request will contain ("type benchmark", "release", "skill"), not with "This skill should be used when". Agents scan the first words of each pointer.
+- Stay within 160 characters. Pi's skills listing, which OpenWaggle and other agents show, cuts each description at 160 characters, so anything after that is never read when the agent decides what to load.
+- Name concrete things a request mentions: paths, commands, file names, error text such as `ts-match: match is not exhaustive`.
+- Say when not to load a skill only when an adjacent skill would be confused with it.
+
+The shipped skill `skills/ts-match/SKILL.md` follows the same rules, and its description is read by agents in every project that installs `@openwaggle/ts-match`. Its body, its `references/` and every `ts` code block in them are checked by `bun run test:docs`: each block compiles against `dist/`, and every topic in the CLI's `REFERENCE_FILES` (`src/cli/index.ts`) exists.
+
+## Always-loaded text costs tokens every turn
+
+Skill metadata, tool declarations and `AGENTS.md` are in the prompt of every model call in every Session, and most Sessions read `MEMORY.md` too. Each added line is paid again on every turn. `SKILL.md` bodies, references and memory topic files cost tokens only when an agent opens them. Put a fact behind a pointer unless the agent needs it to decide what to read.
+
+Measure before and after an edit with the o200k tokenizer that the memory caps also use:
+
+```bash
+bun run tokens:count AGENTS.md MEMORY.md .agents/skills/<skill>/SKILL.md
 ```
 
-The bad example gives your agent no way to distinguish this from other document skills.
+Report the token delta of every change to always-loaded text. A new pointer has to save more reading than it costs on every turn.
 
-## When to Add Scripts
+## Vendored skills
 
-Add utility scripts when:
+`skills-lock.json` pins each skill copied from another repository to its upstream repository, path, commit and content hash. After editing a vendored skill, record the edit and the reason with `bun scripts/skills-lock.ts record <skill> --reason "<why>"`. A skill written in this repository goes under `firstParty` in the same file. `bun run skills-lock:drift` fetches each upstream and reports what changed since the pinned commit.
 
-- Operation is deterministic (validation, formatting)
-- Same code would be generated repeatedly
-- Errors need explicit handling
+## Progressive disclosure
 
-Scripts save tokens and improve reliability vs generated code.
+- Metadata is always visible.
+- `SKILL.md` is loaded when the skill triggers.
+- Scripts and references are loaded only when needed.
 
-## When to Split Files
-
-Split into separate files when:
-
-- SKILL.md exceeds 100 lines
-- Content has distinct domains (finance vs sales schemas)
-- Advanced features are rarely needed
-
-## Review Checklist
-
-After drafting, verify:
-
-- [ ] Description includes triggers ("Use when...")
-- [ ] SKILL.md under 100 lines
-- [ ] No time-sensitive info
-- [ ] Consistent terminology
-- [ ] Concrete examples included
-- [ ] References one level deep
+Do not duplicate the same rule in multiple files. Prefer one canonical location and link to it.

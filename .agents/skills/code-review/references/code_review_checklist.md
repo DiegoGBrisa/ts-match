@@ -47,7 +47,7 @@ Review `ts-match` as a published TypeScript library. Prioritize observable behav
 
 - Preserve readable `ts-match:` diagnostic wording.
 - Keep diagnostic fixtures focused on user-facing compiler errors.
-- Verify fixture changes are paired with `pnpm test:diagnostics`.
+- Verify fixture changes are paired with `bun run test:diagnostics`.
 - Avoid diagnostic types that become too expensive for common union sizes without benchmark evidence.
 
 ## Test checks
@@ -55,8 +55,8 @@ Review `ts-match` as a published TypeScript library. Prioritize observable behav
 - Runtime behavior changes need focused Vitest coverage under `tests/`.
 - Public type behavior changes need fixtures under `type-tests/`.
 - Expected compiler error wording needs fixtures under `diagnostics/`.
-- Docs and examples need validation through `pnpm test:docs` and the relevant example commands.
-- Package metadata or export changes need `pnpm build`, `pnpm smoke:exports`, and often `pnpm pack:check`.
+- Docs and examples need validation through `bun run test:docs` and the relevant example commands.
+- Package metadata or export changes need `bun run build`, `bun run smoke:exports`, and often `bun run pack:check`.
 
 ## Performance checks
 

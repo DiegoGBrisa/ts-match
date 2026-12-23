@@ -8,11 +8,13 @@ Releases are driven by Conventional Commits and release-please:
 
 1. Changes land on `main`.
 2. release-please opens or updates a release PR.
-3. The release PR updates `package.json`, `pnpm-lock.yaml`, and `CHANGELOG.md`.
-4. Merging the release PR creates a GitHub Release and tag.
+3. The release PR updates `package.json`, `.release-please-manifest.json`, and `CHANGELOG.md`.
+4. A person reviews and merges the release PR; agents never merge it. Merging creates a GitHub Release and tag.
 5. The same Release Please workflow validates that tag and publishes `@openwaggle/ts-match` to npm with provenance.
 
 The npm registry is the only publish target. npm, pnpm, Yarn, and Bun users all install the same npm package.
+
+All of this runs on GitHub. The repository syncs to TanStack Source with the same issue and PR numbers, but CI, release-please, tags, GitHub Releases and npm provenance stay on GitHub Actions, because npm Trusted Publishing needs GitHub's OIDC identity ([ADR 0005](adr/0005-forge-split-and-agent-pr-lifecycle.md)). Contributors run the repository's scripts with Bun; publishing stays on `npm publish --provenance`, because `bun publish` does not produce npm provenance ([ADR 0003](adr/0003-bun-toolchain-node-consumers.md)).
 
 ## Commit messages
 
@@ -22,7 +24,8 @@ Release-triggering commits:
 
 - `feat(scope): description` creates a minor release.
 - `fix(scope): description` creates a patch release.
-- `feat(scope)!: description` or a `BREAKING CHANGE:` footer creates a major release.
+- `feat(scope)!: description` or a `BREAKING CHANGE:` footer creates a major release. Prefer `!` in the subject so the break shows in review.
+- `fix(skill): description` ships a change to the shipped agent skill `skills/ts-match/` as a patch release. The skill is part of the package.
 
 Non-release commits by themselves:
 
@@ -65,7 +68,7 @@ When release-please creates a stable release, the workflow:
 7. Verifies the publish job is running on Node 24 with npm 11.5.1 or newer, as required by npm Trusted Publishing.
 8. Verifies package metadata is compatible with npm provenance, including `package.json` `repository.url`.
 9. Verifies the npm version is not already published.
-10. Builds and validates the publish tarball with `pnpm pack:check`.
+10. Builds and validates the publish tarball with `bun run pack:check`.
 11. Re-checks provenance metadata inside the packed tarball.
 12. Publishes that validated tarball with npm Trusted Publishing provenance:
 
@@ -95,7 +98,7 @@ Before running release preflight for any public API, example, diagnostic, limita
 Run this before merging release-sensitive changes or before manually checking a release branch:
 
 ```bash
-pnpm release:preflight
+bun run release:preflight
 ```
 
 That runs:
@@ -105,19 +108,20 @@ That runs:
 - diagnostic fixture checks;
 - runtime coverage;
 - example validation;
-- TypeScript performance diagnostics;
-- runtime benchmark budgets;
+- type instantiation budgets (`bench:types:check`);
+- bundle size budgets (`bench:bundle:check`);
+- runtime ratio budgets (`bench:runtime:check`);
 - tarball contents and export smoke;
 - production dependency audit;
 - zero-runtime-dependency check.
 
-Temporal runtime coverage is dynamic. On runtimes without `globalThis.Temporal`, `pnpm test:temporal-real` asserts Temporal helpers match nothing and do not throw. The Node 26 CI lane sets `TS_MATCH_EXPECT_REAL_TEMPORAL=1` so release validation proves the helpers against real native Temporal objects.
+Temporal runtime coverage is dynamic. On runtimes without `globalThis.Temporal`, `bun run test:temporal-real` asserts Temporal helpers match nothing and do not throw. The Node 26 CI lane sets `TS_MATCH_EXPECT_REAL_TEMPORAL=1` so release validation proves the helpers against real native Temporal objects.
 
 Browser Temporal coverage is separate from the local preflight because it needs Playwright browsers:
 
 ```bash
-TS_MATCH_BROWSER=chromium TS_MATCH_EXPECT_BROWSER_TEMPORAL=1 pnpm test:temporal-browser
-TS_MATCH_BROWSER=firefox TS_MATCH_EXPECT_BROWSER_TEMPORAL=1 pnpm test:temporal-browser
+TS_MATCH_BROWSER=chromium TS_MATCH_EXPECT_BROWSER_TEMPORAL=1 bun run test:temporal-browser
+TS_MATCH_BROWSER=firefox TS_MATCH_EXPECT_BROWSER_TEMPORAL=1 bun run test:temporal-browser
 ```
 
 CI installs the Playwright Chromium and Firefox browsers for these release gates. Safari/WebKit is not a required native Temporal lane while MDN marks Temporal as limited availability.
@@ -125,37 +129,33 @@ CI installs the Playwright Chromium and Firefox browsers for these release gates
 For package-manager-specific local checks, pack first:
 
 ```bash
-pnpm pack:check
+bun run pack:check
 ```
 
 Then run any installed package-manager smoke checks:
 
 ```bash
-pnpm smoke:package-manager -- npm
-pnpm smoke:package-manager -- pnpm
-YARN_VERSION=4.5.3 pnpm smoke:package-manager -- yarn
-PATH="$HOME/.bun/bin:$PATH" pnpm smoke:package-manager -- bun
+bun run smoke:package-manager -- npm
+bun run smoke:package-manager -- pnpm
+YARN_VERSION=4.5.3 bun run smoke:package-manager -- yarn
+bun run smoke:package-manager -- bun
 ```
 
 CI remains the source of truth for the full Node/package-manager matrix and the required native Temporal lanes.
 
-## Runtime benchmark budgets
+## Performance budgets
 
-Runtime budgets live in [`benchmarks/budgets.json`](../benchmarks/budgets.json).
+Performance budgets are part of the release contract ([ADR 0004](adr/0004-performance-budgets-are-product-contract.md)), and every one fails CI:
 
-Policy:
+- Type budgets in `benchmarks/type-budgets.json`: instantiation counts per consumer scenario, compiled against `dist/`, one set per TypeScript major. Checked by `bun run bench:types:check`.
+- Bundle budgets in `benchmarks/bundle-budgets.json`: minified, gzip and brotli sizes per export, subpath and combination. Checked by `bun run bench:bundle:check`.
+- Runtime budgets in `benchmarks/runtime-budgets.json`: each scenario's ratio to the handwritten native baseline measured in the same process, gated on Node 24. ts-match may not be slower than ts-pattern beyond a 5% noise margin, except the scenarios in `benchmarks/runtime-exceptions.json`, a list that only shrinks. Checked by `bun run bench:runtime:check`.
 
-- budgets are broad absolute `ns/op` ceilings;
-- only ts-match scenarios are budgeted;
-- native baseline scenarios may be reported but are not budget gates;
-- missing budgeted scenarios fail;
-- unbudgeted scenarios are allowed but reported.
-
-Update budgets only when a reviewed performance change intentionally changes the expected envelope.
+Raise a budget only in a reviewed change that says why; `bun run check:no-cheating` reports every raised budget.
 
 ## Package contents
 
-`pnpm pack:check` builds the package, creates a tarball, checks its contents against a strict allowlist, and runs public-subpath smoke tests for ESM import, CommonJS require, and no-`type` `tsx` script consumers.
+`bun run pack:check` builds the package, creates a tarball, checks its contents against a strict allowlist, and runs public-subpath smoke tests for ESM import, CommonJS require, and TypeScript script consumers in a package without a `type` field.
 
 The package intentionally includes:
 
@@ -195,7 +195,7 @@ Use disposable directories for manual install checks.
 
 ### Validation fails before npm publish
 
-If validation fails before `npm publish` runs, rerun the workflow only if the failure is clearly transient. Release publishing runs the same substantive checks as `pnpm check` but intentionally omits `format:check`, because historical release tags should not be blocked by generated changelog formatting. If the tag is bad, delete the GitHub Release and tag, fix `main`, and let release-please create a new release.
+If validation fails before `npm publish` runs, rerun the workflow only if the failure is clearly transient. Release publishing runs the same substantive checks as `bun run check` but intentionally omits `format:check`, because historical release tags should not be blocked by generated changelog formatting. If the tag is bad, delete the GitHub Release and tag, fix `main`, and let release-please create a new release.
 
 ### GitHub Release exists but npm publish did not run
 
@@ -212,7 +212,10 @@ Treat the npm version as published. Fix forward with a new release.
 ## Do not do this
 
 - Avoid running `npm publish` locally for normal releases.
-- Use neither `pnpm publish`, `yarn npm publish`, nor `bun publish` for this package.
+- Use neither `pnpm publish`, `yarn npm publish`, nor `bun publish` for this package. `bun publish` cannot produce npm provenance.
+- Never unpublish a version. Deprecate it with `npm deprecate` and release a fix.
 - Keep `NPM_TOKEN` unset unless Trusted Publishing is intentionally replaced.
 - Never reuse a published npm version.
 - Leave release-please version bumps untouched, except intentional changelog wording edits inside the release PR.
+- Do not merge the release PR as an agent. A person merges it.
+- Do not move releases, tags or CI to TanStack Source while ADR 0005 stands.
