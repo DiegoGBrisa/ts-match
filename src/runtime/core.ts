@@ -93,7 +93,16 @@ export function isPattern(value: unknown): value is BuiltInPattern {
  * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#object-semantics
  */
 export function ownPatternKeys(pattern: object): PropertyKey[] {
-  return Reflect.ownKeys(pattern)
+  const stringKeys = Object.getOwnPropertyNames(pattern)
+  const symbolKeys = Object.getOwnPropertySymbols(pattern)
+  if (symbolKeys.length === 0) return stringKeys
+
+  const keys: PropertyKey[] = stringKeys
+  for (let index = 0; index < symbolKeys.length; index += 1) {
+    const symbolKey = symbolKeys[index]
+    if (symbolKey !== undefined) keys.push(symbolKey)
+  }
+  return keys
 }
 
 /**

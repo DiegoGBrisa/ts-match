@@ -1,3 +1,7 @@
+import { preview } from './preview.js'
+
+export { preview }
+
 /**
  * Optional context attached to matching errors.
  *
@@ -15,18 +19,16 @@ export interface MatchErrorMetadata {
   readonly tag?: unknown
 }
 
-const MAX_PREVIEW_LENGTH = 500
-const UNPRINTABLE_VALUE_PREVIEW = '[Unserializable value]'
+/**
+ * Optional mismatch details attached to `PatternMismatchError`.
+ */
+export interface PatternMismatchMetadata {
+  readonly mismatchPath?: string
+  readonly reason?: string
+}
+
 const NON_EXHAUSTIVE_MATCH_ERROR_TOKEN: unique symbol = Symbol.for('@diegogbrisa/ts-match.NonExhaustiveMatchError')
 const PATTERN_MISMATCH_ERROR_TOKEN: unique symbol = Symbol.for('@diegogbrisa/ts-match.PatternMismatchError')
-
-function safeString(value: unknown) {
-  try {
-    return String(value)
-  } catch {
-    return UNPRINTABLE_VALUE_PREVIEW
-  }
-}
 
 function defineErrorBrand(error: Error, brand: symbol) {
   Object.defineProperty(error, brand, {
@@ -43,39 +45,6 @@ function hasErrorBrand(value: unknown, brand: symbol) {
     return Reflect.get(value, brand) === true
   } catch {
     return false
-  }
-}
-
-/**
- * Formats an unknown runtime value for readable error messages.
- *
- * The formatter handles `bigint`, `symbol`, functions, and circular references
- * without throwing. Long previews are truncated so assertion and exhaustiveness
- * errors remain readable in CI logs and terminals.
- *
- * @param value - Unknown value to include in an error message.
- * @returns A stable string preview capped to the internal preview length.
- * @see https://github.com/DiegoGBrisa/ts-match#error-classes
- */
-export function preview(value: unknown): string {
-  const seen = new WeakSet<object>()
-
-  try {
-    const text = JSON.stringify(value, (_key, item: unknown) => {
-      if (typeof item === 'bigint') return `${String(item)}n`
-      if (typeof item === 'symbol') return String(item)
-      if (typeof item === 'function') return `[Function ${item.name || 'anonymous'}]`
-      if (typeof item === 'object' && item !== null) {
-        if (seen.has(item)) return '[Circular]'
-        seen.add(item)
-      }
-      return item
-    })
-
-    if (text === undefined) return safeString(value)
-    return text.length > MAX_PREVIEW_LENGTH ? `${text.slice(0, MAX_PREVIEW_LENGTH)}…` : text
-  } catch {
-    return safeString(value)
   }
 }
 
@@ -140,12 +109,14 @@ export class NonExhaustiveMatchError extends Error {
 /**
  * Error thrown by `assertMatching` when a value fails its required pattern.
  *
- * The error message includes short previews of the value and pattern. The full
- * value and pattern are attached as non-enumerable properties so callers can log
- * or inspect them without polluting normal JSON serialization.
+ * The error message includes short previews of the value and pattern, plus the
+ * most specific failing path and reason when available. The full value and
+ * pattern are attached as non-enumerable properties so callers can inspect them
+ * without polluting normal JSON serialization.
  *
  * @param pattern - Pattern that was required.
  * @param value - Runtime value that failed the pattern.
+ * @param metadata - Optional mismatch path and human-readable failure reason.
  * @example
  * ```ts
  * assertMatching({ type: 'ready' }, value)
@@ -156,6 +127,8 @@ export class NonExhaustiveMatchError extends Error {
 export class PatternMismatchError extends Error {
   readonly valuePreview: string
   readonly patternPreview: string
+  readonly mismatchPath: string | undefined
+  readonly reason: string | undefined
   declare readonly value: unknown
   declare readonly pattern: unknown
 
@@ -164,14 +137,17 @@ export class PatternMismatchError extends Error {
     return hasErrorBrand(value, PATTERN_MISMATCH_ERROR_TOKEN)
   }
 
-  constructor(pattern: unknown, value: unknown) {
+  constructor(pattern: unknown, value: unknown, metadata: PatternMismatchMetadata = {}) {
     const valuePreview = preview(value)
     const patternPreview = preview(pattern)
-    super(`Value did not match pattern. Value: ${valuePreview}. Pattern: ${patternPreview}.`)
+    const location = metadata.mismatchPath && metadata.reason ? ` at ${metadata.mismatchPath}: ${metadata.reason}` : ''
+    super(`Value did not match pattern${location}. Value: ${valuePreview}. Pattern: ${patternPreview}.`)
     defineErrorBrand(this, PATTERN_MISMATCH_ERROR_TOKEN)
     this.name = 'PatternMismatchError'
     this.valuePreview = valuePreview
     this.patternPreview = patternPreview
+    this.mismatchPath = metadata.mismatchPath
+    this.reason = metadata.reason
     Object.defineProperty(this, 'value', {
       value,
       enumerable: false,

@@ -1,41 +1,24 @@
 import type {
-  AbstractConstructor,
   AnonymousSelectPattern,
   ArrayPattern,
   CollectPattern,
-  DatePattern,
   EntryMapPattern,
-  ErrorPattern,
   ExactPattern,
   ExcludePattern,
-  FalsyPattern,
-  FinitePattern,
-  GuardPattern,
   HomogeneousMapPattern,
-  InstanceOfPattern,
-  IntegerPattern,
-  LiteralPattern,
+  IntersectionPattern,
+  LeafPattern,
   MapEntryPattern,
-  NanPattern,
   NamedSelectPattern,
   NonEmptyArrayPattern,
   NonEmptyRecordPattern,
-  NullishPattern,
   OptionalPattern,
   PatternStructureArgument,
-  Primitive,
-  PrimitivePattern,
   RecordPattern,
-  RegexPattern,
-  RegexpPattern,
   RestPattern,
   SetPattern,
-  TemporalPattern,
-  TemporalPatternKind,
-  TruthyPattern,
   TuplePattern,
   UnionPattern,
-  WildcardPattern,
 } from '../types/index.js'
 
 export type PatternListArgument<TPatterns extends readonly unknown[]> = {
@@ -86,25 +69,9 @@ export type PatternContainsSelection<TPattern> = [unknown] extends [TPattern]
     ? true
     : TPattern extends CollectPattern<PropertyKey, infer TInner>
       ? PatternContainsSelection<TInner>
-      : TPattern extends
-            | WildcardPattern
-            | PrimitivePattern<Primitive>
-            | NanPattern
-            | FinitePattern
-            | IntegerPattern
-            | RegexPattern
-            | DatePattern
-            | ErrorPattern
-            | RegexpPattern
-            | NullishPattern
-            | FalsyPattern
-            | TruthyPattern
-            | TemporalPattern<TemporalPatternKind>
-            | LiteralPattern<unknown>
-            | GuardPattern<unknown, boolean>
-            | InstanceOfPattern<AbstractConstructor>
+      : TPattern extends LeafPattern
         ? false
-        : TPattern extends UnionPattern<infer TPatterns>
+        : TPattern extends UnionPattern<infer TPatterns> | IntersectionPattern<infer TPatterns>
           ? AnyPatternContainsSelection<TPatterns>
           : TPattern extends ExcludePattern<infer TInner>
             ? PatternContainsSelection<TInner>

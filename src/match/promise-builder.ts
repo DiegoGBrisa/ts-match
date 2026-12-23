@@ -1,13 +1,18 @@
 import type {
   AwaitedReturn,
   BuiltInPattern,
+  ExpectedPromiseBranchReturn,
   HandlerInput,
   MatchPatternArgument,
   MatchPatternSuggestion,
   MatchPromiseResult,
+  NextBranchOutput,
   NonExhaustiveMatchArgument,
   RemainingAfterPattern,
   RemainingAfterPatterns,
+  ReturnTypeCompatibilityArgument,
+  TerminalBranchOutput,
+  UnsetReturnType,
 } from '../types/index.js'
 
 type NoInferValue<T> = [T][T extends unknown ? 0 : never]
@@ -30,167 +35,119 @@ type SuggestedPatternArgs<TPatterns extends readonly unknown[]> = {
  * one normalized promise. Safe terminals wrap success or failure in
  * `MatchPromiseResult` instead of rejecting.
  */
-export interface PromiseMatchBuilder<TInput, TRemaining, TOutput> {
+export interface PromiseMatchBuilder<TInput, TRemaining, TOutput, TExpected = UnsetReturnType> {
   /**
-   * Adds one structural pattern branch to a promise-aware matcher.
+   * Constrains all subsequent branch handlers and the resolved terminal output to `TResult`.
    *
-   * Terminal methods resolve the input first; this handler receives the resolved
-   * value narrowed by the pattern. Handler return values may be sync or promise-like.
+   * Earlier branch outputs (once awaited) must already be assignable to `TResult`.
    *
-   * @param pattern - Pattern tested against the resolved value when no earlier branch matched.
-   * @param handler - Handler invoked with the narrowed resolved match payload.
-   * @returns A new promise builder with matched cases removed from the remaining input union.
-   * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
+   * @typeParam TResult - Expected resolved output type for all branches.
+   * @returns The same promise builder with constrained branch return types.
    */
-  with<const TPattern extends MatchPatternSuggestion<TRemaining>, const TResult>(
+  returnType<TResult>(
+    this: PromiseMatchBuilder<TInput, TRemaining, TOutput, TExpected> &
+      ReturnTypeCompatibilityArgument<AwaitedReturn<TOutput>, TResult>,
+  ): PromiseMatchBuilder<TInput, TRemaining, TOutput, TResult>
+
+  /** Adds one structural pattern branch to a promise-aware matcher. */
+  with<const TPattern extends MatchPatternSuggestion<TRemaining>, const TResult = never>(
     pattern: SuggestedPattern<TPattern>,
-    handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
-  ): PromiseMatchBuilder<TInput, RemainingAfterPattern<TRemaining, TPattern>, TOutput | TResult>
+    handler: (
+      value: HandlerInput<TRemaining, NoInferValue<TPattern>>,
+    ) => ExpectedPromiseBranchReturn<TExpected, TResult>,
+  ): PromiseMatchBuilder<
+    TInput,
+    RemainingAfterPattern<TRemaining, TPattern>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
-  /**
-   * Adds one validated structural pattern branch, including `P.*` helper patterns.
-   *
-   * Terminal methods resolve the input first. This overload accepts the full
-   * pattern grammar and reports friendly diagnostics for invalid pattern shapes.
-   *
-   * @param pattern - Pattern or `P.*` helper tested against the resolved value.
-   * @param handler - Handler invoked with the narrowed resolved match payload.
-   * @returns A new promise builder with matched cases removed from the remaining input union.
-   * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
-   */
-  with<const TPattern, const TResult>(
+  /** Adds one validated structural pattern branch, including `P.*` helper patterns. */
+  with<const TPattern, const TResult = never>(
     pattern: TPattern & MatchPatternArgument<TRemaining, TPattern>,
-    handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
-  ): PromiseMatchBuilder<TInput, RemainingAfterPattern<TRemaining, TPattern>, TOutput | TResult>
+    handler: (
+      value: HandlerInput<TRemaining, NoInferValue<TPattern>>,
+    ) => ExpectedPromiseBranchReturn<TExpected, TResult>,
+  ): PromiseMatchBuilder<
+    TInput,
+    RemainingAfterPattern<TRemaining, TPattern>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
-  /**
-   * Adds several alternative patterns that share one promise-aware handler.
-   *
-   * Use this when multiple resolved-value patterns should produce the same output.
-   * The handler receives the union of values selected by the supplied patterns.
-   *
-   * @param args - Two or more patterns followed by a shared handler.
-   * @returns A new promise builder with every supplied pattern removed from the remaining input union.
-   * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
-   */
+  /** Adds several alternative patterns that share one promise-aware handler. */
   with<
     const TPatterns extends readonly [
       MatchPatternSuggestion<TRemaining>,
       MatchPatternSuggestion<TRemaining>,
       ...MatchPatternSuggestion<TRemaining>[],
     ],
-    const TResult,
+    const TResult = never,
   >(
     ...args: [
       ...patterns: SuggestedPatternArgs<TPatterns>,
-      handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
+      handler: (
+        value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>,
+      ) => ExpectedPromiseBranchReturn<TExpected, TResult>,
     ]
-  ): PromiseMatchBuilder<TInput, RemainingAfterPatterns<TRemaining, TPatterns[number]>, TOutput | TResult>
+  ): PromiseMatchBuilder<
+    TInput,
+    RemainingAfterPatterns<TRemaining, TPatterns[number]>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
-  /**
-   * Adds several validated structural patterns, including `P.*` helper patterns.
-   *
-   * Terminal methods resolve the input first. This overload accepts the full
-   * pattern grammar for shared-handler branches.
-   *
-   * @param args - Two or more patterns followed by a shared handler.
-   * @returns A new promise builder with every supplied pattern removed from the remaining input union.
-   * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
-   */
-  with<const TPatterns extends readonly [unknown, unknown, ...unknown[]], const TResult>(
+  /** Adds several validated structural patterns, including `P.*` helper patterns. */
+  with<const TPatterns extends readonly [unknown, unknown, ...unknown[]], const TResult = never>(
     ...args: [
       ...patterns: MatchPatternArgs<TRemaining, TPatterns>,
-      handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
+      handler: (
+        value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>,
+      ) => ExpectedPromiseBranchReturn<TExpected, TResult>,
     ]
-  ): PromiseMatchBuilder<TInput, RemainingAfterPatterns<TRemaining, TPatterns[number]>, TOutput | TResult>
+  ): PromiseMatchBuilder<
+    TInput,
+    RemainingAfterPatterns<TRemaining, TPatterns[number]>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
-  /**
-   * Adds a type-guard predicate branch to a promise-aware matcher.
-   *
-   * The predicate runs against the resolved input only if no previous branch
-   * matched. When it returns true, the handler receives the predicate's guarded type.
-   *
-   * @param predicate - User-defined type guard evaluated against the resolved value.
-   * @param handler - Handler invoked with the guarded resolved value.
-   * @returns A new promise builder with the guarded type removed from the remaining union.
-   * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
-   */
-  when<TGuarded extends TRemaining, const TResult>(
+  /** Adds a type-guard predicate branch to a promise-aware matcher. */
+  when<TGuarded extends TRemaining, const TResult = never>(
     predicate: (value: TRemaining) => value is TGuarded,
-    handler: (value: TGuarded) => TResult,
-  ): PromiseMatchBuilder<TInput, Exclude<TRemaining, TGuarded>, TOutput | TResult>
+    handler: (value: TGuarded) => ExpectedPromiseBranchReturn<TExpected, TResult>,
+  ): PromiseMatchBuilder<
+    TInput,
+    Exclude<TRemaining, TGuarded>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
-  /**
-   * Adds a boolean predicate branch to a promise-aware matcher.
-   *
-   * The predicate runs against the resolved input only if no previous branch
-   * matched. Boolean predicates do not narrow the remaining union.
-   *
-   * @param predicate - Boolean predicate evaluated against the resolved value.
-   * @param handler - Handler invoked with the current remaining resolved value.
-   * @returns A new promise builder with the same remaining input union.
-   * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
-   */
-  when<const TResult>(
+  /** Adds a boolean predicate branch to a promise-aware matcher. */
+  when<const TResult = never>(
     predicate: (value: TRemaining) => boolean,
-    handler: (value: TRemaining) => TResult,
-  ): PromiseMatchBuilder<TInput, TRemaining, TOutput | TResult>
+    handler: (value: TRemaining) => ExpectedPromiseBranchReturn<TExpected, TResult>,
+  ): PromiseMatchBuilder<TInput, TRemaining, NextBranchOutput<TOutput, TExpected, TResult>, TExpected>
 
-  /**
-   * Finishes the promise match with an explicit fallback handler.
-   *
-   * The input is resolved first. If no branch matches the resolved value, the
-   * fallback runs and its value or promise-like value is awaited. Input rejection
-   * is not caught by `.otherwise(...)`; use `.safeOtherwise(...)` when failures
-   * should become values.
-   *
-   * @param handler - Fallback invoked when no previous branch matched.
-   * @returns Promise of matched branch output or fallback output.
-   * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
-   */
-  otherwise<const TResult>(handler: (value: TRemaining) => TResult): Promise<AwaitedReturn<TOutput | TResult>>
+  /** Finishes the promise match with an explicit fallback handler. */
+  otherwise<const TResult = never>(
+    handler: (value: TRemaining) => ExpectedPromiseBranchReturn<TExpected, TResult>,
+  ): Promise<AwaitedReturn<NextBranchOutput<TOutput, TExpected, TResult>>>
 
-  /**
-   * Safe fallback terminal that resolves to a result object instead of rejecting.
-   *
-   * Catches input rejection, pattern/predicate errors, handler throws/rejections,
-   * fallback throws/rejections, and defensive non-exhaustiveness. The fallback is
-   * still required and only runs after the input resolves and no branch matches.
-   *
-   * @param handler - Fallback invoked when no previous branch matched.
-   * @returns Promise resolving to `{ ok: true, value }` or `{ ok: false, error }`.
-   * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
-   */
-  safeOtherwise<const TResult>(
-    handler: (value: TRemaining) => TResult,
-  ): Promise<MatchPromiseResult<AwaitedReturn<TOutput | TResult>>>
+  /** Safe fallback terminal that resolves to `{ ok: true, value } | { ok: false, error }`. */
+  safeOtherwise<const TResult = never>(
+    handler: (value: TRemaining) => ExpectedPromiseBranchReturn<TExpected, TResult>,
+  ): Promise<MatchPromiseResult<AwaitedReturn<NextBranchOutput<TOutput, TExpected, TResult>>>>
 
-  /**
-   * Finishes the promise match and requires all known cases to be covered.
-   *
-   * The input is resolved first, then matched exactly like sync `.exhaustive()`.
-   * Handler values and promise-like handler results are awaited. Runtime failures
-   * reject the returned promise.
-   *
-   * @returns Promise of the matched branch output.
-   * @throws {NonExhaustiveMatchError} Via promise rejection when no branch handles the runtime value.
-   * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
-   */
+  /** Finishes the promise match and requires all known cases to be covered. */
   exhaustive(
-    this: PromiseMatchBuilder<TInput, TRemaining, TOutput> & NonExhaustiveMatchArgument<TRemaining, 'match.promise'>,
-  ): Promise<AwaitedReturn<TOutput>>
+    this: PromiseMatchBuilder<TInput, TRemaining, TOutput, TExpected> &
+      NonExhaustiveMatchArgument<TRemaining, 'match.promise'>,
+  ): Promise<AwaitedReturn<TerminalBranchOutput<TOutput, TExpected>>>
 
-  /**
-   * Safe exhaustive terminal with the same compile-time exhaustiveness gate as `.exhaustive()`.
-   *
-   * Use this for closed unions when operational failures should be returned as
-   * values. It catches input rejection, pattern/predicate errors, handler
-   * throws/rejections, and defensive `NonExhaustiveMatchError` failures.
-   *
-   * @returns Promise resolving to `{ ok: true, value }` or `{ ok: false, error }`.
-   * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
-   */
+  /** Safe exhaustive terminal resolving to `{ ok: true, value } | { ok: false, error }`. */
   safeExhaustive(
-    this: PromiseMatchBuilder<TInput, TRemaining, TOutput> & NonExhaustiveMatchArgument<TRemaining, 'match.promise'>,
-  ): Promise<MatchPromiseResult<AwaitedReturn<TOutput>>>
+    this: PromiseMatchBuilder<TInput, TRemaining, TOutput, TExpected> &
+      NonExhaustiveMatchArgument<TRemaining, 'match.promise'>,
+  ): Promise<MatchPromiseResult<AwaitedReturn<TerminalBranchOutput<TOutput, TExpected>>>>
 }

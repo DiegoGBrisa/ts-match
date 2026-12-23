@@ -27,12 +27,13 @@ export function pMap(
   const topLevelArrays = args.filter(Array.isArray)
   const entryClauses = args.filter(isMapEntryClause)
   if (entryClauses.length === args.length) {
+    const frozenEntries = Object.freeze(entryClauses.map((entry) => Object.freeze([entry[0], entry[1]] as const)))
     return freezePattern({
       [PATTERN_TOKEN]: 'map',
       mode: 'entries',
       key: undefined,
       value: undefined,
-      entries: entryClauses,
+      entries: frozenEntries,
     })
   }
 
@@ -81,6 +82,8 @@ export function pSet<const TArgs extends readonly [unknown, ...unknown[]]>(
 ): SetPatternFromArgs<TArgs>
 export function pSet(...values: readonly unknown[]): SetPattern<readonly unknown[], 'homogeneous' | 'values'> {
   if (values.length === 0) throw new TypeError('P.set(...) requires at least one value pattern.')
-  if (values.length === 1) return freezePattern({ [PATTERN_TOKEN]: 'set', mode: 'homogeneous', values })
-  return freezePattern({ [PATTERN_TOKEN]: 'set', mode: 'values', values })
+  const frozenValues = Object.freeze([...values])
+  if (frozenValues.length === 1)
+    return freezePattern({ [PATTERN_TOKEN]: 'set', mode: 'homogeneous', values: frozenValues })
+  return freezePattern({ [PATTERN_TOKEN]: 'set', mode: 'values', values: frozenValues })
 }

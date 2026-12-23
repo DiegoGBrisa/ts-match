@@ -283,6 +283,35 @@ function discountLabel(percent: number) {
 
 `P.when(predicate)` is the pattern-helper form and can be nested inside object/tuple patterns.
 
+### `.returnType<TExpected>()`
+
+Constrain all subsequent branch handlers and the terminal output to one explicit type. This is useful in reducers and UI renderers when a mistyped return object should report an error directly at the offending branch instead of at the enclosing function return statement:
+
+```ts
+const nextState = match(event)
+  .returnType<AppState>()
+  .with({ type: 'loaded' }, ({ rows }) => ({ status: 'ready', rows }))
+  .with({ type: 'failed' }, ({ message }) => ({ status: 'error', message }))
+  .exhaustive()
+```
+
+`.returnType<TExpected>()` is also available on `match.promise(...)`, `match.handler<T>()`, `matchBy(...)`, `matchBy.promise(...)`, and `matchBy.handler<T>()(path)`.
+
+### `match.handler<TValue>()`
+
+Compile a reusable `(value: TValue) => Output` matcher function once for `.map(...)`, event listeners, or hot paths with full contextual handler inference and zero per-call builder allocation:
+
+```ts
+const summarize = match
+  .handler<Item>()
+  .returnType<string>()
+  .with({ type: 'text', body: P.select() }, (body) => body.trim())
+  .with({ type: 'count' }, ({ value }) => `#${String(value)}`)
+  .exhaustive()
+
+const labels = items.map(summarize)
+```
+
 ### `.otherwise(handler)`
 
 Use `.otherwise(...)` when the input is open-ended or a fallback is intended. The handler receives the remaining value type.
@@ -569,6 +598,37 @@ function connectionLabel(event: ConnectionEvent) {
 
 Checked example: [`examples/15-match-by-with-partial.ts`](examples/15-match-by-with-partial.ts).
 
+### `.when(predicate, handler)` on `matchBy`
+
+Use `.when(...)` when some values need an extra runtime condition without dropping out of `matchBy`. Type-guard predicates narrow both the handler parameter and the remaining union just like `match(...).when(...)`:
+
+```ts
+const label = matchBy(event, 'type')
+  .when(
+    (value) => value.type === 'click' && value.x > 100,
+    () => 'far-click',
+  )
+  .with('click', (value) => `click:${String(value.x)}`)
+  .with('submit', (value) => `submit:${value.form}`)
+  .exhaustive()
+```
+
+### `matchBy.handler<TValue>()(path)`
+
+Compile a reusable `(value: TValue) => Output` discriminant dispatcher once. Tag-only matchers compile to an O(1) lookup with zero per-call builder or case-map allocation while preserving full path autocomplete, tag autocomplete, and annotation-free handler inference:
+
+```ts
+const auditCartAction = matchBy
+  .handler<CartAction>()('type')
+  .cases({
+    addItem: (action) => action.sku,
+    applyCoupon: (action) => action.code,
+    clearCart: (action) => action.reason,
+  })
+
+const labels = actions.map(auditCartAction)
+```
+
 ### `.partial(...).otherwise(...)`
 
 Use `.partial(...)` when only some tags need special handling and the rest should go to `.otherwise(...)`. It accepts the same object-map and tuple/grouped entry shapes as `.cases(...)`, but it is intentionally non-exhaustive.
@@ -775,6 +835,7 @@ Checked example using common helpers: [`examples/08-pattern-helpers.ts`](example
 | `P.temporalPlainMonthDay`                    | `Temporal.PlainMonthDay` instances               | Uses runtime constructor identity when Temporal is available.                                        |
 | `P.literal(value)`                           | one exact value or reference                     | Primitive values match by value; objects, functions, and arrays match by reference identity.         |
 | `P.union(...patterns)`                       | any listed pattern                               | Requires at least one pattern. Commits selections from the successful branch only.                   |
+| `P.intersection(...patterns)`                | every listed pattern on the same value           | Requires at least one pattern. Commits captures only when every pattern matches.                     |
 | `P.exclude(pattern)`                         | values that do not match `pattern`               | Cannot contain `P.select(...)` or `P.collect(...)`.                                                  |
 | `P.optional(pattern)`                        | absent object field, `undefined`, or `pattern`   | Selections inside an absent optional capture `undefined`.                                            |
 | `P.array(pattern)`                           | arrays where every item matches                  | Variable length. Use `P.collect(...)` for repeated captures.                                         |
@@ -1021,6 +1082,7 @@ Checked example using named helper imports: [`examples/09-named-helper-imports.t
 | `pTemporalPlainMonthDay`                    | `P.temporalPlainMonthDay`                    |
 | `pLiteral(value)`                           | `P.literal(value)`                           |
 | `pUnion(...)`                               | `P.union(...)`                               |
+| `pIntersection(...)`                        | `P.intersection(...)`                        |
 | `pExclude(pattern)`                         | `P.exclude(pattern)`                         |
 | `pOptional(pattern)`                        | `P.optional(pattern)`                        |
 | `pArray(pattern)`                           | `P.array(pattern)`                           |
@@ -1099,9 +1161,11 @@ Thrown by `assertMatching(pattern, value)`.
 Properties:
 
 - `name: 'PatternMismatchError'`
-- `message`
-- `valuePreview: string`
-- `patternPreview: string`
+- `message` (includes the deepest failing path and reason when available, e.g. `at $.user.age: expected P.number, received "42"`)
+- `mismatchPath: string | undefined`
+- `reason: string | undefined`
+- `valuePreview: string` (formats `Map`, `Set`, `Date`, `Invalid Date`, `RegExp`, `Error`, `NaN`/`Infinity`/`-0`, `undefined`, and true cycles cleanly)
+- `patternPreview: string` (formats `P.*` helpers as readable `P.*` syntax)
 - non-enumerable `value: unknown`
 - non-enumerable `pattern: unknown`
 
@@ -1291,10 +1355,11 @@ Performance guidance is intentionally practical, not absolute:
 
 - The package has zero runtime dependencies and `sideEffects: false`.
 - Prefer `matchBy(value, 'type')` for straightforward discriminated-union dispatch when one key determines the branch.
-- Use `.with(...).exhaustive()` as the default guide/example shape for closed discriminated unions: it keeps strong inference, avoids inline object-map allocation, and reads in execution order.
+- Use `.with(...).exhaustive()` as the default guide/example shape for closed discriminated unions: it evaluates eagerly with short-circuiting, keeps strong inference, avoids inline object-map allocation, and runs at near-case-map speed.
+- Use `matchBy.handler<T>()(path)` for hot loops, `.map(...)`, and reusable event routers: tag-only matchers compile once into an O(1) lookup table with zero per-call allocation and full annotation-free contextual handler inference. Use `match.handler<T>()` to compile reusable structural matchers once without per-call builder allocation.
 - Use inline `.cases({...})` for compact map-style DX in ordinary non-hot code.
-- Avoid inline `.cases({...})` in hot loops because it recreates maps/handlers and validates fresh objects.
-- Hoisted `matchBy(...).cases(caseMap)` is currently the fastest measured `ts-match` discriminant-dispatch shape in `benchmarks/native.ts`. In local runs it is roughly 15x faster than inline `.cases({...})` and about 4x faster than chained `.with(...).exhaustive()` dispatch for simple discriminants. Treat those ratios as directional, not guaranteed; benchmark on your workload. Hoisting is a deliberate performance/DX tradeoff because reusable handler maps can lose contextual inference. Do not use it as the default user-facing style.
+- Avoid inline `.cases({...})` in hot loops because it recreates maps/handlers on every call.
+- Hoisted `matchBy(...).cases(caseMap)` remains supported and fast, though `matchBy.handler<T>()(path).cases({...})` usually gives the same hot-path posture without manual `Extract<...>` handler annotations.
 - Hoist reusable patterns and validators when that preserves inference, for example `const isTelemetry = isMatching(P.exact(...))`.
 - Measure locally with `pnpm bench:native`. The benchmark includes inline object maps, hoisted object maps, grouped callback cases, structural patterns, predicate patterns, `isMatching`, and promise terminals.
 
@@ -1353,8 +1418,10 @@ Run all examples with `pnpm test:examples`.
 
 - `match(value)`
 - `match.promise(valueOrPromise)`
+- `match.handler<TValue>()`
 - `matchBy(value, path)`
 - `matchBy.promise(valueOrPromise, path)`
+- `matchBy.handler<TValue>()(path)`
 - `P`
 
 ### Utilities
@@ -1371,8 +1438,8 @@ Run all examples with `pnpm test:examples`.
 
 ### Pattern helper exports
 
-- Namespace: `P._`, `P.any`, `P.string`, `P.number`, `P.boolean`, `P.bigint`, `P.symbol`, `P.null`, `P.undefined`, `P.nan`, `P.finite`, `P.integer`, `P.regex`, `P.date`, `P.error`, `P.regexp`, `P.nullish`, `P.falsy`, `P.truthy`, `P.temporal`, `P.temporalInstant`, `P.temporalPlainDate`, `P.temporalPlainTime`, `P.temporalPlainDateTime`, `P.temporalZonedDateTime`, `P.temporalDuration`, `P.temporalPlainYearMonth`, `P.temporalPlainMonthDay`, `P.literal`, `P.union`, `P.exclude`, `P.optional`, `P.array`, `P.nonEmptyArray`, `P.map`, `P.set`, `P.tuple`, `P.rest`, `P.exact`, `P.when`, `P.instanceOf`, `P.select`, `P.collect`, `P.record`, `P.nonEmptyRecord`
-- Named helpers: `pWildcard`, `pAny`, `pString`, `pNumber`, `pBoolean`, `pBigint`, `pSymbol`, `pNull`, `pUndefined`, `pNan`, `pFinite`, `pInteger`, `pRegex`, `pDate`, `pError`, `pRegexp`, `pNullish`, `pFalsy`, `pTruthy`, `pTemporal`, `pTemporalInstant`, `pTemporalPlainDate`, `pTemporalPlainTime`, `pTemporalPlainDateTime`, `pTemporalZonedDateTime`, `pTemporalDuration`, `pTemporalPlainYearMonth`, `pTemporalPlainMonthDay`, `pLiteral`, `pUnion`, `pExclude`, `pOptional`, `pArray`, `pNonEmptyArray`, `pMap`, `pSet`, `pTuple`, `pRest`, `pExact`, `pWhen`, `pInstanceOf`, `pSelect`, `pCollect`, `pRecord`, `pNonEmptyRecord`
+- Namespace: `P._`, `P.any`, `P.string`, `P.number`, `P.boolean`, `P.bigint`, `P.symbol`, `P.null`, `P.undefined`, `P.nan`, `P.finite`, `P.integer`, `P.regex`, `P.date`, `P.error`, `P.regexp`, `P.nullish`, `P.falsy`, `P.truthy`, `P.temporal`, `P.temporalInstant`, `P.temporalPlainDate`, `P.temporalPlainTime`, `P.temporalPlainDateTime`, `P.temporalZonedDateTime`, `P.temporalDuration`, `P.temporalPlainYearMonth`, `P.temporalPlainMonthDay`, `P.literal`, `P.union`, `P.intersection`, `P.exclude`, `P.optional`, `P.array`, `P.nonEmptyArray`, `P.map`, `P.set`, `P.tuple`, `P.rest`, `P.exact`, `P.when`, `P.instanceOf`, `P.select`, `P.collect`, `P.record`, `P.nonEmptyRecord`
+- Named helpers: `pWildcard`, `pAny`, `pString`, `pNumber`, `pBoolean`, `pBigint`, `pSymbol`, `pNull`, `pUndefined`, `pNan`, `pFinite`, `pInteger`, `pRegex`, `pDate`, `pError`, `pRegexp`, `pNullish`, `pFalsy`, `pTruthy`, `pTemporal`, `pTemporalInstant`, `pTemporalPlainDate`, `pTemporalPlainTime`, `pTemporalPlainDateTime`, `pTemporalZonedDateTime`, `pTemporalDuration`, `pTemporalPlainYearMonth`, `pTemporalPlainMonthDay`, `pLiteral`, `pUnion`, `pIntersection`, `pExclude`, `pOptional`, `pArray`, `pNonEmptyArray`, `pMap`, `pSet`, `pTuple`, `pRest`, `pExact`, `pWhen`, `pInstanceOf`, `pSelect`, `pCollect`, `pRecord`, `pNonEmptyRecord`
 
 ### Root type-only exports
 
@@ -1397,6 +1464,7 @@ These are mainly for library authors and advanced integrations:
 - `InferPattern`
 - `InstanceOfPattern`
 - `IntegerPattern`
+- `IntersectionPattern`
 - `LiteralPattern`
 - `MapEntryPattern`
 - `MapPattern`
@@ -1452,18 +1520,18 @@ async function load() {
 }
 ```
 
-Builder types (`SyncMatchBuilder`, `PromiseMatchBuilder`, `SyncMatchByBuilder`, `PromiseMatchByBuilder`) are mainly for libraries that accept a partially built matcher and return it. Application code should normally rely on inference from `match(...)`, `match.promise(...)`, `matchBy(...)`, and `matchBy.promise(...)`.
+Builder types (`SyncMatchBuilder`, `PromiseMatchBuilder`, `SyncMatchHandlerBuilder`, `SyncMatchByBuilder`, `PromiseMatchByBuilder`, `SyncMatchByHandlerBuilder`, `MatchByHandlerFactory`) are mainly for libraries that accept a partially built matcher and return it. Application code should normally rely on inference from `match(...)`, `match.promise(...)`, `match.handler<T>()`, `matchBy(...)`, `matchBy.promise(...)`, and `matchBy.handler<T>()(path)`.
 
 ### Focused subpath exports
 
-| Published subpath                  | Public exports                                                                                                                     |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `@diegogbrisa/ts-match/match`      | `match`, `SyncMatchBuilder`, `PromiseMatchBuilder`, `MatchFunction`, `MatchedValue`, `MatchPromiseResult`                          |
-| `@diegogbrisa/ts-match/match-by`   | `matchBy`, `SyncMatchByBuilder`, `PromiseMatchByBuilder`, `MatchByBuilder`, `MatchByFunction`, `MatchByPath`, `MatchPromiseResult` |
-| `@diegogbrisa/ts-match/patterns`   | `P` and every public `p*` helper                                                                                                   |
-| `@diegogbrisa/ts-match/assertions` | `isMatching`, `assertMatching`                                                                                                     |
-| `@diegogbrisa/ts-match/errors`     | `NonExhaustiveMatchError`, `PatternMismatchError`, `preview`, `MatchErrorMetadata`                                                 |
-| `@diegogbrisa/ts-match/group`      | `group`                                                                                                                            |
+| Published subpath                  | Public exports                                                                                                                                                                           |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@diegogbrisa/ts-match/match`      | `match`, `SyncMatchBuilder`, `PromiseMatchBuilder`, `SyncMatchHandlerBuilder`, `MatchFunction`, `MatchedValue`, `MatchPromiseResult`                                                     |
+| `@diegogbrisa/ts-match/match-by`   | `matchBy`, `SyncMatchByBuilder`, `PromiseMatchByBuilder`, `SyncMatchByHandlerBuilder`, `MatchByHandlerFactory`, `MatchByBuilder`, `MatchByFunction`, `MatchByPath`, `MatchPromiseResult` |
+| `@diegogbrisa/ts-match/patterns`   | `P` and every public `p*` helper                                                                                                                                                         |
+| `@diegogbrisa/ts-match/assertions` | `isMatching`, `assertMatching`                                                                                                                                                           |
+| `@diegogbrisa/ts-match/errors`     | `NonExhaustiveMatchError`, `PatternMismatchError`, `preview`, `MatchErrorMetadata`, `PatternMismatchMetadata`                                                                            |
+| `@diegogbrisa/ts-match/group`      | `group`                                                                                                                                                                                  |
 
 ## Acknowledgements
 

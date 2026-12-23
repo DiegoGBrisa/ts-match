@@ -38,3 +38,20 @@ match(action).when(
   (value) => value.type.length,
   () => 'bad-predicate',
 )
+
+// Intended diagnostic: ts-match says match.handler is not exhaustive.
+match
+  .handler<Action>()
+  .with({ type: 'start' }, (value) => value.payload)
+  .exhaustive()
+
+// Intended diagnostic: ts-match says returnType<T>() is incompatible with earlier branch outputs.
+match(action)
+  .with({ type: 'start' }, () => 123)
+  .returnType<string>()
+  .otherwise(() => 'fallback')
+
+// Intended diagnostic: ts-match says P.intersection rejects invalid selection combinations.
+match({ a: 'x', b: 'y' })
+  .with(P.intersection({ a: P.select() }, { b: P.select('b') }), () => 'bad')
+  .otherwise(() => 'fallback')

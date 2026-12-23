@@ -4,6 +4,7 @@ import type {
   ArrayPattern,
   ExcludePattern,
   ExcludePatternArgument,
+  IntersectionPattern,
   NonEmptyArrayPattern,
   OptionalPattern,
   PatternStructureArgument,
@@ -38,7 +39,35 @@ export function pUnion<const TPatterns extends readonly [unknown, ...unknown[]]>
 ): UnionPattern<TPatterns>
 export function pUnion(...patterns: readonly [unknown, ...unknown[]]): UnionPattern<readonly [unknown, ...unknown[]]> {
   if (patterns.length === 0) throw new TypeError('P.union(...) requires at least one pattern.')
-  return freezePattern({ [PATTERN_TOKEN]: 'union', patterns })
+  return freezePattern({ [PATTERN_TOKEN]: 'union', patterns: Object.freeze([...patterns]) })
+}
+
+/**
+ * Matches when every supplied pattern matches the same value.
+ *
+ * Use `P.intersection(...)` to compose reusable structural shapes, combine a
+ * structural pattern with a `P.when(...)` refinement, or intersect multiple
+ * constraints on one value. Captures from constituent patterns are committed
+ * only when every pattern matches.
+ *
+ * @param patterns - One or more patterns that must all match the same value.
+ * @returns A frozen intersection pattern helper.
+ * @example
+ * ```ts
+ * const hasId = { id: P.string }
+ * const isActive = { active: true }
+ * match(value).with(P.intersection(hasId, isActive), (item) => item.id).otherwise(() => null)
+ * ```
+ * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ */
+export function pIntersection<const TPatterns extends readonly [unknown, ...unknown[]]>(
+  ...patterns: PatternListArgument<TPatterns>
+): IntersectionPattern<TPatterns>
+export function pIntersection(
+  ...patterns: readonly [unknown, ...unknown[]]
+): IntersectionPattern<readonly [unknown, ...unknown[]]> {
+  if (patterns.length === 0) throw new TypeError('P.intersection(...) requires at least one pattern.')
+  return freezePattern({ [PATTERN_TOKEN]: 'intersection', patterns: Object.freeze([...patterns]) })
 }
 
 /**

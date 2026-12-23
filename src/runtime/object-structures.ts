@@ -7,7 +7,6 @@ import {
   isPlainRecord,
   type IndexableObject,
   type MatchOptions,
-  ownPatternKeys,
   readProperty,
   repeatedOptions,
 } from './core.js'
@@ -129,10 +128,22 @@ function optionalPropertyMatches(
  * @returns `true` when no additional enumerable keys are present.
  * @see https://github.com/DiegoGBrisa/ts-match#object-patterns
  */
+const SMALL_EXACT_KEY_THRESHOLD = 8
+
 function exactObjectKeysMatch(value: IndexableObject, keys: readonly PropertyKey[]) {
+  const valueKeys = ownEnumerableKeys(value)
+  if (keys.length <= SMALL_EXACT_KEY_THRESHOLD) {
+    for (let index = 0; index < valueKeys.length; index += 1) {
+      const valueKey = valueKeys[index]
+      if (valueKey !== undefined && !keys.includes(valueKey)) return false
+    }
+    return true
+  }
+
   const allowedKeys = new Set(keys)
-  for (const valueKey of ownEnumerableKeys(value)) {
-    if (!allowedKeys.has(valueKey)) return false
+  for (let index = 0; index < valueKeys.length; index += 1) {
+    const valueKey = valueKeys[index]
+    if (valueKey !== undefined && !allowedKeys.has(valueKey)) return false
   }
   return true
 }
@@ -150,6 +161,22 @@ function exactObjectKeysMatch(value: IndexableObject, keys: readonly PropertyKey
  * @returns `true` when the object pattern matches.
  * @see https://github.com/DiegoGBrisa/ts-match#object-patterns
  */
+function matchObjectProperty(
+  matcher: PatternMatcher,
+  value: IndexableObject,
+  pattern: IndexableObject,
+  key: PropertyKey,
+  selection: SelectionState | undefined,
+  options: MatchOptions,
+) {
+  const propertyPattern = readProperty(pattern, key)
+  if (isPattern(propertyPattern) && propertyPattern[PATTERN_TOKEN] === 'optional') {
+    return optionalPropertyMatches(matcher, value, key, propertyPattern, selection, options)
+  }
+  if (!(key in value)) return false
+  return matcher(readProperty(value, key), propertyPattern, selection, options)
+}
+
 export function objectPatternMatches(
   matcher: PatternMatcher,
   value: unknown,
@@ -159,19 +186,21 @@ export function objectPatternMatches(
 ) {
   if (!isObject(value)) return false
 
-  const keys = ownPatternKeys(pattern)
-  for (const key of keys) {
-    const propertyPattern = readProperty(pattern, key)
-    if (isPattern(propertyPattern) && propertyPattern[PATTERN_TOKEN] === 'optional') {
-      if (!optionalPropertyMatches(matcher, value, key, propertyPattern, selection, options)) return false
-      continue
-    }
-
-    if (!(key in value)) return false
-    if (!matcher(readProperty(value, key), propertyPattern, selection, options)) return false
+  const stringKeys = Object.getOwnPropertyNames(pattern)
+  for (let index = 0; index < stringKeys.length; index += 1) {
+    const key = stringKeys[index]
+    if (key !== undefined && !matchObjectProperty(matcher, value, pattern, key, selection, options)) return false
   }
 
-  return !options.exact || exactObjectKeysMatch(value, keys)
+  const symbolKeys = Object.getOwnPropertySymbols(pattern)
+  for (let index = 0; index < symbolKeys.length; index += 1) {
+    const key = symbolKeys[index]
+    if (key !== undefined && !matchObjectProperty(matcher, value, pattern, key, selection, options)) return false
+  }
+
+  if (!options.exact) return true
+  if (symbolKeys.length === 0) return exactObjectKeysMatch(value, stringKeys)
+  return exactObjectKeysMatch(value, [...stringKeys, ...symbolKeys])
 }
 
 /**
@@ -203,7 +232,7 @@ function canonicalNumberKey(key: string): number | null {
  * @returns `true` when the key satisfies the key pattern.
  * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
  */
-function keyMatches(
+export function keyMatches(
   matcher: PatternMatcher,
   key: PropertyKey,
   pattern: unknown,
@@ -243,12 +272,17 @@ export function recordMatches(
   const keys = ownEnumerableKeys(value)
   if (requireNonEmpty && keys.length === 0) return false
 
-  for (const key of keys) {
-    if (!keyMatches(matcher, key, keyPattern, selection, repeatedOptions(options))) return false
-    if (!matcher(readProperty(value, key), valuePattern, selection, repeatedOptions(options))) return false
+  const entryOptions = repeatedOptions(options)
+  for (let index = 0; index < keys.length; index += 1) {
+    const key = keys[index]
+    if (key === undefined) continue
+    if (!keyMatches(matcher, key, keyPattern, selection, entryOptions)) return false
+    if (!matcher(readProperty(value, key), valuePattern, selection, entryOptions)) return false
   }
 
-  ensureCollectedArrays(selection, keyPattern)
-  ensureCollectedArrays(selection, valuePattern)
+  if (selection) {
+    ensureCollectedArrays(selection, keyPattern)
+    ensureCollectedArrays(selection, valuePattern)
+  }
   return true
 }

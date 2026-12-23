@@ -1,5 +1,10 @@
 import { PatternMismatchError } from '../errors/index.js'
-import { matchesPatternWithSelectionValidation } from '../runtime/index.js'
+import {
+  createPatternMatcher,
+  describePatternMismatch,
+  matchesPatternWithSelectionValidation,
+  type MismatchDetail,
+} from '../runtime/index.js'
 import type { GuardedValue, PatternStructureArgument } from '../types/index.js'
 
 /**
@@ -57,9 +62,7 @@ export function isMatching<TValue, const TPattern>(
  * @see https://github.com/DiegoGBrisa/ts-match#ismatching
  */
 export function isMatching(pattern: unknown, value?: unknown) {
-  if (arguments.length === 1) {
-    return (candidate: unknown) => matchesPatternWithSelectionValidation(candidate, pattern)
-  }
+  if (arguments.length === 1) return createPatternMatcher(pattern)
   return matchesPatternWithSelectionValidation(value, pattern)
 }
 
@@ -86,5 +89,13 @@ export function assertMatching<TValue, const TPattern>(
   pattern: TPattern & PatternStructureArgument<TPattern>,
   value: TValue,
 ): asserts value is GuardedValue<TValue, TPattern> {
-  if (!matchesPatternWithSelectionValidation(value, pattern)) throw new PatternMismatchError(pattern, value)
+  if (!matchesPatternWithSelectionValidation(value, pattern)) {
+    let detail: MismatchDetail | undefined
+    try {
+      detail = describePatternMismatch(pattern, value)
+    } catch {
+      detail = undefined
+    }
+    throw new PatternMismatchError(pattern, value, detail)
+  }
 }
