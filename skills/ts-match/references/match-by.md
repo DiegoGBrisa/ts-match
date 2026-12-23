@@ -12,7 +12,7 @@ Read this reference when using nested/tuple property paths, `.cases(...)`, `grou
 
 ## Builder methods
 
-- **`.with(...tags, handler)`**: default style for application code; evaluates eagerly with short-circuiting. Use variadic `.with('start', 'resume', handler)` to share one handler across a few tags.
+- **`.with(...tags, handler)`**: default style for application code; evaluates eagerly with short-circuiting. Use variadic `.with('start', 'resume', handler)` to share one handler across a few tags. A member whose tag is a union (`{ status: 'live' | 'loading' }`) can have its tags handled in separate `.with` calls; it is narrowed tag by tag and drops out once every tag is handled.
 - **`.when(predicate, handler)`**: add an extra runtime predicate inside `matchBy` without dropping into `match`. Type-guard predicates narrow the remaining union.
 - **`.returnType<T>()`**: constrain every subsequent branch handler return type directly at the branch site.
 - **`.cases({...})`**: compact exhaustive object map for finite, non-nullish, collision-free tags. Avoid inline `.cases({...})` inside loops—use `matchBy.handler<T>()(path).cases({...})` instead.
@@ -52,5 +52,6 @@ const label = matchBy(status, 'state').cases((group) => [
 ## Common `matchBy` diagnostics
 
 - `ts-match: matchBy is not exhaustive` -> add missing tags or use `.partial(...).otherwise(...)` / `.otherwise(...)`.
+- `ts-match: this matchBy tag is already handled by an earlier branch` -> remove the duplicate tag.
 - `ts-match: invalid matchBy path` -> fix the property path; use tuple paths for symbols or dotted keys.
 - `ts-match: object-map cases cannot represent null or undefined tags` (or key collisions like `1` and `'1'`) -> use `.with(...)`, `.cases((group) => [...])`, or tuple entries.

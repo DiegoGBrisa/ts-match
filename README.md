@@ -624,9 +624,25 @@ function connectionLabel(event: ConnectionEvent) {
 
 Checked example: [`examples/15-match-by-with-partial.ts`](examples/15-match-by-with-partial.ts).
 
+A union member whose tag is itself a union can have its tags handled in separate branches. Each branch narrows that member to the tags it has left, so the member drops out once every tag is handled, and later handlers and `.otherwise(...)` receive the narrowed member:
+
+```ts
+type State = { status: 'ready' } | { status: 'live' | 'loading'; message?: string }
+
+function stateLabel(state: State) {
+  return matchBy(state, 'status')
+    .with('ready', () => 'ready')
+    .with('loading', () => 'loading')
+    .with('live', (value) => `live:${value.message ?? ''}`)
+    .exhaustive()
+}
+```
+
+Handling a tag again after an earlier branch handled it reports `ts-match: this matchBy tag is already handled by an earlier branch`.
+
 ### `.when(predicate, handler)` on `matchBy`
 
-Use `.when(...)` when some values need an extra runtime condition without dropping out of `matchBy`. Type-guard predicates narrow both the handler parameter and the remaining union just like `match(...).when(...)`:
+Use `.when(...)` when some values need an extra runtime condition without dropping out of `matchBy`. Type-guard predicates narrow both the handler parameter and the remaining union just like `match(...).when(...)`. A declared guard written against the original union still applies after earlier branches have narrowed a member. An inline guard's parameter is typed with the narrowed remaining value, so annotate it with the original type (`(value: State): value is ...`) or guard against `Extract<typeof value, ...>`:
 
 ```ts
 const label = matchBy(event, 'type')
@@ -1300,6 +1316,8 @@ ts-match: this matchBy tag cannot occur at the selected path.
 ```
 
 Fix the literal/tag, remove the unreachable branch, or narrow/widen the input type before matching.
+
+A `matchBy` tag that an earlier branch already handled reports `ts-match: this matchBy tag is already handled by an earlier branch.` instead. Remove the duplicate tag.
 
 ### Invalid pattern helper placement
 

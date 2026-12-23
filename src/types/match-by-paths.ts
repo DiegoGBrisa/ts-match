@@ -154,20 +154,6 @@ export type ExtractByPath<TValue, TPath extends PropertyPath, TTag> = TValue ext
     : never
   : never
 
-/**
- * Extracts value union members fully covered by a `matchBy` tag branch.
- *
- * @typeParam TValue - Root value union.
- * @typeParam TPath - Selected path.
- * @typeParam TTag - Tag handled by the branch.
- * @see https://github.com/OpenWaggle/ts-match#matchby
- */
-export type CoveredByPath<TValue, TPath extends PropertyPath, TTag> = TValue extends unknown
-  ? TagFullyCovers<PathValue<TValue, TPath>, TTag> extends true
-    ? TValue
-    : never
-  : never
-
 export type TagOverlaps<TPathValue, TTag> = [LiteralMatch<TPathValue, TTag>] extends [never]
   ? [TTag] extends [undefined]
     ? undefined extends TPathValue
@@ -176,13 +162,7 @@ export type TagOverlaps<TPathValue, TTag> = [LiteralMatch<TPathValue, TTag>] ext
     : false
   : true
 
-export type TagFullyCovers<TPathValue, TTag> = [TPathValue] extends [TTag]
-  ? true
-  : [TTag] extends [undefined]
-    ? undefined extends TPathValue
-      ? true
-      : false
-    : false
+export type TagFullyCovers<TPathValue, TTag> = [TPathValue] extends [TTag] ? true : false
 
 export type RefineByPath<TValue, TPath extends PropertyPath, TTag> = TPath extends readonly PropertyKey[]
   ? RefineByTuplePath<TValue, TPath, TTag>

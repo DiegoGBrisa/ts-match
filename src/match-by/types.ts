@@ -1,7 +1,6 @@
 import type {
   CaseMap,
   CasesEntry,
-  CoveredByPath,
   Discriminant,
   ExpectedBranchReturn,
   ExpectedPromiseBranchReturn,
@@ -9,10 +8,11 @@ import type {
   GroupEntry,
   IsUnsetReturnType,
   MatchByTagsArgument,
-  ObjectCaseKeys,
+  NormalizedCaseKey,
   PathValue,
   PromiseReturnTypeBound,
   PropertyPath,
+  RemainingByPath,
   ReturnTypeBound,
   UnsetReturnType,
 } from '../types/index.js'
@@ -259,19 +259,53 @@ export type EntryTags<TEntries extends readonly unknown[]> = TEntries[number] ex
         : never
   : never
 
-export type RemainingAfterMap<TValue, TPath extends PropertyPath, TTags, TKeys> = Exclude<
+/**
+ * Blocks inference from a type-guard parameter, so `TGuarded` is inferred from
+ * the guard's `value is ...` type only.
+ */
+export type NoInferGuard<T> = [T][T extends unknown ? 0 : never]
+
+/**
+ * Handler value for a type-guard `.when(...)` written against the original
+ * union whose guarded type is not a subtype of the remaining union. Members the
+ * guard fully covers pass through unchanged; members it only overlaps are
+ * intersected with the guarded type.
+ */
+export type GuardedRemaining<TRemaining, TGuarded> = TRemaining extends unknown
+  ? [TRemaining] extends [TGuarded]
+    ? TRemaining
+    : TRemaining & TGuarded
+  : never
+
+/**
+ * Lets the wide type-guard `.when(...)` overload apply only when the guard can
+ * match a remaining member. A guard for members that earlier branches already
+ * handled falls through to the boolean overload, as before, instead of giving
+ * its handler a `never` value.
+ */
+export type GuardOverlapsRemainingArgument<TRemaining, TGuarded> = [GuardedRemaining<TRemaining, TGuarded>] extends [
+  never,
+]
+  ? never
+  : unknown
+
+/**
+ * Remaining value union after an object-map `.partial({...})`.
+ *
+ * A tag counts as handled when one of the map keys has the same JavaScript
+ * property key, so numeric and boolean tags (`200`, `true`) are covered by
+ * their keys (`200`/`'200'`, `true`/`'true'`) just as runtime lookup does.
+ */
+export type RemainingAfterMap<TValue, TPath extends PropertyPath, TTags, TKeys> = RemainingByPath<
   TValue,
-  CoveredByPath<
-    TValue,
-    TPath,
-    TTags extends unknown
-      ? TKeys extends ObjectCaseKeys<TTags>
-        ? ObjectCaseKeys<TTags> extends TKeys
-          ? TTags
-          : never
+  TPath,
+  TTags extends unknown
+    ? [NormalizedCaseKey<TTags>] extends [never]
+      ? never
+      : NormalizedCaseKey<TTags> extends NormalizedCaseKey<TKeys>
+        ? TTags
         : never
-      : never
-  >
+    : never
 >
 
 export type MatchByBuilder<

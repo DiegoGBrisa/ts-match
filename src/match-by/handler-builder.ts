@@ -1,5 +1,4 @@
 import type {
-  CoveredByPath,
   DiagnosticArgs,
   Discriminant,
   ExhaustiveEntriesArgument,
@@ -16,6 +15,7 @@ import type {
   PartialEntriesArgument,
   PathValue,
   PropertyPath,
+  RemainingByPath,
   ReturnTypeBound,
   ReturnTypeCompatibilityArgument,
   TerminalBranchOutput,
@@ -31,6 +31,9 @@ import type {
   DiagnosticTupleEntryTag,
   EntryReturn,
   EntryTags,
+  GuardOverlapsRemainingArgument,
+  GuardedRemaining,
+  NoInferGuard,
   PathTagTuple,
   RemainingAfterMap,
   StaticGroupedTupleEntry,
@@ -69,20 +72,20 @@ export interface SyncMatchByHandlerBuilder<
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number]>>,
+    RemainingByPath<TRemaining, TPath, TTags[number]>,
     NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
 
   with<const TTags extends readonly [Discriminant, ...Discriminant[]], const TResult = never>(
     ...args: [
-      ...tags: MatchByTagsArgument<TRemaining, TPath, TTags>,
+      ...tags: MatchByTagsArgument<TRemaining, TPath, TTags, TValue>,
       handler: (value: ExtractByPath<TRemaining, TPath, TTags[number]>) => ExpectedBranchReturn<TExpected, TResult>,
     ]
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number]>>,
+    RemainingByPath<TRemaining, TPath, TTags[number]>,
     NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
@@ -91,6 +94,26 @@ export interface SyncMatchByHandlerBuilder<
   when<TGuarded extends TRemaining, const TResult = never>(
     predicate: (value: TRemaining) => value is TGuarded,
     handler: (value: TGuarded) => ExpectedBranchReturn<TExpected, TResult>,
+  ): SyncMatchByHandlerBuilder<
+    TValue,
+    TPath,
+    Exclude<TRemaining, TGuarded>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
+
+  /**
+   * Adds a type-guard branch for a guard written against the original union
+   * whose guarded type is not a subtype of the remaining union, because an
+   * earlier `.with(...)` narrowed a member. Members the guard fully covers are
+   * removed; the handler receives each remaining member intersected with the
+   * guarded type. Guards that are not about the original union (for example
+   * `(value: unknown) => value is object`) use the boolean overload instead.
+   */
+  when<TGuarded extends TValue, const TResult = never>(
+    predicate: ((value: TRemaining | NoInferGuard<TGuarded>) => value is TGuarded) &
+      GuardOverlapsRemainingArgument<TRemaining, TGuarded>,
+    handler: (value: GuardedRemaining<TRemaining, TGuarded>) => ExpectedBranchReturn<TExpected, TResult>,
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
@@ -178,7 +201,7 @@ export interface SyncMatchByHandlerBuilder<
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, EntryTags<TEntries>>>,
+    RemainingByPath<TRemaining, TPath, EntryTags<TEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
@@ -204,7 +227,7 @@ export interface SyncMatchByHandlerBuilder<
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<readonly [T0]>>>,
+    RemainingByPath<TRemaining, TPath, TupleEntryListTags<readonly [T0]>>,
     NextBranchOutput<TOutput, TExpected, R0>,
     TExpected
   >
@@ -222,7 +245,7 @@ export interface SyncMatchByHandlerBuilder<
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number] | EntryTags<TRest>>>,
+    RemainingByPath<TRemaining, TPath, TTags[number] | EntryTags<TRest>>,
     NextBranchOutput<TOutput, TExpected, R0 | EntryReturn<TRest>>,
     TExpected
   >
@@ -237,7 +260,7 @@ export interface SyncMatchByHandlerBuilder<
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>>,
+    RemainingByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
@@ -252,7 +275,7 @@ export interface SyncMatchByHandlerBuilder<
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>>,
+    RemainingByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
@@ -262,7 +285,7 @@ export interface SyncMatchByHandlerBuilder<
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, EntryTags<TEntries>>>,
+    RemainingByPath<TRemaining, TPath, EntryTags<TEntries>>,
     NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
