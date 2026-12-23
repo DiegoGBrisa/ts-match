@@ -13,6 +13,7 @@
       "@openwaggle/ts-match": ["./src/index.ts"],
       "@openwaggle/ts-match/assertions": ["./src/assertions/index.ts"],
       "@openwaggle/ts-match/errors": ["./src/errors/index.ts"],
+      "@openwaggle/ts-match/eslint": ["./src/eslint/index.ts"],
       "@openwaggle/ts-match/group": ["./src/group/index.ts"],
       "@openwaggle/ts-match/match": ["./src/match/index.ts"],
       "@openwaggle/ts-match/match-by": ["./src/match-by/index.ts"],

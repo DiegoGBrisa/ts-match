@@ -1,3 +1,13 @@
+/**
+ * Structural pattern matching subpath (`@openwaggle/ts-match/match`).
+ *
+ * Use `match(value)` for structural/tuple/capture matching, `match.handler<T>()` for reusable
+ * hot-path matchers, and `match.promise(source)` when the input itself may be promise-backed.
+ * Full guide: `node_modules/@openwaggle/ts-match/skills/ts-match/SKILL.md`.
+ *
+ * @packageDocumentation
+ */
+export {}
 import { createPromiseMatchBuilder, createSyncMatchBuilder, createSyncMatchHandlerBuilder } from './runtime.js'
 import type { SyncMatchHandlerBuilder } from './handler-builder.js'
 import type { PromiseMatchBuilder } from './promise-builder.js'

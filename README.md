@@ -13,7 +13,31 @@ yarn add @openwaggle/ts-match
 bun add @openwaggle/ts-match
 ```
 
-> **Migrating from `@diegogbrisa/ts-match`?** `@openwaggle/ts-match` is a drop-in replacement (`1.7.x` has no breaking changes from `1.6.2`). Replace `@diegogbrisa/ts-match` with `@openwaggle/ts-match` in `package.json` and update your imports (plus any `node_modules/@openwaggle/ts-match/SKILL.md` references).
+> **Migrating from `@diegogbrisa/ts-match`?** `@openwaggle/ts-match` is a drop-in replacement (`1.7.x` has no breaking changes from `1.6.2`). Replace `@diegogbrisa/ts-match` with `@openwaggle/ts-match` in `package.json` and update your imports (plus any skill references).
+
+### Agent skill & ESLint plugin
+
+Install the version-matched agent skill ([`skills/ts-match/SKILL.md`](skills/ts-match/SKILL.md)):
+
+```bash
+# Via the Agent Skills CLI (works across Claude Code, Codex, Cursor, Antigravity, OpenCode)
+npx skills add OpenWaggle/ts-match
+
+# Or offline from your installed package (copies into .agents/skills/ts-match/ by default)
+pnpm exec ts-match skill install
+pnpm exec ts-match skill install --target claude --symlink
+pnpm exec ts-match skill print
+```
+
+Enable optional pure-AST ESLint v9+ flat-config rules (`recommended` or `strict`, zero runtime dependencies):
+
+```js
+import tsMatch from '@openwaggle/ts-match/eslint'
+
+export default [
+  tsMatch.configs.recommended, // or tsMatch.configs.strict
+]
+```
 
 `ts-match` is built for the kind of TypeScript branching that gets ugly fast:
 
@@ -148,7 +172,7 @@ You may not need it when your branch is already trivial and a normal condition r
 - [Examples index](#full-examples-index)
 - [API summary](#api-reference-summary)
 - [Acknowledgements](#acknowledgements)
-- [Agent skill](SKILL.md)
+- [Agent skill](skills/ts-match/SKILL.md)
 
 ## Quick start
 
@@ -1573,4 +1597,4 @@ Example validation checks that examples compile, run, avoid internal `src`/`dist
 - Release notes: [`CHANGELOG.md`](CHANGELOG.md)
 - Release process: [`docs/release.md`](docs/release.md)
 - Design notes: [`docs/design.md`](docs/design.md)
-- Agent skill: [`SKILL.md`](SKILL.md)
+- Agent skill: [`skills/ts-match/SKILL.md`](skills/ts-match/SKILL.md)

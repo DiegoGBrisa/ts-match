@@ -12,6 +12,7 @@ export default defineConfig({
       exclude: [
         'src/**/__tests__/**',
         'src/**/__typecheck__/**',
+        'src/cli/bin.ts',
         'src/group/token.ts',
         'src/index.ts',
         'src/patterns/token.ts',

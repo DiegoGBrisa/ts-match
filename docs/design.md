@@ -10,7 +10,7 @@ The canonical API is:
 import { match, matchBy, P } from '@openwaggle/ts-match'
 ```
 
-User-facing guide: [`../README.md`](../README.md). Checked examples: [`../examples`](../examples). Agent skill: [`../SKILL.md`](../SKILL.md).
+User-facing guide: [`../README.md`](../README.md). Checked examples: [`../examples`](../examples). Agent skill: [`../skills/ts-match/SKILL.md`](../skills/ts-match/SKILL.md).
 
 ## Locked API decisions
 
@@ -54,7 +54,7 @@ Helper semantics:
 Helper type behavior should match what TypeScript can represent honestly. `P.nullish` removes `null | undefined` from remaining unions. `P.falsy` removes statically representable falsy literals (`false | 0 | 0n | '' | null | undefined`) from remaining unions; `NaN` is runtime-only because TypeScript has no `NaN` literal type. `P.truthy` narrows by excluding statically representable falsy literals. `P.regex(regex)` narrows matched payloads to `string` but does not prove coverage of arbitrary string sublanguages. `P.date`, `P.error`, `P.regexp`, and Temporal helpers narrow to their corresponding public helper types while preserving declaration compatibility. `P.literal(value)` covers primitive literals but does not prove exhaustiveness for object/function/array references because TypeScript cannot prove runtime identity. Homogeneous `P.map(...)` and `P.set(...)` can narrow and cover compatible concrete `Map`/`Set` types; required-entry/value modes narrow compatible collections but remain non-exhaustive because TypeScript cannot represent required Map/Set contents or exact consumed entry counts.
 Map/Set type narrowing also accepts `ReadonlyMap` and `ReadonlySet` annotations, preserving readonly handler types even though runtime matching still checks actual `Map`/`Set` instances.
 
-Release acceptance for this helper batch includes public API exports, README documentation, runtime tests, type tests, Temporal declaration compatibility coverage, no-Temporal fallback coverage on runtimes without `globalThis.Temporal`, native Temporal runtime coverage on Node 26 and Temporal-capable browser lanes, export smoke/package checks, at least one natural checked example, and an updated root `SKILL.md` so downstream coding agents learn the new version's public helper surface before release. Track the helper batch as a single implementation issue so date/time, Temporal, docs, examples, tests, and agent skill updates land together in one coherent v1.x release.
+Release acceptance for this helper batch includes public API exports, README documentation, runtime tests, type tests, Temporal declaration compatibility coverage, no-Temporal fallback coverage on runtimes without `globalThis.Temporal`, native Temporal runtime coverage on Node 26 and Temporal-capable browser lanes, export smoke/package checks, at least one natural checked example, and an updated `skills/ts-match/SKILL.md` (and references) so downstream coding agents learn the new version's public helper surface before release. Track the helper batch as a single implementation issue so date/time, Temporal, docs, examples, tests, and agent skill updates land together in one coherent v1.x release.
 
 Collection helper design:
 

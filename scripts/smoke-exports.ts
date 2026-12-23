@@ -9,6 +9,7 @@ const matchByModule = await import('@openwaggle/ts-match/match-by')
 const patternsModule = await import('@openwaggle/ts-match/patterns')
 const assertionsModule = await import('@openwaggle/ts-match/assertions')
 const errorsModule = await import('@openwaggle/ts-match/errors')
+const eslintModule = await import('@openwaggle/ts-match/eslint')
 const groupModule = await import('@openwaggle/ts-match/group')
 
 if (
@@ -52,6 +53,14 @@ if (!patternsModule.pTemporalInstant) {
 if (!assertionsModule.isMatching(patternsModule.P.string, 'x')) throw new Error('assertions subpath failed')
 if (!assertionsModule.isMatching(root.pNullish, null)) throw new Error('root named helper export failed')
 if (!(new errorsModule.NonExhaustiveMatchError('x') instanceof Error)) throw new Error('errors subpath failed')
+if (eslintModule.default.meta.name !== '@openwaggle/ts-match/eslint') throw new Error('eslint subpath default failed')
+if (eslintModule.meta.name !== '@openwaggle/ts-match/eslint') throw new Error('eslint subpath meta failed')
+if (!eslintModule.configs.recommended.rules['ts-match/require-terminal']) {
+  throw new Error('eslint recommended preset smoke failed')
+}
+if (!eslintModule.configs.strict.rules['ts-match/no-switch']) {
+  throw new Error('eslint strict preset smoke failed')
+}
 if (groupModule.group('a', () => 1).tags[0] !== 'a') throw new Error('group subpath failed')
 if (!patternsModule.P.intersection(patternsModule.P.string, patternsModule.P.regex(/^x/))) {
   throw new Error('patterns intersection helper export failed')
@@ -78,6 +87,29 @@ for (const file of readdirSync('dist/types')) {
   if (dts.includes('declare global') || dts.includes('TsMatchTypes')) {
     throw new Error(`Published declaration dist/types/${file} must not pollute global namespace`)
   }
+}
+
+const publishedBarrels = [
+  'dist/index.d.ts',
+  'dist/assertions/index.d.ts',
+  'dist/errors/index.d.ts',
+  'dist/eslint/index.d.ts',
+  'dist/group/index.d.ts',
+  'dist/match/index.d.ts',
+  'dist/match-by/index.d.ts',
+  'dist/patterns/index.d.ts',
+] as const
+
+for (const dtsPath of publishedBarrels) {
+  const dts = readFileSync(dtsPath, 'utf8')
+  if (!dts.includes('skills/ts-match/')) {
+    throw new Error(`${dtsPath} must include the skills/ts-match/ discovery pointer`)
+  }
+}
+
+const eslintDts = readFileSync('dist/eslint/index.d.ts', 'utf8')
+if (eslintDts.includes("from 'eslint'") || eslintDts.includes('from "eslint"')) {
+  throw new Error('dist/eslint/index.d.ts must not depend on external eslint types')
 }
 
 console.log('package exports smoke ok')

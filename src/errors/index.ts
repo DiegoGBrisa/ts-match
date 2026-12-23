@@ -1,3 +1,11 @@
+/**
+ * Public error classes and preview formatting subpath (`@openwaggle/ts-match/errors`).
+ *
+ * Exports `NonExhaustiveMatchError`, `PatternMismatchError`, and `preview`.
+ * Full guide: `node_modules/@openwaggle/ts-match/skills/ts-match/references/promises-and-errors.md`.
+ *
+ * @packageDocumentation
+ */
 import { preview } from './preview.js'
 
 export { preview }

@@ -1,3 +1,14 @@
+/**
+ * Discriminant/path dispatch subpath (`@openwaggle/ts-match/match-by`).
+ *
+ * Use `matchBy(value, 'type')` for exhaustive discriminated-union dispatch,
+ * `matchBy.handler<T>()('type')` for compiled O(1) hot-path dispatchers, and
+ * `matchBy.promise(source, path)` for promise-backed inputs.
+ * Full guide: `node_modules/@openwaggle/ts-match/skills/ts-match/references/match-by.md`.
+ *
+ * @packageDocumentation
+ */
+export {}
 import { SyncMatchByHandlerBuilderImpl } from './handler.js'
 import { PromiseMatchByBuilderImpl } from './promise.js'
 import { SyncMatchByBuilderImpl } from './sync.js'
