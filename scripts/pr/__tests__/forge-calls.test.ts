@@ -94,6 +94,14 @@ describe('github.ts: what stays on gh', () => {
     expect(calls.ran[1]).toContain('repos/OpenWaggle/ts-match/issues/comments/1')
   })
 
+  it('tells whether GitHub has an open PR for a branch', () => {
+    calls.output.set('gh pr list --repo OpenWaggle/ts-match --head ow/a', '1')
+    calls.output.set('gh pr list --repo OpenWaggle/ts-match --head ow/b', '0')
+
+    expect(github.hasGithubPullRequest('ow/a')).toBe(true)
+    expect(github.hasGithubPullRequest('ow/b')).toBe(false)
+  })
+
   it('sends owner and name as raw strings and the PR number typed', () => {
     calls.output.set('gh api graphql', '{"data":{"ok":true}}')
 

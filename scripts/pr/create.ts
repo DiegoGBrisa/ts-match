@@ -8,7 +8,8 @@ import {
   parseCreateArgs,
   PULL_REQUEST_TEMPLATE_PATH,
 } from './create-args.js'
-import { FORGE_ACTIONS, SOURCE_REMOTE } from './forge.js'
+import { FORGE_ACTIONS, REPOSITORY, SOURCE_REMOTE } from './forge.js'
+import { hasGithubPullRequest } from './github.js'
 import { createDraftPullRequest, openPullRequestUrl } from './source.js'
 import { pushBranchToSource } from './source-remote.js'
 import { titlePolicyViolations } from './title-policy.js'
@@ -84,6 +85,18 @@ function main() {
     throw new PrScriptError(`${cli} pr create failed; check the forge before retrying.`)
   }
   console.log(`pr:create: draft PR for ${branch} at ${commandOutput('git', ['rev-parse', '--short', 'HEAD'])}`)
+  if (!hasGithubPullRequest(branch)) {
+    console.warn(
+      [
+        'pr:create: the PR is on Source only; GitHub has no PR for this branch, so GitHub Actions will not run.',
+        'Source could not push the branch to GitHub (a branch that changes .github/workflows/ needs the',
+        "GitHub connection's workflow permission). Push the same branch to origin, then open it on GitHub:",
+        `  git push origin HEAD:refs/heads/${branch}`,
+        `  src github-sync open <number> -R ${REPOSITORY}`,
+        'Or reconnect GitHub on Source (Settings > Connected accounts) with the workflow permission.',
+      ].join('\n'),
+    )
+  }
 }
 
 try {

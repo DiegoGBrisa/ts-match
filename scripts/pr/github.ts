@@ -31,6 +31,29 @@ export function listIssueComments(prNumber: number) {
     .map((line) => decode(isCommentLine, parseJson(line), 'issue comment'))
 }
 
+/**
+ * Whether GitHub has an open PR from `branch`. Source opens the GitHub PR only when its GitHub
+ * connection may push the branch; a branch that changes `.github/workflows/` needs the `workflow`
+ * permission, and without it the PR stays on Source only.
+ */
+export function hasGithubPullRequest(branch: string) {
+  const output = commandOutput('gh', [
+    'pr',
+    'list',
+    '--repo',
+    REPOSITORY,
+    '--head',
+    branch,
+    '--state',
+    'open',
+    '--json',
+    'number',
+    '--jq',
+    'length',
+  ])
+  return output.trim() !== '0' && output.trim().length > 0
+}
+
 /** Replaces the body of comment `commentId`; returns the comment URL. */
 export function updateIssueComment(input: {
   readonly body: string

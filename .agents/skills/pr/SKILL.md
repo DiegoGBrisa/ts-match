@@ -38,6 +38,8 @@ Turn the current branch's work into atomic commits, push it, and open a draft PR
    bun run pr:create -- --title "<conventional subject>" --body-file "<absolute path>"
    ```
 
+   If it warns that the PR is on Source only, follow the printed steps: push the branch to `origin` as well, run `src github-sync open <n>`, and push later commits to both remotes. Until then GitHub runs no CI for the PR.
+
    Other `pr create` flags (`--label`, `--reviewer`, `--fixes <n>`) pass through. On failure, read the `pr:create:` message, fix the cause and run it again. If `src` itself failed, check `src pr list --head <branch> -R OpenWaggle/ts-match` before retrying so you do not open a second PR.
 
 8. Report the commits, the push and hook result, the draft PR as its Source link, and anything still unverified. The next step is `/ready` once the work is done.
