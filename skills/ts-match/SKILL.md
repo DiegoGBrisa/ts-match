@@ -1,6 +1,6 @@
 ---
 name: ts-match
-description: This skill should be used when an agent is writing or reviewing TypeScript code that uses ts-match (published as @openwaggle/ts-match) for pattern matching, exhaustive discriminated-union handling, compiled reusable matchers, promise-aware branching, runtime validation, grouped cases, pattern helpers, boundary assertions, or @openwaggle/ts-match/eslint rules.
+description: Use when writing or reviewing code with @openwaggle/ts-match: match, matchBy, P patterns, exhaustive unions, isMatching, assertMatching, or its ESLint rules.
 ---
 
 # ts-match usage skill
@@ -49,6 +49,13 @@ Focused subpaths: `@openwaggle/ts-match/match`, `/match-by`, `/patterns`, `/asse
 ## Canonical patterns
 
 ```ts
+type Action = { type: 'start'; id: string } | { type: 'done'; id: string } | { type: 'cancel'; id: string }
+type State = { status: 'running' | 'finished'; id: string }
+declare const action: Action
+declare const profile: { type: 'user'; profile: { name: string } } | { type: 'guest' }
+declare function startState(id: string): State
+declare function finishState(id: string): State
+
 // Discriminated union dispatch
 const next = matchBy(action, 'type')
   .returnType<State>()
