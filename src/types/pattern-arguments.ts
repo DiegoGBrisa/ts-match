@@ -112,7 +112,7 @@ export type CollectPlacementValid<TPattern, TAllowCollect extends boolean, TInsi
 export type PatternStructureArgument<TPattern, TAllowCollect extends boolean = false> =
   RestUsageValid<TPattern> extends false
     ? InvalidRestUsageError<TPattern>
-    : SelectionModeOf<TPattern> extends 'invalid'
+    : 'invalid' extends SelectionModeOf<TPattern>
       ? InvalidSelectionUsageError<TPattern>
       : CollectPlacementValid<TPattern, TAllowCollect> extends false
         ? InvalidCollectUsageError<TPattern>

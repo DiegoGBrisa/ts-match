@@ -7,6 +7,7 @@ import type {
 } from './pattern-core.js'
 import type {
   AnonymousSelectPattern,
+  BuiltInPattern,
   CollectPattern,
   EntryMapPattern,
   ExactPattern,
@@ -20,7 +21,12 @@ import type {
   SetPattern,
   TuplePattern,
 } from './pattern-collections.js'
-import type { CollectNames, RuntimeCaptureName, RuntimeCaptureNames } from './capture-detection.js'
+import type {
+  CollectNames,
+  ContainsAnonymousSelection,
+  RuntimeCaptureName,
+  RuntimeCaptureNames,
+} from './capture-detection.js'
 import type { RuntimeComparableKey } from './collection-inference.js'
 import type { MatchedValue } from './pattern-inference.js'
 import type { Simplify, UnionToIntersection } from './pattern-utilities.js'
@@ -31,6 +37,30 @@ export type OptionalSelectionPayload<TPayload> = [TPayload] extends [never]
     ? { [K in keyof TPayload]: TPayload[K] | undefined }
     : TPayload | undefined
 
+export type MergeSelectPayloads<TLeft, TRight> = [TLeft] extends [never]
+  ? TRight
+  : [TRight] extends [never]
+    ? TLeft
+    : TLeft extends unknown
+      ? TRight extends unknown
+        ? TLeft extends object
+          ? TRight extends object
+            ? Simplify<TLeft & TRight>
+            : TLeft
+          : TLeft
+        : never
+      : never
+
+export type SelectPayloadFromIntersection<
+  TValue,
+  TPatterns extends readonly unknown[],
+  TAcc = never,
+> = TPatterns extends readonly []
+  ? TAcc
+  : TPatterns extends readonly [infer THead, ...infer TTail]
+    ? SelectPayloadFromIntersection<TValue, TTail, MergeSelectPayloads<TAcc, SelectPayload<TValue, THead>>>
+    : TAcc
+
 export type SelectPayload<TValue, TPattern> =
   TPattern extends AnonymousSelectPattern<infer TInner>
     ? MatchedValue<TValue, TInner>
@@ -39,9 +69,13 @@ export type SelectPayload<TValue, TPattern> =
       : TPattern extends CollectPattern<PropertyKey, infer TInner>
         ? SelectPayload<TValue, TInner>
         : TPattern extends UnionPattern<infer TPatterns>
-          ? SelectPayload<TValue, TPatterns[number]>
+          ? TPatterns[number] extends infer TArm
+            ? TArm extends unknown
+              ? SelectPayload<MatchedValue<TValue, TArm>, TArm>
+              : never
+            : never
           : TPattern extends IntersectionPattern<infer TPatterns>
-            ? UnionToIntersection<SelectPayload<TValue, TPatterns[number]>>
+            ? SelectPayloadFromIntersection<TValue, TPatterns>
             : TPattern extends OptionalPattern<infer TInner>
               ? OptionalSelectionPayload<SelectPayload<Exclude<TValue, undefined>, TInner>>
               : TPattern extends ArrayPattern<infer TInner>
@@ -58,13 +92,59 @@ export type SelectPayload<TValue, TPattern> =
                       ? SelectPayloadFromTuple<TValue, TPattern>
                       : TPattern extends ExactPattern<infer TInner>
                         ? SelectPayload<TValue, TInner>
-                        : TPattern extends object
-                          ? SelectPayloadFromObject<TValue, TPattern>
-                          : never
+                        : TPattern extends BuiltInPattern
+                          ? never
+                          : TPattern extends object
+                            ? SelectPayloadFromObject<TValue, TPattern>
+                            : never
 
 export type ObjectSelectPayloadUnion<TValue, TPattern extends object> = {
   [K in keyof TPattern]-?: K extends keyof TValue ? SelectPayload<TValue[K], TPattern[K]> : never
 }[keyof TPattern]
+
+export type AnonymousSelectPayload<TValue, TPattern> =
+  TPattern extends AnonymousSelectPattern<infer TInner>
+    ? MatchedValue<TValue, TInner>
+    : TPattern extends UnionPattern<infer TPatterns>
+      ? TPatterns[number] extends infer TArm
+        ? TArm extends unknown
+          ? AnonymousSelectPayload<MatchedValue<TValue, TArm>, TArm>
+          : never
+        : never
+      : TPattern extends IntersectionPattern<infer TPatterns>
+        ? AnonymousSelectPayload<TValue, TPatterns[number]>
+        : TPattern extends OptionalPattern<infer TInner>
+          ? AnonymousSelectPayload<Exclude<TValue, undefined>, TInner> extends infer TInnerPayload
+            ? [TInnerPayload] extends [never]
+              ? never
+              : TInnerPayload | undefined
+            : never
+          : TPattern extends TuplePattern<infer TItems>
+            ? AnonymousSelectPayloadFromTuple<TValue, TItems>
+            : TPattern extends readonly unknown[]
+              ? AnonymousSelectPayloadFromTuple<TValue, TPattern>
+              : TPattern extends ExactPattern<infer TInner>
+                ? AnonymousSelectPayload<TValue, TInner>
+                : TPattern extends BuiltInPattern
+                  ? never
+                  : TPattern extends object
+                    ? {
+                        [K in keyof TPattern]-?: K extends keyof TValue
+                          ? AnonymousSelectPayload<TValue[K], TPattern[K]>
+                          : never
+                      }[keyof TPattern]
+                    : never
+
+export type AnonymousSelectPayloadFromTuple<TValue, TPatterns extends readonly unknown[]> = TValue extends readonly [
+  infer THead,
+  ...infer TTail,
+]
+  ? TPatterns extends readonly [infer PHead, ...infer PTail]
+    ? PHead extends RestPattern<infer TRest>
+      ? AnonymousSelectPayload<TValue[number], TRest>
+      : AnonymousSelectPayload<THead, PHead> | AnonymousSelectPayloadFromTuple<TTail, PTail>
+    : never
+  : never
 
 export type SelectPayloadFromObject<TValue, TPattern extends object> = UnionToIntersection<
   ObjectSelectPayloadUnion<TValue, TPattern>
@@ -101,70 +181,61 @@ export type CollectValueForName<TValue, TPattern, TName extends PropertyKey> =
     ?
         | (TName extends RuntimeCaptureName<TCollectName> ? MatchedValue<TValue, TInner> : never)
         | CollectValueForName<MatchedValue<TValue, TInner>, TInner, TName>
-    : TPattern extends AnonymousSelectPattern<infer TInner>
+    : TPattern extends AnonymousSelectPattern<infer TInner> | NamedSelectPattern<PropertyKey, infer TInner>
       ? CollectValueForName<TValue, TInner, TName>
-      : TPattern extends NamedSelectPattern<PropertyKey, infer TInner>
-        ? CollectValueForName<TValue, TInner, TName>
-        : TPattern extends UnionPattern<infer TPatterns> | IntersectionPattern<infer TPatterns>
-          ? TPatterns[number] extends unknown
-            ? CollectValueForName<TValue, TPatterns[number], TName>
-            : never
-          : TPattern extends ExcludePattern<infer TInner>
-            ? CollectValueForName<TValue, TInner, TName>
-            : TPattern extends OptionalPattern<infer TInner>
-              ? OptionalCollectValue<TValue, TInner, TName>
-              : TPattern extends ArrayPattern<infer TInner>
-                ? CollectValueForName<ArrayValueForCollect<TValue>, TInner, TName>
-                : TPattern extends NonEmptyArrayPattern<infer TInner>
-                  ? CollectValueForName<ArrayValueForCollect<TValue>, TInner, TName>
-                  : TPattern extends TuplePattern<infer TItems>
-                    ? CollectValueForName<ArrayValueForCollect<TValue>, TItems[number], TName>
-                    : TPattern extends RestPattern<infer TInner>
-                      ? CollectValueForName<ArrayValueForCollect<TValue>, TInner, TName>
-                      : TPattern extends ExactPattern<infer TInner>
-                        ? CollectValueForName<TValue, TInner, TName>
-                        : TPattern extends RecordPattern<infer TKey, infer TRecordValue>
+      : TPattern extends UnionPattern<infer TPatterns> | IntersectionPattern<infer TPatterns>
+        ? TPatterns[number] extends unknown
+          ? CollectValueForName<TValue, TPatterns[number], TName>
+          : never
+        : TPattern extends ExcludePattern<infer TInner> | ExactPattern<infer TInner>
+          ? CollectValueForName<TValue, TInner, TName>
+          : TPattern extends OptionalPattern<infer TInner>
+            ? OptionalCollectValue<TValue, TInner, TName>
+            : TPattern extends
+                  | ArrayPattern<infer TInner>
+                  | NonEmptyArrayPattern<infer TInner>
+                  | RestPattern<infer TInner>
+              ? CollectValueForName<ArrayValueForCollect<TValue>, TInner, TName>
+              : TPattern extends TuplePattern<infer TItems>
+                ? CollectValueForName<ArrayValueForCollect<TValue>, TItems[number], TName>
+                : TPattern extends
+                      | RecordPattern<infer TKey, infer TRecordValue>
+                      | NonEmptyRecordPattern<infer TKey, infer TRecordValue>
+                  ?
+                      | CollectValueForName<RecordKeyForCollect<TValue>, TKey, TName>
+                      | CollectValueForName<RecordValueForCollect<TValue>, TRecordValue, TName>
+                  : TPattern extends HomogeneousMapPattern<infer TKey, infer TValuePattern>
+                    ?
+                        | CollectValueForName<MapKeyForCollect<TValue>, TKey, TName>
+                        | CollectValueForName<MapValueForCollect<TValue>, TValuePattern, TName>
+                    : TPattern extends EntryMapPattern<infer TEntries>
+                      ? TEntries extends readonly MapEntryPattern[]
+                        ? TEntries[number] extends readonly [infer TKey, infer TValuePattern]
                           ?
-                              | CollectValueForName<RecordKeyForCollect<TValue>, TKey, TName>
-                              | CollectValueForName<RecordValueForCollect<TValue>, TRecordValue, TName>
-                          : TPattern extends NonEmptyRecordPattern<infer TKey, infer TRecordValue>
-                            ?
-                                | CollectValueForName<RecordKeyForCollect<TValue>, TKey, TName>
-                                | CollectValueForName<RecordValueForCollect<TValue>, TRecordValue, TName>
-                            : TPattern extends HomogeneousMapPattern<infer TKey, infer TValuePattern>
-                              ?
-                                  | CollectValueForName<MapKeyForCollect<TValue>, TKey, TName>
-                                  | CollectValueForName<MapValueForCollect<TValue>, TValuePattern, TName>
-                              : TPattern extends EntryMapPattern<infer TEntries>
-                                ? TEntries extends readonly MapEntryPattern[]
-                                  ? TEntries[number] extends readonly [infer TKey, infer TValuePattern]
-                                    ?
-                                        | CollectValueForName<MapKeyForCollect<TValue>, TKey, TName>
-                                        | CollectValueForName<MapValueForCollect<TValue>, TValuePattern, TName>
-                                    : never
-                                  : never
-                                : TPattern extends SetPattern<infer TPatterns, 'homogeneous' | 'values'>
-                                  ? TPatterns[number] extends unknown
-                                    ? CollectValueForName<SetValueForCollect<TValue>, TPatterns[number], TName>
-                                    : never
-                                  : TPattern extends readonly unknown[]
-                                    ? CollectValueForName<ArrayValueForCollect<TValue>, TPattern[number], TName>
-                                    : TPattern extends object
-                                      ? {
-                                          [K in keyof TPattern]-?: K extends keyof TValue
-                                            ? CollectValueForName<TValue[K], TPattern[K], TName>
-                                            : CollectValueForName<unknown, TPattern[K], TName>
-                                        }[keyof TPattern]
-                                      : never
+                              | CollectValueForName<MapKeyForCollect<TValue>, TKey, TName>
+                              | CollectValueForName<MapValueForCollect<TValue>, TValuePattern, TName>
+                          : never
+                        : never
+                      : TPattern extends SetPattern<infer TPatterns, 'homogeneous' | 'values'>
+                        ? TPatterns[number] extends unknown
+                          ? CollectValueForName<SetValueForCollect<TValue>, TPatterns[number], TName>
+                          : never
+                        : TPattern extends readonly unknown[]
+                          ? CollectValueForName<ArrayValueForCollect<TValue>, TPattern[number], TName>
+                          : TPattern extends object
+                            ? {
+                                [K in keyof TPattern]-?: K extends keyof TValue
+                                  ? CollectValueForName<TValue[K], TPattern[K], TName>
+                                  : CollectValueForName<unknown, TPattern[K], TName>
+                              }[keyof TPattern]
+                            : never
 
 export type CollectPayloadNames<TPattern> =
   CollectNames<TPattern> extends infer TName ? RuntimeCaptureNames<TName> : never
 
 export type CollectPayload<TValue, TPattern> = [CollectPayloadNames<TPattern>] extends [never]
   ? never
-  : Simplify<{
-      [K in CollectPayloadNames<TPattern>]: CollectValueForName<TValue, TPattern, K>[]
-    }>
+  : Simplify<{ [K in CollectPayloadNames<TPattern>]: CollectValueForName<TValue, TPattern, K>[] }>
 
 export type MergeCapturePayload<TSelect, TCollect> = [TSelect] extends [never]
   ? TCollect
@@ -176,15 +247,39 @@ export type MergeCapturePayload<TSelect, TCollect> = [TSelect] extends [never]
         : TSelect
       : TSelect
 
+type HasDirectUnion<TPatterns extends readonly unknown[]> =
+  Extract<TPatterns[number], UnionPattern<readonly unknown[]>> extends never ? false : true
+
+type ExpandIntersectionMembers<TPatterns extends readonly unknown[]> = TPatterns extends readonly []
+  ? readonly []
+  : TPatterns extends readonly [infer THead, ...infer TTail]
+    ? (THead extends UnionPattern<infer TOptions> ? TOptions[number] : THead) extends infer TMember
+      ? TMember extends unknown
+        ? ExpandIntersectionMembers<TTail> extends infer TRest extends readonly unknown[]
+          ? readonly [TMember, ...TRest]
+          : never
+        : never
+      : never
+    : TPatterns
+
+type HandlerInputForLeafPattern<TValue, TPattern> =
+  ContainsAnonymousSelection<TPattern> extends true
+    ? AnonymousSelectPayload<MatchedValue<TValue, TPattern>, TPattern> extends infer TAnonymous
+      ? [TAnonymous] extends [never]
+        ? MatchedValue<TValue, TPattern>
+        : TAnonymous
+      : never
+    : MergeCapturePayload<
+          SelectPayload<MatchedValue<TValue, TPattern>, TPattern>,
+          CollectPayload<MatchedValue<TValue, TPattern>, TPattern>
+        > extends infer TCapture
+      ? [TCapture] extends [never]
+        ? MatchedValue<TValue, TPattern>
+        : Simplify<TCapture>
+      : never
+
 /**
  * Computes the value passed to a `match(...).with(...)` handler.
- *
- * Patterns without selections pass the narrowed matched value. Anonymous
- * selections pass the selected value. Named selections pass an object of captures.
- *
- * @typeParam TValue - Candidate value type before the branch.
- * @typeParam TPattern - Pattern used by the branch.
- * @see https://github.com/DiegoGBrisa/ts-match#selections-change-the-handler-payload
  */
 export type HandlerInput<TValue, TPattern> = TPattern extends unknown
   ? Simplify<HandlerInputForPattern<TValue, TPattern>>
@@ -193,22 +288,19 @@ export type HandlerInput<TValue, TPattern> = TPattern extends unknown
 export type HandlerInputForPattern<TValue, TPattern> =
   TPattern extends UnionPattern<infer TPatterns>
     ? HandlerInput<TValue, TPatterns[number]>
-    : TPattern extends OptionalPattern<infer TInner>
-      ? Extract<TValue, undefined> | HandlerInput<Exclude<TValue, undefined>, TInner>
-      : MergeCapturePayload<
-            SelectPayload<MatchedValue<TValue, TPattern>, TPattern>,
-            CollectPayload<MatchedValue<TValue, TPattern>, TPattern>
-          > extends infer TCapture
-        ? [TCapture] extends [never]
-          ? MatchedValue<TValue, TPattern>
-          : Simplify<TCapture>
-        : never
+    : TPattern extends IntersectionPattern<infer TPatterns>
+      ? HasDirectUnion<TPatterns> extends true
+        ? ExpandIntersectionMembers<TPatterns> extends infer TExpanded extends readonly unknown[]
+          ? TExpanded extends unknown
+            ? HandlerInputForLeafPattern<TValue, IntersectionPattern<TExpanded>>
+            : never
+          : never
+        : HandlerInputForLeafPattern<TValue, TPattern>
+      : TPattern extends OptionalPattern<infer TInner>
+        ? Extract<TValue, undefined> | HandlerInput<Exclude<TValue, undefined>, TInner>
+        : HandlerInputForLeafPattern<TValue, TPattern>
 
 /**
  * Value type produced by `isMatching` and `assertMatching` after a successful check.
- *
- * @typeParam TValue - Original value type.
- * @typeParam TPattern - Pattern used for validation.
- * @see https://github.com/DiegoGBrisa/ts-match#ismatching
  */
 export type GuardedValue<TValue, TPattern> = TValue & MatchedValue<TValue, TPattern>

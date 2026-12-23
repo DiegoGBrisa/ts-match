@@ -111,7 +111,7 @@ The package is ESM-first. CommonJS `require(...)` and no-`type` `tsx` scripts ar
 Use these only when accepting/forwarding builders or writing library integrations. Most application code should rely on inference.
 
 - `@diegogbrisa/ts-match/match`: `match`, `SyncMatchBuilder`, `PromiseMatchBuilder`, `SyncMatchHandlerBuilder`, `MatchFunction`, `MatchedValue`, `MatchPromiseResult`.
-- `@diegogbrisa/ts-match/match-by`: `matchBy`, `SyncMatchByBuilder`, `PromiseMatchByBuilder`, `SyncMatchByHandlerBuilder`, `MatchByBuilder`, `MatchByFunction`, `MatchByPath`, `MatchPromiseResult`.
+- `@diegogbrisa/ts-match/match-by`: `matchBy`, `SyncMatchByBuilder`, `PromiseMatchByBuilder`, `SyncMatchByHandlerBuilder`, `MatchByHandlerFactory`, `MatchByBuilder`, `MatchByFunction`, `MatchByPath`, `MatchPromiseResult`.
 - `@diegogbrisa/ts-match/patterns`: `P` and every public `p*` helper.
 - `@diegogbrisa/ts-match/assertions`: `isMatching`, `assertMatching`.
 - `@diegogbrisa/ts-match/errors`: `NonExhaustiveMatchError`, `PatternMismatchError`, `preview`, `MatchErrorMetadata`, `PatternMismatchMetadata`.

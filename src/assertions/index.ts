@@ -3,6 +3,7 @@ import {
   createPatternMatcher,
   describePatternMismatch,
   matchesPatternWithSelectionValidation,
+  type MismatchDetail,
 } from '../runtime/index.js'
 import type { GuardedValue, PatternStructureArgument } from '../types/index.js'
 
@@ -89,6 +90,12 @@ export function assertMatching<TValue, const TPattern>(
   value: TValue,
 ): asserts value is GuardedValue<TValue, TPattern> {
   if (!matchesPatternWithSelectionValidation(value, pattern)) {
-    throw new PatternMismatchError(pattern, value, describePatternMismatch(pattern, value))
+    let detail: MismatchDetail | undefined
+    try {
+      detail = describePatternMismatch(pattern, value)
+    } catch {
+      detail = undefined
+    }
+    throw new PatternMismatchError(pattern, value, detail)
   }
 }

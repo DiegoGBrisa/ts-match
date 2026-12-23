@@ -5,9 +5,14 @@ import type { BuiltInPattern } from '../types/index.js'
 const MAX_PREVIEW_LENGTH = 500
 const MAX_PREVIEW_DEPTH = 6
 const MAX_COLLECTION_ITEMS = 20
+const MAX_PREVIEW_NODES = 200
 const UNPRINTABLE_VALUE_PREVIEW = '[Unserializable value]'
 
 type NestedFormatter = (child: unknown) => string
+
+interface PreviewBudget {
+  remainingNodes: number
+}
 
 function safeString(value: unknown) {
   try {
@@ -92,67 +97,96 @@ function formatCompoundPattern(pattern: BuiltInPattern, nested: NestedFormatter)
   return 'P._'
 }
 
-function formatBuiltInObject(value: object, nested: NestedFormatter): string | undefined {
+function formatMapObject(value: Map<unknown, unknown>, nested: NestedFormatter, budget: PreviewBudget) {
+  const parts: string[] = []
+  let count = 0
+  for (const [k, v] of value) {
+    if (count >= MAX_COLLECTION_ITEMS || budget.remainingNodes <= 0) {
+      parts.push('…')
+      break
+    }
+    parts.push(`${nested(k)} => ${nested(v)}`)
+    count += 1
+  }
+  return `Map(${String(value.size)}) {${parts.length > 0 ? ` ${parts.join(', ')} ` : ''}}`
+}
+
+function formatSetObject(value: Set<unknown>, nested: NestedFormatter, budget: PreviewBudget) {
+  const parts: string[] = []
+  let count = 0
+  for (const item of value) {
+    if (count >= MAX_COLLECTION_ITEMS || budget.remainingNodes <= 0) {
+      parts.push('…')
+      break
+    }
+    parts.push(nested(item))
+    count += 1
+  }
+  return `Set(${String(value.size)}) {${parts.length > 0 ? ` ${parts.join(', ')} ` : ''}}`
+}
+
+function formatBuiltInObject(value: object, nested: NestedFormatter, budget: PreviewBudget): string | undefined {
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? 'Date(Invalid Date)' : `Date(${value.toISOString()})`
   }
   if (value instanceof RegExp) return String(value)
   if (value instanceof Error) return `${value.name || 'Error'}(${JSON.stringify(value.message)})`
-  if (value instanceof Map) {
-    const parts: string[] = []
-    let count = 0
-    for (const [k, v] of value) {
-      if (count >= MAX_COLLECTION_ITEMS) {
-        parts.push('…')
-        break
-      }
-      parts.push(`${nested(k)} => ${nested(v)}`)
-      count += 1
-    }
-    return `Map(${String(value.size)}) {${parts.length > 0 ? ` ${parts.join(', ')} ` : ''}}`
-  }
-  if (value instanceof Set) {
-    const parts: string[] = []
-    let count = 0
-    for (const item of value) {
-      if (count >= MAX_COLLECTION_ITEMS) {
-        parts.push('…')
-        break
-      }
-      parts.push(nested(item))
-      count += 1
-    }
-    return `Set(${String(value.size)}) {${parts.length > 0 ? ` ${parts.join(', ')} ` : ''}}`
-  }
+  if (value instanceof Map) return formatMapObject(value, nested, budget)
+  if (value instanceof Set) return formatSetObject(value, nested, budget)
   return undefined
 }
 
-function formatArray(value: readonly unknown[], nested: NestedFormatter) {
+function formatArray(value: readonly unknown[], nested: NestedFormatter, budget: PreviewBudget) {
   const limit = Math.min(value.length, MAX_COLLECTION_ITEMS)
   const parts: string[] = []
+  let truncated = value.length > MAX_COLLECTION_ITEMS
   for (let index = 0; index < limit; index += 1) {
+    if (budget.remainingNodes <= 0) {
+      truncated = true
+      break
+    }
     parts.push(nested(value[index]))
   }
-  if (value.length > MAX_COLLECTION_ITEMS) parts.push('…')
+  if (truncated) parts.push('…')
   return `[${parts.join(', ')}]`
 }
 
-function formatPlainObject(value: Record<PropertyKey, unknown>, nested: NestedFormatter) {
-  const toJson = value['toJSON']
+function formatPlainObject(value: Record<PropertyKey, unknown>, nested: NestedFormatter, budget: PreviewBudget) {
+  let toJson: unknown
+  try {
+    toJson = value['toJSON']
+  } catch {
+    return UNPRINTABLE_VALUE_PREVIEW
+  }
   if (typeof toJson === 'function') {
-    const converted: unknown = toJson.call(value)
-    if (converted !== value) return nested(converted)
+    try {
+      const converted: unknown = toJson.call(value)
+      if (converted !== value) return nested(converted)
+    } catch {
+      return UNPRINTABLE_VALUE_PREVIEW
+    }
   }
 
   const keys = ownEnumerableKeys(value)
   const limit = Math.min(keys.length, MAX_COLLECTION_ITEMS)
   const parts: string[] = []
+  let truncated = keys.length > MAX_COLLECTION_ITEMS
   for (let index = 0; index < limit; index += 1) {
+    if (budget.remainingNodes <= 0) {
+      truncated = true
+      break
+    }
     const key = keys[index]
     if (key === undefined) continue
-    parts.push(`${formatKey(key)}: ${nested(value[key])}`)
+    let formattedValue: string
+    try {
+      formattedValue = nested(value[key])
+    } catch {
+      formattedValue = UNPRINTABLE_VALUE_PREVIEW
+    }
+    parts.push(`${formatKey(key)}: ${formattedValue}`)
   }
-  if (keys.length > MAX_COLLECTION_ITEMS) parts.push('…')
+  if (truncated) parts.push('…')
   return `{${parts.length > 0 ? ` ${parts.join(', ')} ` : ''}}`
 }
 
@@ -172,23 +206,32 @@ function formatPrimitive(value: unknown): string | undefined {
   return undefined
 }
 
-function formatValue(value: unknown, ancestors: Set<object>, depth: number): string {
+function formatValue(value: unknown, ancestors: Set<object>, depth: number, budget: PreviewBudget): string {
+  if (budget.remainingNodes <= 0) return '…'
+  budget.remainingNodes -= 1
+
   const primitive = formatPrimitive(value)
   if (primitive !== undefined) return primitive
   if (!isObjectRecord(value)) return safeString(value)
   if (ancestors.has(value)) return '[Circular]'
   if (depth >= MAX_PREVIEW_DEPTH) return Array.isArray(value) ? '[Array]' : '[Object]'
 
-  const nested: NestedFormatter = (child) => formatValue(child, ancestors, depth + 1)
+  const nested: NestedFormatter = (child) => {
+    try {
+      return formatValue(child, ancestors, depth + 1, budget)
+    } catch {
+      return UNPRINTABLE_VALUE_PREVIEW
+    }
+  }
   ancestors.add(value)
   try {
     if (isBuiltInPattern(value)) {
       return formatLeafPattern(value) ?? formatCompoundPattern(value, nested)
     }
-    const builtIn = formatBuiltInObject(value, nested)
+    const builtIn = formatBuiltInObject(value, nested, budget)
     if (builtIn !== undefined) return builtIn
-    if (Array.isArray(value)) return formatArray(value, nested)
-    return formatPlainObject(value, nested)
+    if (Array.isArray(value)) return formatArray(value, nested, budget)
+    return formatPlainObject(value, nested, budget)
   } finally {
     ancestors.delete(value)
   }
@@ -208,7 +251,7 @@ function formatValue(value: unknown, ancestors: Set<object>, depth: number): str
  */
 export function preview(value: unknown): string {
   try {
-    const text = formatValue(value, new Set<object>(), 0)
+    const text = formatValue(value, new Set<object>(), 0, { remainingNodes: MAX_PREVIEW_NODES })
     return text.length > MAX_PREVIEW_LENGTH ? `${text.slice(0, MAX_PREVIEW_LENGTH)}…` : text
   } catch {
     return safeString(value)

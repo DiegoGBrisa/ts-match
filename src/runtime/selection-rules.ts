@@ -182,9 +182,9 @@ function collectSelectCompatibility(pattern: unknown, state: { hasAnonymous: boo
   for (const key of ownPatternKeys(pattern)) collectSelectCompatibility(readProperty(pattern, key), state)
 }
 
-export function validatePatternCaptureUsage(pattern: unknown) {
+export function validatePatternCaptureUsage(pattern: unknown, knownHasCapture = false) {
   if (isValidatedRootPattern(pattern)) return
-  const summary = getPatternCaptureSummary(pattern)
+  const summary = getPatternCaptureSummary(pattern, knownHasCapture)
   if (!summary.hasCollect) {
     markValidatedRootPattern(pattern)
     return

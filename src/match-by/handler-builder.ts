@@ -1,12 +1,13 @@
 import type {
-  CaseMap,
   CoveredByPath,
   DiagnosticArgs,
   Discriminant,
   ExhaustiveEntriesArgument,
+  ExpectedBranchReturn,
   ExtractByPath,
   GroupEntry,
   MatchByTagsArgument,
+  NextBranchOutput,
   NoExtraKeys,
   NonExhaustiveMatchByArgument,
   ObjectCaseKeys,
@@ -15,11 +16,16 @@ import type {
   PartialEntriesArgument,
   PathValue,
   PropertyPath,
+  ReturnTypeBound,
+  ReturnTypeCompatibilityArgument,
+  TerminalBranchOutput,
+  UnsetReturnType,
 } from '../types/index.js'
 import type {
   AnyCaseHandler,
   AnyTupleCaseList,
   CaseBuilder,
+  CaseMapBound,
   CompletionTupleCaseList,
   DiagnosticTupleEntryArguments,
   DiagnosticTupleEntryTag,
@@ -34,14 +40,6 @@ import type {
   TupleEntryTag,
 } from './types.js'
 
-type NextOutput<TOutput, TExpected, TResult> = [unknown] extends [TExpected] ? TOutput | TResult : TExpected
-type TerminalOutput<TOutput, TExpected> = [unknown] extends [TExpected] ? TOutput : TExpected
-type CaseMapBound<TValue, TPath extends PropertyPath, TTags, TExpected> = [unknown] extends [TExpected]
-  ? CaseMap<TValue, TPath, TTags>
-  : {
-      [K in keyof CaseMap<TValue, TPath, TTags>]: (value: Parameters<CaseMap<TValue, TPath, TTags>[K]>[0]) => TExpected
-    }
-
 /**
  * Reusable discriminant matcher builder returned by `matchBy.handler<TValue>()(path)`.
  *
@@ -54,52 +52,58 @@ export interface SyncMatchByHandlerBuilder<
   TPath extends PropertyPath,
   TRemaining,
   TOutput,
-  TExpected = unknown,
+  TExpected = UnsetReturnType,
 > {
   /** Constrains all subsequent branch handlers and compiled function output to `TResult`. */
-  returnType<TResult>(): SyncMatchByHandlerBuilder<TValue, TPath, TRemaining, TOutput, TResult>
+  returnType<TResult>(
+    this: SyncMatchByHandlerBuilder<TValue, TPath, TRemaining, TOutput, TExpected> &
+      ReturnTypeCompatibilityArgument<TOutput, TResult>,
+  ): SyncMatchByHandlerBuilder<TValue, TPath, TRemaining, TOutput, TResult>
 
   /** Matches one or more discriminant tags at the selected path. */
-  with<const TTags extends PathTagTuple<TRemaining, TPath>, const TResult extends TExpected>(
-    ...args: [...tags: TTags, handler: (value: ExtractByPath<TRemaining, TPath, TTags[number]>) => TResult]
-  ): SyncMatchByHandlerBuilder<
-    TValue,
-    TPath,
-    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number]>>,
-    NextOutput<TOutput, TExpected, TResult>,
-    TExpected
-  >
-
-  with<const TTags extends readonly [Discriminant, ...Discriminant[]], const TResult extends TExpected>(
+  with<const TTags extends PathTagTuple<TRemaining, TPath>, const TResult = never>(
     ...args: [
-      ...tags: MatchByTagsArgument<TRemaining, TPath, TTags>,
-      handler: (value: ExtractByPath<TRemaining, TPath, TTags[number]>) => TResult,
+      ...tags: TTags,
+      handler: (value: ExtractByPath<TRemaining, TPath, TTags[number]>) => ExpectedBranchReturn<TExpected, TResult>,
     ]
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
     Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number]>>,
-    NextOutput<TOutput, TExpected, TResult>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
+
+  with<const TTags extends readonly [Discriminant, ...Discriminant[]], const TResult = never>(
+    ...args: [
+      ...tags: MatchByTagsArgument<TRemaining, TPath, TTags>,
+      handler: (value: ExtractByPath<TRemaining, TPath, TTags[number]>) => ExpectedBranchReturn<TExpected, TResult>,
+    ]
+  ): SyncMatchByHandlerBuilder<
+    TValue,
+    TPath,
+    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number]>>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
 
   /** Adds a type-guard predicate branch to the compiled matcher. */
-  when<TGuarded extends TRemaining, const TResult extends TExpected>(
+  when<TGuarded extends TRemaining, const TResult = never>(
     predicate: (value: TRemaining) => value is TGuarded,
-    handler: (value: TGuarded) => TResult,
+    handler: (value: TGuarded) => ExpectedBranchReturn<TExpected, TResult>,
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
     Exclude<TRemaining, TGuarded>,
-    NextOutput<TOutput, TExpected, TResult>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
 
   /** Adds a boolean predicate branch to the compiled matcher. */
-  when<const TResult extends TExpected>(
+  when<const TResult = never>(
     predicate: (value: TRemaining) => boolean,
-    handler: (value: TRemaining) => TResult,
-  ): SyncMatchByHandlerBuilder<TValue, TPath, TRemaining, NextOutput<TOutput, TExpected, TResult>, TExpected>
+    handler: (value: TRemaining) => ExpectedBranchReturn<TExpected, TResult>,
+  ): SyncMatchByHandlerBuilder<TValue, TPath, TRemaining, NextBranchOutput<TOutput, TExpected, TResult>, TExpected>
 
   /** Compiles an exhaustive object map, callback group list, or tuple entry array into a reusable function. */
   cases<const THandlers extends Partial<CaseMapBound<TRemaining, TPath, PathValue<TRemaining, TPath>, TExpected>>>(
@@ -107,55 +111,60 @@ export interface SyncMatchByHandlerBuilder<
       THandlers &
       ObjectCaseMapSupportArgument<PathValue<TRemaining, TPath>> &
       NoExtraKeys<THandlers, ObjectCaseKeys<PathValue<TRemaining, TPath>>>,
-  ): (value: TValue) => NextOutput<TOutput, TExpected, ReturnType<Extract<THandlers[keyof THandlers], AnyCaseHandler>>>
+  ): (
+    value: TValue,
+  ) => NextBranchOutput<TOutput, TExpected, ReturnType<Extract<THandlers[keyof THandlers], AnyCaseHandler>>>
 
   cases<const TEntries extends readonly GroupEntry<readonly Discriminant[], unknown>[]>(
     builder: (
-      group: CaseBuilder<TRemaining, TPath>,
+      group: CaseBuilder<TRemaining, TPath, TExpected>,
     ) => TEntries & ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, EntryTags<TEntries>>,
-  ): (value: TValue) => NextOutput<TOutput, TExpected, EntryReturn<TEntries>>
+  ): (value: TValue) => NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>
 
   cases<
     const TTags extends PathTagTuple<TRemaining, TPath>,
-    const R0 extends TExpected,
-    const TRest extends AnyTupleCaseList<TRemaining, TPath>,
+    const R0 = never,
+    const TRest extends AnyTupleCaseList<TRemaining, TPath, ReturnTypeBound<TExpected>> = readonly [],
   >(
-    entries: readonly [StaticGroupedTupleEntry<TRemaining, TPath, TTags, R0>, ...TRest] &
+    entries: readonly [
+      StaticGroupedTupleEntry<TRemaining, TPath, TTags, ExpectedBranchReturn<TExpected, R0>>,
+      ...TRest,
+    ] &
       ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, TTags[number] | EntryTags<TRest>>,
-  ): (value: TValue) => NextOutput<TOutput, TExpected, R0 | EntryReturn<TRest>>
+  ): (value: TValue) => NextBranchOutput<TOutput, TExpected, R0 | EntryReturn<TRest>>
 
-  cases<const T0 extends TupleEntryTag<TRemaining, TPath>, const R0 extends TExpected>(
-    entries: readonly [TupleEntryArgument<TRemaining, TPath, T0, R0>],
+  cases<const T0 extends TupleEntryTag<TRemaining, TPath>, const R0 = never>(
+    entries: readonly [TupleEntryArgument<TRemaining, TPath, T0, ExpectedBranchReturn<TExpected, R0>>],
     ...diagnostic: DiagnosticArgs<
       ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<readonly [T0]>>
     >
-  ): (value: TValue) => NextOutput<TOutput, TExpected, R0>
+  ): (value: TValue) => NextBranchOutput<TOutput, TExpected, R0>
 
   cases<
     const TTagEntries extends readonly TupleEntryTag<TRemaining, TPath>[],
-    const TEntries extends TupleEntryArguments<TRemaining, TPath, TTagEntries>,
+    const TEntries extends TupleEntryArguments<TRemaining, TPath, TTagEntries, ReturnTypeBound<TExpected>>,
   >(
-    entries: TEntries & TupleEntryArguments<TRemaining, TPath, TTagEntries>,
+    entries: TEntries & TupleEntryArguments<TRemaining, TPath, TTagEntries, ReturnTypeBound<TExpected>>,
     ...diagnostic: DiagnosticArgs<
       ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<TTagEntries>>
     >
-  ): (value: TValue) => NextOutput<TOutput, TExpected, EntryReturn<TEntries>>
+  ): (value: TValue) => NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>
 
   cases<
     const TTagEntries extends readonly DiagnosticTupleEntryTag[],
-    const TEntries extends DiagnosticTupleEntryArguments<TRemaining, TPath, TTagEntries>,
+    const TEntries extends DiagnosticTupleEntryArguments<TRemaining, TPath, TTagEntries, ReturnTypeBound<TExpected>>,
   >(
     entries: TEntries &
-      DiagnosticTupleEntryArguments<TRemaining, TPath, TTagEntries> &
+      DiagnosticTupleEntryArguments<TRemaining, TPath, TTagEntries, ReturnTypeBound<TExpected>> &
       ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<TTagEntries>>,
-  ): (value: TValue) => NextOutput<TOutput, TExpected, EntryReturn<TEntries>>
+  ): (value: TValue) => NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>
 
-  cases<const TEntries extends AnyTupleCaseList<TRemaining, TPath>>(
+  cases<const TEntries extends AnyTupleCaseList<TRemaining, TPath, ReturnTypeBound<TExpected>>>(
     entries: TEntries & ExhaustiveEntriesArgument<PathValue<TRemaining, TPath>, EntryTags<TEntries>>,
-  ): (value: TValue) => NextOutput<TOutput, TExpected, EntryReturn<TEntries>>
+  ): (value: TValue) => NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>
 
-  cases<const THandlers extends Partial<CaseMap<TRemaining, TPath, PathValue<TRemaining, TPath>>>>(
-    handlers: CaseMap<TRemaining, TPath, PathValue<TRemaining, TPath>> &
+  cases<const THandlers extends Partial<CaseMapBound<TRemaining, TPath, PathValue<TRemaining, TPath>, TExpected>>>(
+    handlers: CaseMapBound<TRemaining, TPath, PathValue<TRemaining, TPath>, TExpected> &
       THandlers &
       ObjectCaseMapArgument<PathValue<TRemaining, TPath>, THandlers> &
       NoExtraKeys<THandlers, ObjectCaseKeys<PathValue<TRemaining, TPath>>>,
@@ -164,13 +173,13 @@ export interface SyncMatchByHandlerBuilder<
   /** Handles a subset of tags before chaining further branches or `.otherwise(...)`. */
   partial<const TEntries extends readonly GroupEntry<readonly Discriminant[], unknown>[]>(
     builder: (
-      group: CaseBuilder<TRemaining, TPath>,
+      group: CaseBuilder<TRemaining, TPath, TExpected>,
     ) => TEntries & PartialEntriesArgument<PathValue<TRemaining, TPath>, EntryTags<TEntries>>,
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
     Exclude<TRemaining, CoveredByPath<TRemaining, TPath, EntryTags<TEntries>>>,
-    NextOutput<TOutput, TExpected, EntryReturn<TEntries>>,
+    NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
 
@@ -185,58 +194,91 @@ export interface SyncMatchByHandlerBuilder<
     TValue,
     TPath,
     RemainingAfterMap<TRemaining, TPath, TTags, keyof THandlers>,
-    NextOutput<TOutput, TExpected, ReturnType<Extract<THandlers[keyof THandlers], AnyCaseHandler>>>,
+    NextBranchOutput<TOutput, TExpected, ReturnType<Extract<THandlers[keyof THandlers], AnyCaseHandler>>>,
     TExpected
   >
 
-  partial<const T0 extends TupleEntryTag<TRemaining, TPath>, const R0 extends TExpected>(
-    entries: readonly [TupleEntryArgument<TRemaining, TPath, T0, R0>] &
+  partial<const T0 extends TupleEntryTag<TRemaining, TPath>, const R0 = never>(
+    entries: readonly [TupleEntryArgument<TRemaining, TPath, T0, ExpectedBranchReturn<TExpected, R0>>] &
       PartialEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<readonly [T0]>>,
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
     Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<readonly [T0]>>>,
-    NextOutput<TOutput, TExpected, R0>,
+    NextBranchOutput<TOutput, TExpected, R0>,
+    TExpected
+  >
+
+  partial<
+    const TTags extends PathTagTuple<TRemaining, TPath>,
+    const R0 = never,
+    const TRest extends AnyTupleCaseList<TRemaining, TPath, ReturnTypeBound<TExpected>> = readonly [],
+  >(
+    entries: readonly [
+      StaticGroupedTupleEntry<TRemaining, TPath, TTags, ExpectedBranchReturn<TExpected, R0>>,
+      ...TRest,
+    ] &
+      PartialEntriesArgument<PathValue<TRemaining, TPath>, TTags[number] | EntryTags<TRest>>,
+  ): SyncMatchByHandlerBuilder<
+    TValue,
+    TPath,
+    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TTags[number] | EntryTags<TRest>>>,
+    NextBranchOutput<TOutput, TExpected, R0 | EntryReturn<TRest>>,
     TExpected
   >
 
   partial<
     const TTagEntries extends readonly TupleEntryTag<TRemaining, TPath>[],
-    const TEntries extends TupleEntryArguments<TRemaining, TPath, TTagEntries>,
+    const TEntries extends TupleEntryArguments<TRemaining, TPath, TTagEntries, ReturnTypeBound<TExpected>>,
   >(
     entries: TEntries &
-      TupleEntryArguments<TRemaining, TPath, TTagEntries> &
+      TupleEntryArguments<TRemaining, TPath, TTagEntries, ReturnTypeBound<TExpected>> &
       PartialEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<TTagEntries>>,
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
     Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>>,
-    NextOutput<TOutput, TExpected, EntryReturn<TEntries>>,
+    NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
 
-  partial<const TEntries extends AnyTupleCaseList<TRemaining, TPath>>(
+  partial<
+    const TTagEntries extends readonly DiagnosticTupleEntryTag[],
+    const TEntries extends DiagnosticTupleEntryArguments<TRemaining, TPath, TTagEntries, ReturnTypeBound<TExpected>>,
+  >(
+    entries: TEntries &
+      DiagnosticTupleEntryArguments<TRemaining, TPath, TTagEntries, ReturnTypeBound<TExpected>> &
+      PartialEntriesArgument<PathValue<TRemaining, TPath>, TupleEntryListTags<TTagEntries>>,
+  ): SyncMatchByHandlerBuilder<
+    TValue,
+    TPath,
+    Exclude<TRemaining, CoveredByPath<TRemaining, TPath, TupleEntryListTags<TTagEntries>>>,
+    NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
+    TExpected
+  >
+
+  partial<const TEntries extends AnyTupleCaseList<TRemaining, TPath, ReturnTypeBound<TExpected>>>(
     entries: TEntries & PartialEntriesArgument<PathValue<TRemaining, TPath>, EntryTags<TEntries>>,
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,
     Exclude<TRemaining, CoveredByPath<TRemaining, TPath, EntryTags<TEntries>>>,
-    NextOutput<TOutput, TExpected, EntryReturn<TEntries>>,
+    NextBranchOutput<TOutput, TExpected, EntryReturn<TEntries>>,
     TExpected
   >
 
   partial(
-    entries: CompletionTupleCaseList<TRemaining, TPath>,
+    entries: CompletionTupleCaseList<TRemaining, TPath, ReturnTypeBound<TExpected>>,
   ): SyncMatchByHandlerBuilder<TValue, TPath, TRemaining, TOutput, TExpected>
 
   /** Compiles the matcher with an explicit fallback into a reusable function. */
-  otherwise<const TResult extends TExpected>(
-    handler: (value: TRemaining) => TResult,
-  ): (value: TValue) => NextOutput<TOutput, TExpected, TResult>
+  otherwise<const TResult = never>(
+    handler: (value: TRemaining) => ExpectedBranchReturn<TExpected, TResult>,
+  ): (value: TValue) => NextBranchOutput<TOutput, TExpected, TResult>
 
   /** Compiles an exhaustive matcher into a reusable function. */
   exhaustive(
     this: SyncMatchByHandlerBuilder<TValue, TPath, TRemaining, TOutput, TExpected> &
       NonExhaustiveMatchByArgument<TRemaining, TPath>,
-  ): (value: TValue) => TerminalOutput<TOutput, TExpected>
+  ): (value: TValue) => TerminalBranchOutput<TOutput, TExpected>
 }

@@ -9,8 +9,6 @@ const MAX_DOT_PATH_CACHE_SIZE = 512
 const CALLBACK_GROUP_TOKEN = Symbol('ts-match.callback-group')
 
 const validatedCaseMaps = new WeakSet<IndexableObject>()
-let hotCaseMap0: IndexableObject | undefined
-let hotCaseMap1: IndexableObject | undefined
 const dotPathSegmentCache = new Map<string, readonly string[]>()
 
 export function assertFunction(value: unknown, label: string): asserts value is UnknownHandler {
@@ -61,7 +59,7 @@ function isDiscriminantArray(value: unknown): value is readonly Discriminant[] {
 
 export function normalizeWithArgs(
   args: readonly unknown[],
-  apiLabel: 'matchBy(...).with(...)' | 'matchBy.promise(...).with(...)',
+  apiLabel: 'matchBy(...).with(...)' | 'matchBy.promise(...).with(...)' | 'matchBy.handler(...).with(...)',
 ): RuntimeTagCase {
   if (args.length < MIN_WITH_ARGUMENTS) throw new TypeError(`${apiLabel} requires at least one tag and a handler.`)
 
@@ -129,30 +127,24 @@ function isHandlerFunction(value: unknown): value is UnknownHandler {
 
 function readValidatedOwnHandler(value: IndexableObject, key: PropertyKey): UnknownHandler | undefined {
   if (!Object.prototype.hasOwnProperty.call(value, key)) return undefined
+  if (!Object.prototype.propertyIsEnumerable.call(value, key)) return undefined
   const handler = value[key]
   if (!isHandlerFunction(handler)) throw new TypeError(`matchBy case "${String(key)}" must be a function.`)
   return handler
 }
 
-function isValidatedCaseMap(value: IndexableObject) {
-  if (value === hotCaseMap0) {
-    validatedCaseMaps.add(value)
-    return true
-  }
-  if (value === hotCaseMap1) {
-    validatedCaseMaps.add(value)
-    hotCaseMap1 = hotCaseMap0
-    hotCaseMap0 = value
-    return true
-  }
-  return validatedCaseMaps.has(value)
+function hasAccessorDescriptor(target: object, key: PropertyKey) {
+  const descriptor = Object.getOwnPropertyDescriptor(target, key)
+  return descriptor?.get !== undefined || descriptor?.set !== undefined
 }
 
 function validateAndMatchCaseMap(value: IndexableObject, key: PropertyKey | undefined): UnknownHandler | undefined {
   let matchedHandler: UnknownHandler | undefined
+  let cacheable = Object.isFrozen(value)
 
   for (const candidateKey in value) {
     if (!Object.prototype.hasOwnProperty.call(value, candidateKey)) continue
+    if (cacheable && hasAccessorDescriptor(value, candidateKey)) cacheable = false
     const handler = value[candidateKey]
     if (!isHandlerFunction(handler)) {
       throw new TypeError(`matchBy case "${candidateKey}" must be a function.`)
@@ -164,6 +156,7 @@ function validateAndMatchCaseMap(value: IndexableObject, key: PropertyKey | unde
   for (let index = 0; index < symbolKeys.length; index += 1) {
     const symbolKey = symbolKeys[index]
     if (symbolKey === undefined || !Object.prototype.propertyIsEnumerable.call(value, symbolKey)) continue
+    if (cacheable && hasAccessorDescriptor(value, symbolKey)) cacheable = false
     const handler = value[symbolKey]
     if (!isHandlerFunction(handler)) {
       throw new TypeError(`matchBy case "${String(symbolKey)}" must be a function.`)
@@ -171,8 +164,7 @@ function validateAndMatchCaseMap(value: IndexableObject, key: PropertyKey | unde
     if (symbolKey === key) matchedHandler = handler
   }
 
-  hotCaseMap1 = hotCaseMap0
-  hotCaseMap0 = value
+  if (cacheable) validatedCaseMaps.add(value)
   return matchedHandler
 }
 
@@ -182,7 +174,7 @@ export function resolveCaseMapHandler(value: unknown, tag: unknown): UnknownHand
   }
 
   const key = mapKeyForTag(tag)
-  if (isValidatedCaseMap(value)) {
+  if (validatedCaseMaps.has(value)) {
     return key === undefined ? undefined : readValidatedOwnHandler(value, key)
   }
 
@@ -230,7 +222,7 @@ function normalizeGroupArgs(args: readonly unknown[]): {
     const first: readonly unknown[] = args[0]
     if (first.length === 0) throw new TypeError('group(...) requires at least one tag.')
     if (!isDiscriminantArray(first)) throw new TypeError('group(...) tags must be discriminants.')
-    return { tags: first, handler }
+    return { tags: [...first], handler }
   }
 
   const tags: Discriminant[] = []
@@ -316,7 +308,7 @@ export function normalizeCaseInput(handlersOrEntries: unknown): readonly Runtime
   if (!isObjectLike(handlersOrEntries)) {
     throw new TypeError('matchBy(...).cases(...) expected an object map or entry array.')
   }
-  if (!isValidatedCaseMap(handlersOrEntries)) validateAndMatchCaseMap(handlersOrEntries, undefined)
+  if (!validatedCaseMaps.has(handlersOrEntries)) validateAndMatchCaseMap(handlersOrEntries, undefined)
   return [{ map: handlersOrEntries }]
 }
 
@@ -327,7 +319,15 @@ export function evaluate<TPath extends PropertyPath>(
   exhaustive: boolean,
   fallback: UnknownHandler | undefined,
 ): unknown {
-  const tag = getPathValue(value, path)
+  let hasTag = false
+  let tag: unknown
+  const readTag = () => {
+    if (!hasTag) {
+      tag = getPathValue(value, path)
+      hasTag = true
+    }
+    return tag
+  }
 
   for (let index = 0; index < cases.length; index += 1) {
     const item = cases[index]
@@ -336,18 +336,21 @@ export function evaluate<TPath extends PropertyPath>(
       if (item.predicate(value)) return item.handler(value)
       continue
     }
-    if (item.tags && item.handler && tagsMatch(item.tags, tag)) return item.handler(value)
+    if (item.tags && item.handler && tagsMatch(item.tags, readTag())) return item.handler(value)
     if (item.map) {
-      const handler = resolveCaseMapHandler(item.map, tag)
+      const handler = resolveCaseMapHandler(item.map, readTag())
       if (handler) return handler(value)
     }
   }
 
-  if (!exhaustive && fallback) return fallback(value)
+  if (!exhaustive && fallback) {
+    readTag()
+    return fallback(value)
+  }
 
   throw new NonExhaustiveMatchError(value, {
     matcher: 'matchBy',
     path: pathToString(path),
-    tag,
+    tag: readTag(),
   })
 }

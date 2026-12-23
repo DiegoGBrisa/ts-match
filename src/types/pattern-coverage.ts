@@ -49,12 +49,11 @@ import type { CoveredExactValue, CoveredObject, RemainingAfterObjectPattern } fr
 
 export type AllItemsCovered<TValue, TPattern> = [TValue] extends [CoveredValue<TValue, TPattern>] ? true : false
 
-export type CoveredIntersection<TValue, TPatterns extends readonly unknown[]> = TPatterns extends readonly [
-  infer THead,
-  ...infer TTail,
-]
-  ? CoveredIntersection<CoveredValue<TValue, THead>, TTail>
-  : TValue
+export type CoveredIntersection<TValue, TPatterns extends readonly unknown[]> = TPatterns extends readonly []
+  ? TValue
+  : TPatterns extends readonly [infer THead, ...infer TTail]
+    ? CoveredIntersection<CoveredValue<TValue, THead>, TTail>
+    : never
 
 export type CoveredVariant<TValue, TPattern> = TPattern extends unknown
   ? TPattern extends ExactPattern<infer TInner>

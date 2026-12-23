@@ -5,8 +5,10 @@ import {
   captureAnonymous,
   captureCollected,
   captureNamed,
+  checkpointSelection,
   cloneSelection,
   commitSelection,
+  restoreSelection,
   type SelectionState,
 } from './selection.js'
 import { captureUndefinedSelections } from './undefined-captures.js'
@@ -65,8 +67,8 @@ function matchUnionPattern(
 /**
  * Evaluates a `P.intersection(...)` helper.
  *
- * Every constituent pattern must match the same value. Captures are accumulated
- * on a speculative clone and committed only when every pattern succeeds.
+ * Every constituent pattern must match the same value. Captures are recorded in
+ * place with a lightweight checkpoint and rolled back if any member fails.
  */
 function matchIntersectionPattern(
   matcher: PatternMatcher,
@@ -84,11 +86,13 @@ function matchIntersectionPattern(
     return true
   }
 
-  const branchSelection = cloneSelection(selection)
+  const checkpoint = checkpointSelection(selection)
   for (let index = 0; index < pattern.patterns.length; index += 1) {
-    if (!matcher(value, pattern.patterns[index], branchSelection, options)) return false
+    if (!matcher(value, pattern.patterns[index], selection, options)) {
+      restoreSelection(selection, checkpoint)
+      return false
+    }
   }
-  commitSelection(selection, branchSelection)
   return true
 }
 

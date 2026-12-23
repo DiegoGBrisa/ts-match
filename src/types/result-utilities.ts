@@ -1,5 +1,41 @@
 import type { TsMatchTypeError } from './pattern-diagnostics.js'
 
+declare const _UNSET_RETURN_TYPE: unique symbol
+
+/** Internal sentinel distinguishing an unconstrained builder from `.returnType<unknown>()`. */
+export type UnsetReturnType = typeof _UNSET_RETURN_TYPE
+
+export type IsUnsetReturnType<TExpected> = 0 extends 1 & TExpected
+  ? false
+  : [TExpected] extends [UnsetReturnType]
+    ? [UnsetReturnType] extends [TExpected]
+      ? true
+      : false
+    : false
+
+export type ReturnTypeBound<TExpected> = IsUnsetReturnType<TExpected> extends true ? unknown : TExpected
+
+export type PromiseReturnTypeBound<TExpected> =
+  IsUnsetReturnType<TExpected> extends true ? unknown : TExpected | PromiseLike<TExpected>
+
+export type ExpectedBranchReturn<TExpected, TResult> = IsUnsetReturnType<TExpected> extends true ? TResult : TExpected
+
+export type ExpectedPromiseBranchReturn<TExpected, TResult> =
+  IsUnsetReturnType<TExpected> extends true ? TResult : TExpected | PromiseLike<TExpected>
+
+export type NextBranchOutput<TOutput, TExpected, TResult> =
+  IsUnsetReturnType<TExpected> extends true ? TOutput | TResult : TOutput | TExpected
+
+export type TerminalBranchOutput<TOutput, TExpected> =
+  IsUnsetReturnType<TExpected> extends true ? TOutput : TOutput | TExpected
+
+export type ReturnTypeCompatibilityArgument<TOutput, TResult> = [TOutput] extends [TResult]
+  ? unknown
+  : TsMatchTypeError<
+      'ts-match: returnType<T>() is incompatible with earlier branch return types. Call .returnType<T>() before adding branches or widen T to include earlier outputs.',
+      { readonly previousOutput: TOutput; readonly expected: TResult }
+    >
+
 /**
  * Compile-time diagnostic gate that rejects extra object-map keys.
  *

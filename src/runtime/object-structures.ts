@@ -232,7 +232,7 @@ function canonicalNumberKey(key: string): number | null {
  * @returns `true` when the key satisfies the key pattern.
  * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
  */
-function keyMatches(
+export function keyMatches(
   matcher: PatternMatcher,
   key: PropertyKey,
   pattern: unknown,

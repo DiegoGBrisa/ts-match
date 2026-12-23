@@ -149,12 +149,11 @@ export type AbsentObjectKey<TValue extends object, TKey extends keyof TValue> = 
   Omit<TValue, TKey> & { [K in keyof Pick<TValue, TKey>]?: never }
 >
 
-export type CoveredExactIntersection<TValue, TPatterns extends readonly unknown[]> = TPatterns extends readonly [
-  infer THead,
-  ...infer TTail,
-]
-  ? CoveredExactIntersection<CoveredExactValue<TValue, THead>, TTail>
-  : TValue
+export type CoveredExactIntersection<TValue, TPatterns extends readonly unknown[]> = TPatterns extends readonly []
+  ? TValue
+  : TPatterns extends readonly [infer THead, ...infer TTail]
+    ? CoveredExactIntersection<CoveredExactValue<TValue, THead>, TTail>
+    : never
 
 export type CoveredExactValue<TValue, TPattern> = TPattern extends WildcardPattern
   ? TValue

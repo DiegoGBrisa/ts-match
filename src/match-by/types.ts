@@ -1,16 +1,41 @@
 import type {
+  CaseMap,
   CasesEntry,
   CoveredByPath,
   Discriminant,
+  ExpectedBranchReturn,
+  ExpectedPromiseBranchReturn,
   ExtractByPath,
   GroupEntry,
+  IsUnsetReturnType,
   MatchByTagsArgument,
   ObjectCaseKeys,
   PathValue,
+  PromiseReturnTypeBound,
   PropertyPath,
+  ReturnTypeBound,
+  UnsetReturnType,
 } from '../types/index.js'
 import type { PromiseMatchByBuilder } from './promise-builder.js'
 import type { SyncMatchByBuilder } from './sync-builder.js'
+
+export type CaseMapBound<TValue, TPath extends PropertyPath, TTags, TExpected> =
+  IsUnsetReturnType<TExpected> extends true
+    ? CaseMap<TValue, TPath, TTags>
+    : {
+        [K in keyof CaseMap<TValue, TPath, TTags>]: (
+          value: Parameters<CaseMap<TValue, TPath, TTags>[K]>[0],
+        ) => ReturnTypeBound<TExpected>
+      }
+
+export type PromiseCaseMapBound<TValue, TPath extends PropertyPath, TTags, TExpected> =
+  IsUnsetReturnType<TExpected> extends true
+    ? CaseMap<TValue, TPath, TTags>
+    : {
+        [K in keyof CaseMap<TValue, TPath, TTags>]: (
+          value: Parameters<CaseMap<TValue, TPath, TTags>[K]>[0],
+        ) => PromiseReturnTypeBound<TExpected>
+      }
 
 export type AnyCaseHandler = (value: never) => unknown
 export type UnknownHandler = (value: unknown) => unknown
@@ -29,43 +54,51 @@ export type PathTagTuple<TValue, TPath extends PropertyPath> = readonly [
   ...PathTag<TValue, TPath>[],
 ]
 
-export type TupleCase<TValue, TPath extends PropertyPath> =
+export type TupleCase<TValue, TPath extends PropertyPath, TResultBound = unknown> =
   PathTag<TValue, TPath> extends infer TTag extends Discriminant
     ? TTag extends Discriminant
       ?
-          | readonly [TTag, (value: ExtractByPath<TValue, TPath, TTag>) => unknown]
-          | GroupEntry<readonly [TTag], (value: ExtractByPath<TValue, TPath, TTag>) => unknown>
+          | readonly [TTag, (value: ExtractByPath<TValue, TPath, TTag>) => TResultBound]
+          | GroupEntry<readonly [TTag], (value: ExtractByPath<TValue, TPath, TTag>) => TResultBound>
       : never
     : never
 
-export type GroupedTupleCase<TValue, TPath extends PropertyPath> =
+export type GroupedTupleCase<TValue, TPath extends PropertyPath, TResultBound = unknown> =
   | readonly [
       readonly [PathTag<TValue, TPath>, ...PathTag<TValue, TPath>[]],
-      (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => unknown,
+      (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => TResultBound,
     ]
   | readonly [
       readonly PathTag<TValue, TPath>[],
-      (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => unknown,
+      (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => TResultBound,
     ]
-  | GroupEntry<readonly Discriminant[], unknown>
-  | CasesEntry<(value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => unknown>
+  | GroupEntry<readonly Discriminant[], (value: never) => TResultBound>
+  | CasesEntry<(value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => TResultBound>
 
-export type AnyTupleCase<TValue, TPath extends PropertyPath> =
-  | TupleCase<TValue, TPath>
-  | GroupedTupleCase<TValue, TPath>
-export type AnyTupleCaseList<TValue, TPath extends PropertyPath> = readonly AnyTupleCase<TValue, TPath>[]
+export type AnyTupleCase<TValue, TPath extends PropertyPath, TResultBound = unknown> =
+  | TupleCase<TValue, TPath, TResultBound>
+  | GroupedTupleCase<TValue, TPath, TResultBound>
+export type AnyTupleCaseList<TValue, TPath extends PropertyPath, TResultBound = unknown> = readonly AnyTupleCase<
+  TValue,
+  TPath,
+  TResultBound
+>[]
 
 export type CompletionTupleTag<TValue, TPath extends PropertyPath> = PathTag<TValue, TPath>
-export type CompletionTupleCase<TValue, TPath extends PropertyPath> =
+export type CompletionTupleCase<TValue, TPath extends PropertyPath, TResultBound = unknown> =
   | readonly [
       CompletionTupleTag<TValue, TPath>,
-      (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => unknown,
+      (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => TResultBound,
     ]
   | readonly [
       readonly [CompletionTupleTag<TValue, TPath>, ...CompletionTupleTag<TValue, TPath>[]],
-      (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => unknown,
+      (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => TResultBound,
     ]
-export type CompletionTupleCaseList<TValue, TPath extends PropertyPath> = readonly CompletionTupleCase<TValue, TPath>[]
+export type CompletionTupleCaseList<
+  TValue,
+  TPath extends PropertyPath,
+  TResultBound = unknown,
+> = readonly CompletionTupleCase<TValue, TPath, TResultBound>[]
 
 export type TupleEntryTag<TValue, TPath extends PropertyPath> =
   | PathTag<TValue, TPath>
@@ -88,8 +121,9 @@ export type TupleEntryArguments<
   TValue,
   TPath extends PropertyPath,
   TTagEntries extends readonly TupleEntryTag<TValue, TPath>[],
+  TResultBound = unknown,
 > = {
-  readonly [K in keyof TTagEntries]: TupleEntryArgument<TValue, TPath, TTagEntries[K], unknown>
+  readonly [K in keyof TTagEntries]: TupleEntryArgument<TValue, TPath, TTagEntries[K], TResultBound>
 }
 
 export type StaticGroupedTupleEntry<
@@ -121,13 +155,10 @@ export type DiagnosticTupleEntryArguments<
   TValue,
   TPath extends PropertyPath,
   TTagEntries extends readonly DiagnosticTupleEntryTag[],
+  TResultBound = unknown,
 > = {
-  readonly [K in keyof TTagEntries]: DiagnosticTupleEntryArgument<TValue, TPath, TTagEntries[K], unknown>
+  readonly [K in keyof TTagEntries]: DiagnosticTupleEntryArgument<TValue, TPath, TTagEntries[K], TResultBound>
 }
-
-export type DiagnosticTupleCaseList<TValue, TPath extends PropertyPath> = readonly CasesEntry<
-  (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => unknown
->[]
 
 export type TupleEntryListTags<TTagEntries extends readonly unknown[]> = TTagEntries[number] extends infer TEntryTag
   ? TEntryTag extends readonly Discriminant[]
@@ -137,33 +168,51 @@ export type TupleEntryListTags<TTagEntries extends readonly unknown[]> = TTagEnt
       : never
   : never
 
-export type CaseBuilder<TValue, TPath extends PropertyPath> = {
-  <const TTags extends PathTagTuple<TValue, TPath>, const TResult>(
-    ...args: [...tags: TTags, handler: (value: ExtractByPath<TValue, TPath, TTags[number]>) => TResult]
+type CaseBuilderReturn<TExpected, TPromise extends boolean, TResult> = TPromise extends true
+  ? ExpectedPromiseBranchReturn<TExpected, TResult>
+  : ExpectedBranchReturn<TExpected, TResult>
+
+export type CaseBuilder<
+  TValue,
+  TPath extends PropertyPath,
+  TExpected = UnsetReturnType,
+  TPromise extends boolean = false,
+> = {
+  <const TTags extends PathTagTuple<TValue, TPath>, const TResult = never>(
+    ...args: [
+      ...tags: TTags,
+      handler: (value: ExtractByPath<TValue, TPath, TTags[number]>) => CaseBuilderReturn<TExpected, TPromise, TResult>,
+    ]
   ): GroupEntry<TTags, (value: ExtractByPath<TValue, TPath, TTags[number]>) => TResult>
 
-  <const TTags extends PathTagTuple<TValue, TPath>, const TResult>(
+  <const TTags extends PathTagTuple<TValue, TPath>, const TResult = never>(
     tags: TTags & readonly [PathTag<TValue, TPath>, ...PathTag<TValue, TPath>[]],
-    handler: (value: ExtractByPath<TValue, TPath, TTags[number]>) => TResult,
+    handler: (value: ExtractByPath<TValue, TPath, TTags[number]>) => CaseBuilderReturn<TExpected, TPromise, TResult>,
   ): GroupEntry<TTags, (value: ExtractByPath<TValue, TPath, TTags[number]>) => TResult>
 
-  <const TResult>(
+  <const TResult = never>(
     tags: readonly PathTag<TValue, TPath>[],
-    handler: (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => TResult,
+    handler: (
+      value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>,
+    ) => CaseBuilderReturn<TExpected, TPromise, TResult>,
   ): GroupEntry<
     readonly PathTag<TValue, TPath>[],
     (value: ExtractByPath<TValue, TPath, PathTag<TValue, TPath>>) => TResult
   >
 
-  <const TTags extends readonly [Discriminant, ...Discriminant[]], const TResult>(
+  <const TTags extends readonly [Discriminant, ...Discriminant[]], const TResult = never>(
     ...args:
       | [
           ...tags: MatchByTagsArgument<TValue, TPath, TTags>,
-          handler: (value: ExtractByPath<TValue, TPath, TTags[number]>) => TResult,
+          handler: (
+            value: ExtractByPath<TValue, TPath, TTags[number]>,
+          ) => CaseBuilderReturn<TExpected, TPromise, TResult>,
         ]
       | [
           tags: TTags & MatchByTagsArgument<TValue, TPath, TTags>,
-          handler: (value: ExtractByPath<TValue, TPath, TTags[number]>) => TResult,
+          handler: (
+            value: ExtractByPath<TValue, TPath, TTags[number]>,
+          ) => CaseBuilderReturn<TExpected, TPromise, TResult>,
         ]
   ): GroupEntry<TTags, (value: ExtractByPath<TValue, TPath, TTags[number]>) => TResult>
 }
@@ -222,6 +271,7 @@ export type MatchByBuilder<
   TRemaining,
   TOutput,
   TPromise extends boolean,
+  TExpected = UnsetReturnType,
 > = TPromise extends true
-  ? PromiseMatchByBuilder<TValue, TPath, TRemaining, TOutput>
-  : SyncMatchByBuilder<TValue, TPath, TRemaining, TOutput>
+  ? PromiseMatchByBuilder<TValue, TPath, TRemaining, TOutput, TExpected>
+  : SyncMatchByBuilder<TValue, TPath, TRemaining, TOutput, TExpected>

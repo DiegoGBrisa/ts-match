@@ -85,3 +85,15 @@ matchBy
   .promise(Promise.resolve(event), 'type')
   .with('open', (value) => value.payload.id)
   .exhaustive()
+
+// Intended diagnostic: ts-match says matchBy.handler is not exhaustive.
+matchBy
+  .handler<Event>()('type')
+  .with('open', (value) => value.payload.id)
+  .exhaustive()
+
+// Intended diagnostic: ts-match says returnType<T>() on matchBy is incompatible with earlier branch outputs.
+matchBy(event, 'type')
+  .with('open', () => 42)
+  .returnType<string>()
+  .otherwise(() => 'fallback')

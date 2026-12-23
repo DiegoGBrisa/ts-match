@@ -20,6 +20,58 @@ function isHandlerFunction(value: unknown): value is UnknownHandler {
   return typeof value === 'function'
 }
 
+function snapshotCaseMapTable(caseMap: IndexableObject): Map<PropertyKey, UnknownHandler> {
+  const table = new Map<PropertyKey, UnknownHandler>()
+  for (const key in caseMap) {
+    if (!Object.prototype.hasOwnProperty.call(caseMap, key)) continue
+    const handler = caseMap[key]
+    if (!isHandlerFunction(handler)) {
+      throw new TypeError(`matchBy case "${key}" must be a function.`)
+    }
+    table.set(key, handler)
+  }
+  const symbolKeys = Object.getOwnPropertySymbols(caseMap)
+  for (let index = 0; index < symbolKeys.length; index += 1) {
+    const symbolKey = symbolKeys[index]
+    if (symbolKey === undefined || !Object.prototype.propertyIsEnumerable.call(caseMap, symbolKey)) continue
+    const handler = caseMap[symbolKey]
+    if (!isHandlerFunction(handler)) {
+      throw new TypeError(`matchBy case "${String(symbolKey)}" must be a function.`)
+    }
+    table.set(symbolKey, handler)
+  }
+  return table
+}
+
+function freezeCaseMapTable(table: Map<PropertyKey, UnknownHandler>): IndexableObject {
+  const snapshot: Record<PropertyKey, UnknownHandler> = {}
+  for (const [key, handler] of table) {
+    Object.defineProperty(snapshot, key, {
+      configurable: true,
+      enumerable: true,
+      value: handler,
+      writable: false,
+    })
+  }
+  return Object.freeze(snapshot)
+}
+
+function isPlainCaseMapInput(value: unknown): value is IndexableObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function snapshotPath(path: PropertyPath): PropertyPath {
+  return typeof path === 'string' ? path : [...path]
+}
+
+function snapshotNormalizedCases(cases: readonly RuntimeTagCase[]): readonly RuntimeTagCase[] {
+  return cases.map((item) => {
+    if (item.map) return { map: freezeCaseMapTable(snapshotCaseMapTable(item.map)) }
+    if (item.tags) return { ...item, tags: [...item.tags] }
+    return item
+  })
+}
+
 function hasObjectMapOrPredicate(cases: readonly RuntimeTagCase[]) {
   for (let index = 0; index < cases.length; index += 1) {
     const item = cases[index]
@@ -84,7 +136,7 @@ function compilePathHandler(
   return (value: unknown) => evaluate(value, path, cases, exhaustive, fallback)
 }
 
-function compileSingleObjectMapHandler(path: PropertyPath, caseMap: Record<PropertyKey, unknown>) {
+function compileSingleObjectMapHandler(path: PropertyPath, table: Map<PropertyKey, UnknownHandler>) {
   const formattedPath = pathToString(path)
   const isDirectKey = typeof path === 'string' && path.indexOf('.') === -1
 
@@ -100,28 +152,32 @@ function compileSingleObjectMapHandler(path: PropertyPath, caseMap: Record<Prope
         : typeof tag === 'string' || typeof tag === 'number' || typeof tag === 'boolean'
           ? String(tag)
           : undefined
-    if (key !== undefined && Object.prototype.hasOwnProperty.call(caseMap, key)) {
-      const handler = caseMap[key]
-      if (isHandlerFunction(handler)) return handler(value)
+    if (key !== undefined) {
+      const handler = table.get(key)
+      if (handler !== undefined) return handler(value)
     }
     throw new NonExhaustiveMatchError(value, { matcher: 'matchBy', path: formattedPath, tag })
   }
 }
 
 export class SyncMatchByHandlerBuilderImpl {
+  private readonly path: PropertyPath
+
   constructor(
-    private readonly path: PropertyPath,
+    path: PropertyPath,
     private readonly handled: readonly RuntimeTagCase[],
-  ) {}
+  ) {
+    this.path = snapshotPath(path)
+  }
 
   with(...args: readonly unknown[]): unknown {
-    const next = normalizeWithArgs(args, 'matchBy(...).with(...)')
+    const next = normalizeWithArgs(args, 'matchBy.handler(...).with(...)')
     return new SyncMatchByHandlerBuilderImpl(this.path, appendCases(this.handled, [next]))
   }
 
   when(predicate: unknown, handler: unknown): unknown {
-    assertPredicate(predicate, 'matchBy(...).when(...) predicate')
-    assertFunction(handler, 'matchBy(...).when(...) handler')
+    assertPredicate(predicate, 'matchBy.handler(...).when(...) predicate')
+    assertFunction(handler, 'matchBy.handler(...).when(...) handler')
     return new SyncMatchByHandlerBuilderImpl(this.path, appendCases(this.handled, [{ predicate, handler }]))
   }
 
@@ -130,21 +186,31 @@ export class SyncMatchByHandlerBuilderImpl {
   }
 
   cases(handlersOrEntries: unknown): (value: unknown) => unknown {
-    const normalized = normalizeCaseInput(handlersOrEntries)
-    if (this.handled.length === 0 && normalized.length === 1) {
-      const only = normalized[0]
-      if (only?.map) return compileSingleObjectMapHandler(this.path, only.map)
+    if (isPlainCaseMapInput(handlersOrEntries)) {
+      const table = snapshotCaseMapTable(handlersOrEntries)
+      if (this.handled.length === 0) return compileSingleObjectMapHandler(this.path, table)
+      return compilePathHandler(
+        this.path,
+        appendCases(this.handled, [{ map: freezeCaseMapTable(table) }]),
+        true,
+        undefined,
+      )
     }
+    const normalized = snapshotNormalizedCases(normalizeCaseInput(handlersOrEntries))
     return compilePathHandler(this.path, appendCases(this.handled, normalized), true, undefined)
   }
 
   partial(handlersOrEntries: unknown): unknown {
-    const normalized = normalizeCaseInput(handlersOrEntries)
+    if (isPlainCaseMapInput(handlersOrEntries)) {
+      const snapshot = freezeCaseMapTable(snapshotCaseMapTable(handlersOrEntries))
+      return new SyncMatchByHandlerBuilderImpl(this.path, appendCases(this.handled, [{ map: snapshot }]))
+    }
+    const normalized = snapshotNormalizedCases(normalizeCaseInput(handlersOrEntries))
     return new SyncMatchByHandlerBuilderImpl(this.path, appendCases(this.handled, normalized))
   }
 
   otherwise(handler: unknown): (value: unknown) => unknown {
-    assertFunction(handler, 'matchBy(...).otherwise(...) handler')
+    assertFunction(handler, 'matchBy.handler(...).otherwise(...) handler')
     return compilePathHandler(this.path, this.handled, false, handler)
   }
 

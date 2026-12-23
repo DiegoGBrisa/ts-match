@@ -43,6 +43,10 @@ const expectedFragments: readonly ExpectedFragment[] = [
   { description: 'exclude selection', text: 'ts-match: P.exclude(pattern) cannot contain P.select(...)' },
   { description: 'invalid selection structure', text: 'ts-match: invalid P.select(...) usage' },
   { description: 'invalid collection capture structure', text: 'ts-match: invalid P.collect(...) usage' },
+  {
+    description: 'incompatible returnType constraint',
+    text: 'ts-match: returnType<T>() is incompatible with earlier branch return types',
+  },
   { description: 'predicate return type', text: "Type 'number' is not assignable to type 'boolean'" },
 ]
 

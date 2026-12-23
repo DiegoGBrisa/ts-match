@@ -17,6 +17,67 @@ export interface SelectionState {
 }
 
 /**
+ * Lightweight rollback point for speculative matching inside `P.intersection(...)`.
+ *
+ * Records existing capture keys and collected array lengths in O(# capture keys)
+ * rather than copying collected arrays, keeping `P.array(P.intersection(..., P.collect(...)))`
+ * linear in array length.
+ */
+export interface SelectionCheckpoint {
+  readonly mode: SelectionMode
+  readonly anonymous: unknown
+  readonly named: Record<PropertyKey, unknown> | undefined
+  readonly namedKeys: readonly PropertyKey[] | undefined
+  readonly collected: Record<PropertyKey, unknown[]> | undefined
+  readonly collectedLengths: readonly (readonly [PropertyKey, number])[] | undefined
+}
+
+export function checkpointSelection(selection: SelectionState): SelectionCheckpoint {
+  const namedKeys = selection.named ? Reflect.ownKeys(selection.named) : undefined
+  let collectedLengths: (readonly [PropertyKey, number])[] | undefined
+  if (selection.collected) {
+    collectedLengths = []
+    for (const key of Reflect.ownKeys(selection.collected)) {
+      const values = selection.collected[key]
+      if (values) collectedLengths.push([key, values.length])
+    }
+  }
+  return {
+    mode: selection.mode,
+    anonymous: selection.anonymous,
+    named: selection.named,
+    namedKeys,
+    collected: selection.collected,
+    collectedLengths,
+  }
+}
+
+export function restoreSelection(selection: SelectionState, checkpoint: SelectionCheckpoint) {
+  selection.mode = checkpoint.mode
+  selection.anonymous = checkpoint.anonymous
+  selection.named = checkpoint.named
+  if (checkpoint.named && checkpoint.namedKeys) {
+    const allowedNamed = new Set(checkpoint.namedKeys)
+    for (const key of Reflect.ownKeys(checkpoint.named)) {
+      if (!allowedNamed.has(key)) Reflect.deleteProperty(checkpoint.named, key)
+    }
+  }
+  selection.collected = checkpoint.collected
+  if (checkpoint.collected && checkpoint.collectedLengths) {
+    const lengths = new Map<PropertyKey, number>(checkpoint.collectedLengths)
+    for (const key of Reflect.ownKeys(checkpoint.collected)) {
+      const savedLength = lengths.get(key)
+      if (savedLength === undefined) {
+        Reflect.deleteProperty(checkpoint.collected, key)
+      } else {
+        const values = checkpoint.collected[key]
+        if (values) values.length = savedLength
+      }
+    }
+  }
+}
+
+/**
  * Copies capture state before trying an alternative branch.
  *
  * Union patterns need speculative selection so a failed alternative does not leak

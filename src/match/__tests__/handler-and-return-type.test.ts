@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { match, NonExhaustiveMatchError, P } from '../../index.js'
+import { isMatching, match, NonExhaustiveMatchError, P } from '../../index.js'
 
 describe('match.handler and returnType', () => {
   it('compiles reusable exhaustive and fallback handlers with match.handler<T>()', () => {
@@ -57,5 +57,56 @@ describe('match.handler and returnType', () => {
       .exhaustive()
 
     expect(asyncResult).toBe('ok')
+  })
+
+  it('does not cache stale validation or captures across mutable child patterns and handles function patterns safely', () => {
+    const child: Record<string, unknown> = { id: P.string }
+    const arrayPattern = P.array(child)
+    const guarded = isMatching(arrayPattern)
+
+    expect(guarded([{ id: 'ok' }])).toBe(true)
+    child['id'] = P.select('id', P.string)
+    expect(() => guarded([{ id: 'ok' }])).toThrow(TypeError)
+
+    const excludeChild: Record<string, unknown> = { ok: true }
+    const excludePattern = P.exclude(excludeChild)
+    expect(isMatching(excludePattern, { ok: false })).toBe(true)
+    excludeChild['ok'] = P.select()
+    expect(() => isMatching(excludePattern, { ok: false })).toThrow(TypeError)
+
+    function sampleFn() {
+      return 1
+    }
+    expect(
+      match<unknown>(123)
+        .with(sampleFn, () => 'matched-fn')
+        .otherwise(() => 'no-match'),
+    ).toBe('no-match')
+    expect(isMatching(sampleFn, 123)).toBe(false)
+
+    const cyclic: { self?: unknown } = {}
+    cyclic.self = cyclic
+    const cyclicPattern: unknown = cyclic
+    expect(isMatching(cyclicPattern, 123)).toBe(false)
+
+    // Frozen object with dynamic getter must never be cached as deeply immutable
+    let returnSelect = false
+    const frozenGetterObj: Record<string, unknown> = Object.freeze({
+      get x() {
+        return returnSelect ? P.select('x') : P.string
+      },
+    })
+    const getterGuard = isMatching(P.array(frozenGetterObj))
+    expect(getterGuard([{ x: 'hi' }])).toBe(true)
+    returnSelect = true
+    expect(() => getterGuard([{ x: 'hi' }])).toThrow(TypeError)
+
+    // Function object with attached capture property works consistently with matchesPattern
+    const fnPat = Object.assign(() => undefined, { tag: P.select('tag', P.string) })
+    const fnVal = Object.assign(() => undefined, { tag: 'picked' })
+    const fnCaptured = match<unknown>(fnVal)
+      .with(fnPat, (captured) => captured)
+      .otherwise(() => 'miss')
+    expect(fnCaptured).toEqual({ tag: 'picked' })
   })
 })

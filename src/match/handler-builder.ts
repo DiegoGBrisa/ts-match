@@ -1,11 +1,16 @@
 import type {
   BuiltInPattern,
+  ExpectedBranchReturn,
   HandlerInput,
   MatchPatternArgument,
   MatchPatternSuggestion,
+  NextBranchOutput,
   NonExhaustiveMatchArgument,
   RemainingAfterPattern,
   RemainingAfterPatterns,
+  ReturnTypeCompatibilityArgument,
+  TerminalBranchOutput,
+  UnsetReturnType,
 } from '../types/index.js'
 
 type NoInferValue<T> = [T][T extends unknown ? 0 : never]
@@ -20,41 +25,43 @@ type SuggestedPatternArgs<TPatterns extends readonly unknown[]> = {
   readonly [K in keyof TPatterns]: SuggestedPattern<TPatterns[K]>
 }
 
-type NextOutput<TOutput, TExpected, TResult> = [unknown] extends [TExpected] ? TOutput | TResult : TExpected
-type TerminalOutput<TOutput, TExpected> = [unknown] extends [TExpected] ? TOutput : TExpected
-
 /**
  * Reusable synchronous matcher builder returned by `match.handler<TValue>()`.
  *
  * Terminal methods (`.exhaustive()` and `.otherwise(...)`) compile the branch
  * chain once and return a reusable `(value: TValue) => TOutput` function with
- * full contextual handler inference and zero per-call builder allocation.
+ * full contextual handler inference and no per-call builder allocation.
  */
-export interface SyncMatchHandlerBuilder<TValue, TRemaining, TOutput, TExpected = unknown> {
+export interface SyncMatchHandlerBuilder<TValue, TRemaining, TOutput, TExpected = UnsetReturnType> {
   /**
    * Constrains all subsequent branch handlers and the compiled function return type to `TResult`.
+   *
+   * Earlier branch outputs must already be assignable to `TResult`.
    */
-  returnType<TResult>(): SyncMatchHandlerBuilder<TValue, TRemaining, TOutput, TResult>
+  returnType<TResult>(
+    this: SyncMatchHandlerBuilder<TValue, TRemaining, TOutput, TExpected> &
+      ReturnTypeCompatibilityArgument<TOutput, TResult>,
+  ): SyncMatchHandlerBuilder<TValue, TRemaining, TOutput, TResult>
 
   /** Adds one structural pattern branch to the compiled matcher. */
-  with<const TPattern extends MatchPatternSuggestion<TRemaining>, const TResult extends TExpected>(
+  with<const TPattern extends MatchPatternSuggestion<TRemaining>, const TResult = never>(
     pattern: SuggestedPattern<TPattern>,
-    handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
+    handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => ExpectedBranchReturn<TExpected, TResult>,
   ): SyncMatchHandlerBuilder<
     TValue,
     RemainingAfterPattern<TRemaining, TPattern>,
-    NextOutput<TOutput, TExpected, TResult>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
 
   /** Adds one validated structural pattern branch, including `P.*` helpers. */
-  with<const TPattern, const TResult extends TExpected>(
+  with<const TPattern, const TResult = never>(
     pattern: TPattern & MatchPatternArgument<TRemaining, TPattern>,
-    handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => TResult,
+    handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => ExpectedBranchReturn<TExpected, TResult>,
   ): SyncMatchHandlerBuilder<
     TValue,
     RemainingAfterPattern<TRemaining, TPattern>,
-    NextOutput<TOutput, TExpected, TResult>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
 
@@ -65,56 +72,61 @@ export interface SyncMatchHandlerBuilder<TValue, TRemaining, TOutput, TExpected 
       MatchPatternSuggestion<TRemaining>,
       ...MatchPatternSuggestion<TRemaining>[],
     ],
-    const TResult extends TExpected,
+    const TResult = never,
   >(
     ...args: [
       ...patterns: SuggestedPatternArgs<TPatterns>,
-      handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
+      handler: (
+        value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>,
+      ) => ExpectedBranchReturn<TExpected, TResult>,
     ]
   ): SyncMatchHandlerBuilder<
     TValue,
     RemainingAfterPatterns<TRemaining, TPatterns[number]>,
-    NextOutput<TOutput, TExpected, TResult>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
 
   /** Adds several validated structural patterns sharing one handler. */
-  with<const TPatterns extends readonly [unknown, unknown, ...unknown[]], const TResult extends TExpected>(
+  with<const TPatterns extends readonly [unknown, unknown, ...unknown[]], const TResult = never>(
     ...args: [
       ...patterns: MatchPatternArgs<TRemaining, TPatterns>,
-      handler: (value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>) => TResult,
+      handler: (
+        value: HandlerInput<TRemaining, NoInferValue<TPatterns[number]>>,
+      ) => ExpectedBranchReturn<TExpected, TResult>,
     ]
   ): SyncMatchHandlerBuilder<
     TValue,
     RemainingAfterPatterns<TRemaining, TPatterns[number]>,
-    NextOutput<TOutput, TExpected, TResult>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
     TExpected
   >
 
   /** Adds a type-guard predicate branch to the compiled matcher. */
-  when<TGuarded extends TRemaining, const TResult extends TExpected>(
+  when<TGuarded extends TRemaining, const TResult = never>(
     predicate: (value: TRemaining) => value is TGuarded,
-    handler: (value: TGuarded) => TResult,
-  ): SyncMatchHandlerBuilder<TValue, Exclude<TRemaining, TGuarded>, NextOutput<TOutput, TExpected, TResult>, TExpected>
+    handler: (value: TGuarded) => ExpectedBranchReturn<TExpected, TResult>,
+  ): SyncMatchHandlerBuilder<
+    TValue,
+    Exclude<TRemaining, TGuarded>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
 
   /** Adds a boolean predicate branch to the compiled matcher. */
-  when<const TResult extends TExpected>(
+  when<const TResult = never>(
     predicate: (value: TRemaining) => boolean,
-    handler: (value: TRemaining) => TResult,
-  ): SyncMatchHandlerBuilder<TValue, TRemaining, NextOutput<TOutput, TExpected, TResult>, TExpected>
+    handler: (value: TRemaining) => ExpectedBranchReturn<TExpected, TResult>,
+  ): SyncMatchHandlerBuilder<TValue, TRemaining, NextBranchOutput<TOutput, TExpected, TResult>, TExpected>
 
-  /**
-   * Compiles the matcher with an explicit fallback into a reusable function.
-   */
-  otherwise<const TResult extends TExpected>(
-    handler: (value: TRemaining) => TResult,
-  ): (value: TValue) => NextOutput<TOutput, TExpected, TResult>
+  /** Compiles the matcher with an explicit fallback into a reusable function. */
+  otherwise<const TResult = never>(
+    handler: (value: TRemaining) => ExpectedBranchReturn<TExpected, TResult>,
+  ): (value: TValue) => NextBranchOutput<TOutput, TExpected, TResult>
 
-  /**
-   * Compiles an exhaustive matcher into a reusable function.
-   */
+  /** Compiles an exhaustive matcher into a reusable function. */
   exhaustive(
     this: SyncMatchHandlerBuilder<TValue, TRemaining, TOutput, TExpected> &
       NonExhaustiveMatchArgument<TRemaining, 'match.handler'>,
-  ): (value: TValue) => TerminalOutput<TOutput, TExpected>
+  ): (value: TValue) => TerminalBranchOutput<TOutput, TExpected>
 }

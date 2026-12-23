@@ -1,5 +1,8 @@
-import { match, P } from '../../src/index.js'
-import type { TemporalInstantValue } from '../../src/index.js'
+import { match, matchBy, P, pIntersection } from '../../src/index.js'
+import type { IntersectionPattern, TemporalInstantValue } from '../../src/index.js'
+import type { PatternMismatchMetadata } from '../../src/errors/index.js'
+import type { SyncMatchHandlerBuilder } from '../../src/match/index.js'
+import type { MatchByHandlerFactory, SyncMatchByHandlerBuilder } from '../../src/match-by/index.js'
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 type Expect<T extends true> = T
@@ -226,3 +229,45 @@ const _unknownFalsyResult = match(unknownFalsyValue)
   })
   .otherwise(() => 'other')
 type _unknownFalsy = Expect<Equal<typeof _unknownFalsyResult, number | false | 0n | '' | null | undefined | 'other'>>
+
+// New v1.x additive API public type checks: P.intersection, .returnType, match.handler, matchBy.handler, matchBy.when
+const _intersectionPattern = pIntersection({ a: P.string }, { b: P.number })
+type _intersectionPatternType = Expect<
+  Equal<
+    typeof _intersectionPattern,
+    IntersectionPattern<readonly [{ readonly a: typeof P.string }, { readonly b: typeof P.number }]>
+  >
+>
+
+const compiledMatchHandler = match
+  .handler<Result>()
+  .returnType<string>()
+  .with({ type: 'success' }, (value) => value.data)
+  .with({ type: 'error' }, (value) => value.message)
+  .with({ type: 'idle' }, () => 'idle')
+  .exhaustive()
+type _compiledMatchHandlerType = Expect<Equal<typeof compiledMatchHandler, (value: Result) => string>>
+void compiledMatchHandler
+
+const compiledMatchByHandler = matchBy
+  .handler<Result>()('type')
+  .returnType<string>()
+  .when(
+    (value) => value.type === 'success' && value.count > 0,
+    () => 'positive-success',
+  )
+  .with('success', (value) => value.data)
+  .with('error', (value) => value.message)
+  .with('idle', () => 'idle')
+  .exhaustive()
+type _compiledMatchByHandlerType = Expect<Equal<typeof compiledMatchByHandler, (value: Result) => string>>
+void compiledMatchByHandler
+
+type _exportedBuilderTypes = [
+  SyncMatchHandlerBuilder<Result, Result, never>,
+  SyncMatchByHandlerBuilder<Result, 'type', Result, never>,
+  MatchByHandlerFactory<Result>,
+  PatternMismatchMetadata,
+]
+declare const _keepExportedBuilderTypes: _exportedBuilderTypes
+void _keepExportedBuilderTypes

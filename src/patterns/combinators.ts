@@ -39,7 +39,7 @@ export function pUnion<const TPatterns extends readonly [unknown, ...unknown[]]>
 ): UnionPattern<TPatterns>
 export function pUnion(...patterns: readonly [unknown, ...unknown[]]): UnionPattern<readonly [unknown, ...unknown[]]> {
   if (patterns.length === 0) throw new TypeError('P.union(...) requires at least one pattern.')
-  return freezePattern({ [PATTERN_TOKEN]: 'union', patterns })
+  return freezePattern({ [PATTERN_TOKEN]: 'union', patterns: Object.freeze([...patterns]) })
 }
 
 /**
@@ -67,7 +67,7 @@ export function pIntersection(
   ...patterns: readonly [unknown, ...unknown[]]
 ): IntersectionPattern<readonly [unknown, ...unknown[]]> {
   if (patterns.length === 0) throw new TypeError('P.intersection(...) requires at least one pattern.')
-  return freezePattern({ [PATTERN_TOKEN]: 'intersection', patterns })
+  return freezePattern({ [PATTERN_TOKEN]: 'intersection', patterns: Object.freeze([...patterns]) })
 }
 
 /**

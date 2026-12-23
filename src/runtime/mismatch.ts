@@ -10,10 +10,11 @@ import {
   NORMAL_OPTIONS,
   ownPatternKeys,
   readProperty,
+  repeatedOptions,
   type IndexableObject,
   type MatchOptions,
 } from './core.js'
-import type { PatternMatcher } from './object-structures.js'
+import { keyMatches, type PatternMatcher } from './object-structures.js'
 
 export interface MismatchDetail {
   readonly mismatchPath: string
@@ -134,8 +135,9 @@ function describeArrayMismatch(
   if (requireNonEmpty && value.length === 0) {
     return { mismatchPath: path, reason: 'expected non-empty array, received []' }
   }
+  const itemOptions = repeatedOptions(options)
   for (let index = 0; index < value.length; index += 1) {
-    const nested = findMismatch(matcher, value[index], itemPattern, appendIndexPath(path, index), options)
+    const nested = findMismatch(matcher, value[index], itemPattern, appendIndexPath(path, index), itemOptions)
     if (nested) return nested
   }
   return defaultMismatch(path, itemPattern, value)
@@ -155,15 +157,64 @@ function describeRecordMismatch(
   if (requireNonEmpty && keys.length === 0) {
     return { mismatchPath: path, reason: 'expected non-empty record, received {}' }
   }
+  const entryOptions = repeatedOptions(options)
   for (const key of keys) {
     const keyPath = appendPropertyPath(path, key)
-    if (!matcher(key, keyPattern, undefined, options)) {
+    if (!keyMatches(matcher, key, keyPattern, undefined, entryOptions)) {
       return { mismatchPath: keyPath, reason: `record key did not match ${preview(keyPattern)}` }
     }
-    const nested = findMismatch(matcher, readProperty(value, key), valuePattern, keyPath, options)
+    const nested = findMismatch(matcher, readProperty(value, key), valuePattern, keyPath, entryOptions)
     if (nested) return nested
   }
   return defaultMismatch(path, valuePattern, value)
+}
+
+function describeMapOrSetMismatch(
+  value: unknown,
+  pattern: BuiltInPattern,
+  path: string,
+  options: MatchOptions,
+): MismatchDetail | undefined {
+  const kind = pattern[PATTERN_TOKEN]
+  if (kind === 'map') {
+    if (!(value instanceof Map)) return { mismatchPath: path, reason: `expected Map, received ${preview(value)}` }
+    if (options.exact && pattern.mode === 'entries' && value.size > pattern.entries.length) {
+      return {
+        mismatchPath: path,
+        reason: `unexpected extra Map entries in P.exact(...) pattern (expected ${String(pattern.entries.length)}, received ${String(value.size)})`,
+      }
+    }
+    return defaultMismatch(path, pattern, value)
+  }
+  if (kind === 'set') {
+    if (!(value instanceof Set)) return { mismatchPath: path, reason: `expected Set, received ${preview(value)}` }
+    if (options.exact && pattern.mode === 'values' && value.size > pattern.values.length) {
+      return {
+        mismatchPath: path,
+        reason: `unexpected extra Set values in P.exact(...) pattern (expected ${String(pattern.values.length)}, received ${String(value.size)})`,
+      }
+    }
+    return defaultMismatch(path, pattern, value)
+  }
+  return undefined
+}
+
+function describeContainerMismatch(
+  matcher: PatternMatcher,
+  value: unknown,
+  pattern: BuiltInPattern,
+  path: string,
+  options: MatchOptions,
+): MismatchDetail | undefined {
+  const kind = pattern[PATTERN_TOKEN]
+  if (kind === 'array') return describeArrayMismatch(matcher, value, pattern.item, false, path, options)
+  if (kind === 'non-empty-array') return describeArrayMismatch(matcher, value, pattern.item, true, path, options)
+  if (kind === 'tuple') return describeTupleMismatch(matcher, value, pattern.items, path, options)
+  if (kind === 'record') return describeRecordMismatch(matcher, value, pattern.key, pattern.value, false, path, options)
+  if (kind === 'non-empty-record') {
+    return describeRecordMismatch(matcher, value, pattern.key, pattern.value, true, path, options)
+  }
+  return describeMapOrSetMismatch(value, pattern, path, options)
 }
 
 function describeBuiltInMismatch(
@@ -174,20 +225,21 @@ function describeBuiltInMismatch(
   options: MatchOptions,
 ): MismatchDetail {
   const kind = pattern[PATTERN_TOKEN]
-  if (kind === 'exact') return describeMismatchAt(matcher, value, pattern.pattern, path, exactOptions(options))
+  if (kind === 'exact') {
+    const inner = describeMismatchAt(matcher, value, pattern.pattern, path, exactOptions(options))
+    if (inner.mismatchPath === path && inner.reason === defaultMismatch(path, pattern.pattern, value).reason) {
+      return defaultMismatch(path, pattern, value)
+    }
+    return inner
+  }
   if (kind === 'optional') {
     return value === undefined
       ? defaultMismatch(path, pattern, value)
       : describeMismatchAt(matcher, value, pattern.pattern, path, options)
   }
   if (kind === 'select' || kind === 'collect') return describeMismatchAt(matcher, value, pattern.pattern, path, options)
-  if (kind === 'array') return describeArrayMismatch(matcher, value, pattern.item, false, path, options)
-  if (kind === 'non-empty-array') return describeArrayMismatch(matcher, value, pattern.item, true, path, options)
-  if (kind === 'tuple') return describeTupleMismatch(matcher, value, pattern.items, path, options)
-  if (kind === 'record') return describeRecordMismatch(matcher, value, pattern.key, pattern.value, false, path, options)
-  if (kind === 'non-empty-record') {
-    return describeRecordMismatch(matcher, value, pattern.key, pattern.value, true, path, options)
-  }
+  const container = describeContainerMismatch(matcher, value, pattern, path, options)
+  if (container) return container
   if (kind === 'intersection') {
     for (const member of pattern.patterns) {
       const nested = findMismatch(matcher, value, member, path, options)
@@ -206,7 +258,9 @@ function describeMismatchAt(
 ): MismatchDetail {
   if (isPattern(pattern)) return describeBuiltInMismatch(matcher, value, pattern, path, options)
   if (Array.isArray(pattern)) return describeTupleMismatch(matcher, value, pattern, path, options)
-  if (isObject(pattern)) return describeObjectMismatch(matcher, value, pattern, path, options)
+  if (isObject(pattern) && typeof pattern !== 'function') {
+    return describeObjectMismatch(matcher, value, pattern, path, options)
+  }
   return defaultMismatch(path, pattern, value)
 }
 

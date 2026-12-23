@@ -1,6 +1,6 @@
 import { NORMAL_OPTIONS, isObject, isPattern, type MatchOptions } from './core.js'
 import { selectedPayload, type SelectionState } from './selection.js'
-import { hasAnyCapture } from './pattern-cache.js'
+import { getPatternCaptureSummary, hasAnyCapture, isDeeplyImmutableBuiltIn } from './pattern-cache.js'
 import { validatePatternCaptureUsage } from './selection-rules.js'
 import { matchBuiltInPattern } from './built-ins.js'
 import { matchTuple, objectPatternMatches } from './object-structures.js'
@@ -37,7 +37,7 @@ export function matchesPattern(
  */
 export function matchesPatternWithSelectionValidation(value: unknown, pattern: unknown): boolean {
   if (!hasAnyCapture(pattern)) return matchesPattern(value, pattern)
-  validatePatternCaptureUsage(pattern)
+  validatePatternCaptureUsage(pattern, true)
   const selection: SelectionState = { mode: 'none', anonymous: undefined, named: undefined, collected: undefined }
   return matchesPattern(value, pattern, selection)
 }
@@ -45,15 +45,18 @@ export function matchesPatternWithSelectionValidation(value: unknown, pattern: u
 /**
  * Creates a pre-analyzed reusable predicate for curried `isMatching(pattern)`.
  *
- * Built-in `P.*` patterns (which are frozen) avoid per-call capture analysis and
- * selection-state allocation on every invocation of the returned guard.
+ * Transitively immutable built-in `P.*` patterns without captures avoid per-call
+ * capture analysis and selection-state allocation on every invocation.
  */
 export function createPatternMatcher(pattern: unknown) {
   if (!isObject(pattern)) {
     return (candidate: unknown) => Object.is(candidate, pattern)
   }
-  if (isPattern(pattern) && !hasAnyCapture(pattern)) {
-    return (candidate: unknown) => matchesPattern(candidate, pattern)
+  if (isPattern(pattern)) {
+    const summary = getPatternCaptureSummary(pattern)
+    if (!summary.hasSelect && !summary.hasCollect && isDeeplyImmutableBuiltIn(pattern)) {
+      return (candidate: unknown) => matchesPattern(candidate, pattern)
+    }
   }
   return (candidate: unknown) => matchesPatternWithSelectionValidation(candidate, pattern)
 }
@@ -81,7 +84,7 @@ export function attemptSingleMatch(value: unknown, pattern: unknown): MatchAttem
     return matchesPattern(value, pattern) ? { matched: true, payload: value } : UNMATCHED_ATTEMPT
   }
 
-  validatePatternCaptureUsage(pattern)
+  validatePatternCaptureUsage(pattern, true)
   const selection: SelectionState = { mode: 'none', anonymous: undefined, named: undefined, collected: undefined }
   if (!matchesPattern(value, pattern, selection)) return UNMATCHED_ATTEMPT
 

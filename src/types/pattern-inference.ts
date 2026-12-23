@@ -38,6 +38,7 @@ import type {
   TuplePattern,
 } from './pattern-collections.js'
 import type {
+  AllPlainObjectPatterns,
   InferFalsy,
   IsUnsafe,
   LiteralMatch,
@@ -104,7 +105,9 @@ export type InferPattern<TPattern> = TPattern extends WildcardPattern
                         : TPattern extends UnionPattern<infer TPatterns>
                           ? InferPattern<TPatterns[number]>
                           : TPattern extends IntersectionPattern<infer TPatterns>
-                            ? Simplify<InferIntersection<TPatterns>>
+                            ? AllPlainObjectPatterns<TPatterns> extends true
+                              ? Simplify<InferIntersection<TPatterns>>
+                              : InferIntersection<TPatterns>
                             : TPattern extends ExcludePattern<unknown>
                               ? unknown
                               : TPattern extends OptionalPattern<infer TInner>

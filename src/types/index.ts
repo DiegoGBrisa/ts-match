@@ -98,4 +98,17 @@ export type { GuardedValue, HandlerInput } from './selection-payloads.js'
 
 export type { CaseMap, CoveredByPath, ExtractByPath, MatchByPath, ObjectCaseKeys, PathValue } from './match-by-paths.js'
 
-export type { AwaitedReturn, MatchPromiseResult, NoExtraKeys } from './result-utilities.js'
+export type {
+  AwaitedReturn,
+  ExpectedBranchReturn,
+  ExpectedPromiseBranchReturn,
+  IsUnsetReturnType,
+  MatchPromiseResult,
+  NextBranchOutput,
+  NoExtraKeys,
+  PromiseReturnTypeBound,
+  ReturnTypeBound,
+  ReturnTypeCompatibilityArgument,
+  TerminalBranchOutput,
+  UnsetReturnType,
+} from './result-utilities.js'

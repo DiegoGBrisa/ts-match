@@ -154,12 +154,14 @@ export type MergeSelectionModes<TLeft extends SelectionMode, TRight extends Sele
 export type SelectionModeFromTuple<
   TPatterns extends readonly unknown[],
   TMode extends SelectionMode = 'none',
-> = TPatterns extends readonly [infer THead, ...infer TTail]
-  ? SelectionModeFromTuple<TTail, MergeSelectionModes<TMode, SelectionModeOf<THead>>>
-  : TMode
+> = 'invalid' extends TMode
+  ? 'invalid'
+  : TPatterns extends readonly [infer THead, ...infer TTail]
+    ? SelectionModeFromTuple<TTail, MergeSelectionModes<TMode, SelectionModeOf<THead>>>
+    : TMode
 
 export type ObjectSelectionKeys<TPattern extends object, TMode extends SelectionMode> = {
-  [K in keyof TPattern]: SelectionModeOf<TPattern[K]> extends TMode ? K : never
+  [K in keyof TPattern]: TMode extends SelectionModeOf<TPattern[K]> ? K : never
 }[keyof TPattern]
 
 export type ObjectSelectionMode<TPattern extends object> = keyof TPattern extends never
@@ -170,11 +172,11 @@ export type ObjectSelectionMode<TPattern extends object> = keyof TPattern extend
         ? ObjectSelectionKeys<TPattern, 'named'> extends never
           ? 'none'
           : 'named'
-        : ObjectSelectionKeys<TPattern, 'named'> extends never
-          ? IsUnion<TAnonymousKeys> extends true
-            ? 'invalid'
-            : 'anonymous'
-          : 'invalid'
+        : IsUnion<TAnonymousKeys> extends true
+          ? 'invalid'
+          : Exclude<ObjectSelectionKeys<TPattern, 'named'>, TAnonymousKeys> extends never
+            ? 'anonymous'
+            : 'invalid'
       : 'none'
     : 'invalid'
 
@@ -191,8 +193,10 @@ export type SelectionModeOf<TPattern> = TPattern extends LeafPattern
             ? 'none'
             : 'invalid'
           : TPattern extends UnionPattern<infer TPatterns>
-            ? true extends (SelectionModeOf<TPatterns[number]> extends 'invalid' ? true : false)
-              ? 'invalid'
+            ? SelectionModeOf<TPatterns[number]> extends infer TModes extends SelectionMode
+              ? 'invalid' extends TModes
+                ? 'invalid'
+                : TModes
               : 'none'
             : TPattern extends IntersectionPattern<infer TPatterns>
               ? SelectionModeFromTuple<TPatterns>

@@ -1,6 +1,22 @@
 import type { GROUP_TOKEN } from '../group/token.js'
 import type { Discriminant, OptionalPattern, Primitive } from './pattern-core.js'
-import type { PatternKey, PatternValueAtKey } from './pattern-collections.js'
+import type { BuiltInPattern, PatternKey, PatternValueAtKey } from './pattern-collections.js'
+
+export type IsPlainObjectPattern<TPattern> = TPattern extends BuiltInPattern | readonly unknown[]
+  ? false
+  : TPattern extends (...args: never[]) => unknown
+    ? false
+    : TPattern extends object
+      ? true
+      : false
+
+export type AllPlainObjectPatterns<TPatterns extends readonly unknown[]> = TPatterns extends readonly []
+  ? true
+  : TPatterns extends readonly [infer THead, ...infer TTail]
+    ? IsPlainObjectPattern<THead> extends true
+      ? AllPlainObjectPatterns<TTail>
+      : false
+    : false
 
 export type ObjectPatternSuggestion<TValue> = {
   readonly [K in PatternKey<TValue>]?: MatchPatternSuggestion<PatternValueAtKey<TValue, K>>
