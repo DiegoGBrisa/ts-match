@@ -15,12 +15,15 @@ const SCOPE_BOUNDARY_TYPES = new Set([
   'FunctionExpression',
   'ArrowFunctionExpression',
   'BlockStatement',
+  'StaticBlock',
   'ForStatement',
   'ForInStatement',
   'ForOfStatement',
   'SwitchStatement',
   'CatchClause',
 ])
+
+const VAR_SCOPE_BOUNDARY_TYPES = new Set([...FUNCTION_BOUNDARY_TYPES, 'StaticBlock'])
 
 function patternDeclaresName(pattern: TsMatchAstNode | undefined, targetName: string): boolean {
   if (!pattern) return false
@@ -62,14 +65,14 @@ function functionBodyDeclaresVar(node: TsMatchAstNode, targetName: string): bool
   for (const key of Object.keys(node)) {
     if (key === 'parent') continue
     const child = node[key]
-    if (isAstNode(child) && !FUNCTION_BOUNDARY_TYPES.has(child.type) && functionBodyDeclaresVar(child, targetName)) {
+    if (isAstNode(child) && !VAR_SCOPE_BOUNDARY_TYPES.has(child.type) && functionBodyDeclaresVar(child, targetName)) {
       return true
     }
     if (
       Array.isArray(child) &&
       child.some(
         (item) =>
-          isAstNode(item) && !FUNCTION_BOUNDARY_TYPES.has(item.type) && functionBodyDeclaresVar(item, targetName),
+          isAstNode(item) && !VAR_SCOPE_BOUNDARY_TYPES.has(item.type) && functionBodyDeclaresVar(item, targetName),
       )
     ) {
       return true
@@ -113,6 +116,9 @@ function scopeNodeShadowsName(node: TsMatchAstNode, targetName: string) {
     return left ? lexicalDeclarationDeclaresName(left, targetName) : false
   }
   if (node.type === 'SwitchStatement') return switchShadowsName(node, targetName)
+  if (node.type === 'StaticBlock') {
+    return blockDeclaresName(node, targetName) || functionBodyDeclaresVar(node, targetName)
+  }
   if (node.type === 'BlockStatement') return blockDeclaresName(node, targetName)
   return false
 }
