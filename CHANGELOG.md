@@ -4,6 +4,21 @@ All notable changes to ts-match are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) and uses Conventional Commits with release-please for releases after `1.0.0`.
 
+## [1.7.0](https://github.com/DiegoGBrisa/ts-match/compare/v1.6.2...v1.7.0) (2026-12-23)
+
+
+### Features
+
+* optimize runtime hot paths, module-scope types, add compiled handlers and diagnostics ([5679772](https://github.com/DiegoGBrisa/ts-match/commit/5679772810219388f9e0bf94c48a583231d670b5))
+* optimize runtime hot paths, module-scope types, add compiled handlers and diagnostics ([1b81840](https://github.com/DiegoGBrisa/ts-match/commit/1b818409ed18177b6a06d07bd5827ce01b2413ee))
+
+
+### Bug Fixes
+
+* address code review findings across types, runtime caches, diagnostics, and CI ([283976e](https://github.com/DiegoGBrisa/ts-match/commit/283976e9330af2cf15351bccddfefb070bad4114))
+* merge multi-key named selections in nested mixed unions ([82b8065](https://github.com/DiegoGBrisa/ts-match/commit/82b8065adde8edbb21ee516ed1b06d05dbd9af1a))
+* tighten tuple readonly metadata, sparse array cache guard, and group return inference ([dca11e5](https://github.com/DiegoGBrisa/ts-match/commit/dca11e59970904a3c9e6d3719115f72263429586))
+
 ## [1.6.2](https://github.com/DiegoGBrisa/ts-match/compare/v1.6.1...v1.6.2) (2026-07-10)
 
 
