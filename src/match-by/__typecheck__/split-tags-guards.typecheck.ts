@@ -134,3 +134,13 @@ const _promiseNotGone = matchBy
   .with('gone', () => 3)
   .exhaustive()
 type _promiseNotGone = Expect<Equal<typeof _promiseNotGone, Promise<1 | 2 | 3>>>
+
+// A guard for a member that an earlier branch already handled keeps using the
+// boolean overload, so its handler receives the remaining union, not never.
+const isReady = (value: SplitTagState): value is Extract<SplitTagState, { readonly status: 'ready' }> =>
+  value.status === 'ready'
+
+matchBy(splitTagState, 'status')
+  .with('ready', () => 0)
+  .when(isReady, (value) => value.status)
+  .otherwise(() => 3)

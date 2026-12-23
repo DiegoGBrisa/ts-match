@@ -278,6 +278,18 @@ export type GuardedRemaining<TRemaining, TGuarded> = TRemaining extends unknown
   : never
 
 /**
+ * Lets the wide type-guard `.when(...)` overload apply only when the guard can
+ * match a remaining member. A guard for members that earlier branches already
+ * handled falls through to the boolean overload, as before, instead of giving
+ * its handler a `never` value.
+ */
+export type GuardOverlapsRemainingArgument<TRemaining, TGuarded> = [GuardedRemaining<TRemaining, TGuarded>] extends [
+  never,
+]
+  ? never
+  : unknown
+
+/**
  * Remaining value union after an object-map `.partial({...})`.
  *
  * A tag counts as handled when one of the map keys has the same JavaScript

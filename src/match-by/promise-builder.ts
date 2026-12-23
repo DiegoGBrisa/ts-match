@@ -32,6 +32,7 @@ import type {
   DiagnosticTupleEntryTag,
   EntryReturn,
   EntryTags,
+  GuardOverlapsRemainingArgument,
   GuardedRemaining,
   NoInferGuard,
   PathTagTuple,
@@ -118,7 +119,8 @@ export interface PromiseMatchByBuilder<
    * `(value: unknown) => value is object`) use the boolean overload instead.
    */
   when<TGuarded extends Awaited<TInput>, const TResult = never>(
-    predicate: (value: TRemaining | NoInferGuard<TGuarded>) => value is TGuarded,
+    predicate: ((value: TRemaining | NoInferGuard<TGuarded>) => value is TGuarded) &
+      GuardOverlapsRemainingArgument<TRemaining, TGuarded>,
     handler: (value: GuardedRemaining<TRemaining, TGuarded>) => ExpectedPromiseBranchReturn<TExpected, TResult>,
   ): PromiseMatchByBuilder<
     TInput,
