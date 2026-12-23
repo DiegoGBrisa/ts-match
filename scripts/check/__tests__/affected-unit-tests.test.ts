@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeSelection, selectUnitTests, vitestCommand } from '../affected-unit-tests.js'
+import { describeSelection, editorDxCommand, selectUnitTests, vitestCommand } from '../affected-unit-tests.js'
 
 const REPOSITORY = [
   'src/match/runtime.ts',
@@ -30,11 +30,19 @@ describe('selectUnitTests', () => {
     },
   )
 
-  it('relates a source change through the module graph and adds the editor-DX tests', () => {
+  it('relates a source change through the module graph and leaves the editor-DX tests to their own step', () => {
     expect(selectUnitTests(['src/match/runtime.ts'], REPOSITORY)).toEqual({
       kind: 'related',
-      files: ['src/match/runtime.ts', 'src/patterns/__tests__/editor-dx.test.ts'],
+      files: ['src/match/runtime.ts'],
     })
+    expect(vitestCommand({ kind: 'whole-tier', reason: 'x' })).toContain('**/*editor-dx.test.ts')
+  })
+
+  it('runs the editor-DX tests only when source or a whole-tier file changed', () => {
+    expect(editorDxCommand(['src/match/runtime.ts'])).toContain('editor-dx.test.ts')
+    expect(editorDxCommand(['tsconfig.json'])).toContain('editor-dx.test.ts')
+    expect(editorDxCommand(undefined)).toContain('editor-dx.test.ts')
+    expect(editorDxCommand(['README.md', 'scripts/check/plan.ts'])).toBeUndefined()
   })
 
   it('adds the tests that read files from disk for any other change', () => {
@@ -49,6 +57,8 @@ describe('selectUnitTests', () => {
       'related',
       '--run',
       '--passWithNoTests',
+      '--exclude',
+      '**/*editor-dx.test.ts',
       'README.md',
       'src/cli/__tests__/index.test.ts',
       'scripts/check/__tests__/check-runner.test.ts',

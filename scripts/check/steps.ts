@@ -30,7 +30,15 @@ const BUILD_STEP: CheckStep = {
     tscEmit('tsconfig.cjs.json'),
     bunScript('scripts/write-cjs-package-json.ts'),
   ],
-  inputs: ['src/**', 'tsconfig.json', 'tsconfig.build.json', 'tsconfig.cjs.json', 'package.json', 'bun.lock'],
+  inputs: [
+    'src/**',
+    'tsconfig.json',
+    'tsconfig.build.json',
+    'tsconfig.cjs.json',
+    'package.json',
+    'bun.lock',
+    'scripts/write-cjs-package-json.ts',
+  ],
   cache: { outputs: ['dist/index.js', 'dist/index.d.ts', 'dist-cjs/index.js', 'dist-cjs/package.json'] },
   findings: 'tsc',
   hint: 'bun run build',
@@ -177,7 +185,9 @@ const STATIC_STEPS: readonly CheckStep[] = [
 
 export const STEPS: readonly CheckStep[] = [...STATIC_STEPS, ...TEST_STEPS, ...PERFORMANCE_STEPS]
 
-const CHECK_STEPS = STEPS.map((step) => step.id).filter((id) => id !== 'commits' && id !== 'test-affected')
+const CHECK_STEPS = STEPS.map((step) => step.id).filter(
+  (id) => id !== 'commits' && id !== 'test-affected' && id !== 'editor-dx-affected',
+)
 
 const FAST_STEPS = ['format', 'lint', 'typecheck', 'repository-standards', 'no-cheating']
 
@@ -190,6 +200,6 @@ export const GATES: readonly CheckGate[] = [
   {
     id: 'verify',
     summary: 'pre-push: commit policy, format, lint, typecheck, standards, no-cheating, affected tests',
-    steps: ['commits', ...FAST_STEPS, 'test-affected'],
+    steps: ['commits', ...FAST_STEPS, 'test-affected', 'editor-dx-affected'],
   },
 ]
