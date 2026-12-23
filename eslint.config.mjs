@@ -2,14 +2,10 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
 import importPlugin from 'eslint-plugin-import-x'
-import { tsImport } from 'tsx/esm/api'
 import tseslint from 'typescript-eslint'
 
 const ROOT_DIR = dirname(fileURLToPath(import.meta.url))
-const { localPlugin } = await tsImport('./eslint-rules/local-plugin.ts', {
-  parentURL: import.meta.url,
-  tsconfig: './tsconfig.eslint.json',
-})
+const { localPlugin } = await import('./eslint-rules/local-plugin.ts')
 
 export default tseslint.config(
   {

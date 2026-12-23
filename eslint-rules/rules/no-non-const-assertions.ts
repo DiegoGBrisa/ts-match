@@ -1,5 +1,5 @@
 import type { Rule } from 'eslint'
-import { nodeType, property } from '../ast-helpers.js'
+import { nodeType, property } from '../ast-helpers.ts'
 
 const ASSERTION_MESSAGE = 'Avoid TypeScript assertions. Only `as const` is allowed.'
 const ANGLE_BRACKET_MESSAGE = 'Avoid angle-bracket TypeScript assertions. Only `as const` is allowed.'

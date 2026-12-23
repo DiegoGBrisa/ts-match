@@ -7,7 +7,7 @@ import {
   property,
   rangeFrom,
   type NodeWithReturnType,
-} from '../ast-helpers.js'
+} from '../ast-helpers.ts'
 
 const SIMPLE_RETURN_TYPE_NAMES = new Set([
   'TSStringKeyword',
