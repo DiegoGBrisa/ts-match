@@ -173,16 +173,26 @@ const _validUnionAndSiblingNamed = match(pairObj)
   .exhaustive()
 type _ValidUnionAndSiblingNamed = Expect<Equal<typeof _validUnionAndSiblingNamed, number>>
 
-// Nested mixed anonymous/named union inside object preserves both payload shapes
+// Nested mixed anonymous/named union inside object preserves both payload shapes (including multi-key named arms)
 type WrappedMixed = {
-  readonly box: { readonly kind: 'a'; readonly v: string } | { readonly kind: 'b'; readonly v: number }
+  readonly box:
+    | { readonly kind: 'a'; readonly v: string }
+    | { readonly kind: 'b'; readonly x: number; readonly y: boolean }
 }
 declare const wrappedMixed: WrappedMixed
 const _nestedMixed = match(wrappedMixed)
-  .with({ box: P.union({ kind: 'a', v: P.select() }, { kind: 'b', v: P.select('n', P.number) }) }, (payload) => {
-    type _MustIncludeNamed = Expect<Equal<typeof payload, string | { n: number }>>
-    return typeof payload === 'string' ? payload : String(payload.n)
-  })
+  .with(
+    {
+      box: P.union(
+        { kind: 'a', v: P.select() },
+        { kind: 'b', x: P.select('x', P.number), y: P.select('y', P.boolean) },
+      ),
+    },
+    (payload) => {
+      type _MustIncludeNamed = Expect<Equal<typeof payload, string | { x: number; y: boolean }>>
+      return typeof payload === 'string' ? payload : `${String(payload.x)}:${String(payload.y)}`
+    },
+  )
   .exhaustive()
 type _NestedMixed = Expect<Equal<typeof _nestedMixed, string>>
 
