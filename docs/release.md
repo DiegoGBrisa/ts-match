@@ -195,11 +195,11 @@ Use disposable directories for manual install checks.
 
 ### Validation fails before npm publish
 
-If validation fails before `npm publish` runs, rerun the workflow only if the failure is clearly transient. Release publishing runs the same substantive checks as `bun run check` but intentionally omits `format:check`, because historical release tags should not be blocked by generated changelog formatting. If the tag is bad, delete the GitHub Release and tag, fix `main`, and let release-please create a new release.
+If validation fails before `npm publish` runs, rerun the workflow only if the failure is clearly transient. Release validation runs the same checks as CI. The format step cannot fail on the changelog release-please writes, because `.prettierignore` excludes `CHANGELOG.md`. If the tag is bad, delete the GitHub Release and tag, fix `main`, and let release-please create a new release.
 
 ### GitHub Release exists but npm publish did not run
 
-Use the Release Please workflow's manual dispatch with `publish_tag` set to the existing tag, for example `v1.0.1`. The workflow validates the tag, verifies the npm version is unpublished, and publishes with provenance.
+Use the Release Please workflow's manual dispatch with `publish_tag` set to the existing tag, for example `v1.0.1`. The workflow validates the tag, verifies the npm version is unpublished, and publishes with provenance. It installs with Bun from the tag's `.bun-version` and `bun.lock`, so it can only recover tags cut after the move to Bun (ADR 0003); an older tag needs a manual publish by the maintainer.
 
 ### npm version already exists
 

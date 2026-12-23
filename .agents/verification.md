@@ -59,8 +59,11 @@ Husky runs three hooks from `.husky/`:
 CI runs on GitHub Actions (ADR 0005). A PR shows these lanes:
 
 - **Commit messages**: Conventional Commit subjects of the PR's commits.
-- **Quality / Node 20, 22, 24**: `bun run check` with Vitest on that Node version, the type and bundle budgets, the package checks and `bun audit --prod`. Runtime budgets gate on Node 24 and are reported on the others.
-- **TypeScript range**: `bun run test:type:compat`, type tests and diagnostics on the lowest supported TypeScript, 6.0.x and 7.x.
+- **Static checks / Bun**: `bun run check` without the Vitest, budget and benchmark-table steps, plus the zero-runtime-dependencies check and `bun audit --prod`.
+- **Tests / Node 20, 22, 24**: build, `test:coverage` and `test:editor-dx` with Vitest on that Node version, the examples on Node 22 and 24 (type stripping), then the package contents and tarball smoke.
+- **TypeScript range / floor, 6, 7**: `bun run test:type:compat` on that lane: type tests, diagnostics and type scenarios on TypeScript 6.0.2, 6.0.x and 7.x.
+- **Budgets / types and bundle**: `bench:types:check` on TypeScript 6 and 7, `bench:bundle:check` and `docs:benchmarks --check`.
+- **Budgets / runtime / Node 20, 22, 24**: `bench:runtime:check`, which fails only on Node 24 and is report-only on the others.
 - **Native Temporal / Node 26, Chromium, Firefox**: Temporal helpers against real Temporal objects.
 - **Package smoke / Node 20, 22, 24 × npm, pnpm, Yarn, Bun**: installs the packed tarball with each package manager and imports every subpath.
 

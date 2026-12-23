@@ -17,7 +17,7 @@ function escapeRegExp(value: string) {
 }
 
 const [version] = process.argv.slice(CLI_ARGUMENT_OFFSET).filter((argument) => argument !== '--')
-if (version === undefined || version.length === 0) throw new Error('Usage: pnpm release:notes -- <version>')
+if (version === undefined || version.length === 0) throw new Error('Usage: bun run release:notes -- <version>')
 
 const changelog = readFileSync('CHANGELOG.md', 'utf8')
 const headingPattern = new RegExp(`^## \\[(?:v)?${escapeRegExp(version)}\\].*$`, 'm')

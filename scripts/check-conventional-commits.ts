@@ -71,8 +71,8 @@ function twoArgumentRange(from: string, to: string) {
 /**
  * Resolves an explicit commit range from process arguments.
  *
- * The script accepts `pnpm check:commits -- <from>` for local checks and
- * `pnpm check:commits -- <from> <to>` for CI push events. The standalone `--`
+ * The script accepts `bun run check:commits -- <from>` for local checks and
+ * `bun run check:commits -- <from> <to>` for CI push events. The standalone `--`
  * separator is ignored because package managers pass it through to `process.argv`.
  *
  * @returns A git range when the caller supplied one, otherwise `undefined`.
@@ -88,7 +88,7 @@ function cliCommitRange(): string | undefined {
 /**
  * Builds the default range used when no explicit arguments are provided.
  *
- * The fallback starts after the repository root commit so local `pnpm
+ * The fallback starts after the repository root commit so local `bun run
  * check:commits` validates the current branch history without requiring the
  * caller to know a base ref.
  *

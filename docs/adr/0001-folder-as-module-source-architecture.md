@@ -43,7 +43,7 @@ Repository navigation is documented in `docs/code-map.md`. Deep feature folders 
 
 Architecture rules are enforced deterministically. The repository should use maintainable scripts or ESLint rules for objective constraints rather than relying on agents or contributors to remember the conventions.
 
-Architecture validation has its own package command, `pnpm check:architecture`, and the aggregate `pnpm check` runs it before lint. Keep architecture failures separate from lint failures so contributors can distinguish filesystem/module-shape problems from per-file code-quality problems.
+Architecture validation has its own package command, `bun run check:architecture`, and the aggregate `bun run check` runs it as its own step. Keep architecture failures separate from lint failures so contributors can distinguish filesystem/module-shape problems from per-file code-quality problems.
 
 The architecture policy lives in `scripts/architecture-policy.ts`. Treat changes to that file as architecture changes: adding a feature folder, cross-feature test concern, type-engine file, shared primitive, or import exception should be reviewed as a deliberate repository-shape decision.
 

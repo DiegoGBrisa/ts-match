@@ -9,7 +9,7 @@ const { localPlugin } = await import('./eslint-rules/local-plugin.ts')
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'dist-cjs/**', '.pack/**', 'node_modules/**', 'coverage/**'],
+    ignores: ['dist/**', 'dist-cjs/**', '.pack/**', '.tmp/**', 'node_modules/**', 'coverage/**'],
   },
   ...tseslint.configs.recommended,
   {
