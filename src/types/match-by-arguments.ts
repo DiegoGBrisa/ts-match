@@ -80,18 +80,27 @@ export type MatchByPathArgument<TValue, TPath extends PropertyPath> =
  * Tags must be JavaScript discriminants and must be possible values at the
  * selected path.
  *
- * @typeParam TValue - Value type being matched.
+ * A tag that the root value can hold but an earlier branch already handled is
+ * reported as a duplicate instead of as an impossible tag.
+ *
+ * @typeParam TValue - Value type being matched (the remaining value union).
  * @typeParam TPath - Selected path.
  * @typeParam TTag - Candidate tag.
+ * @typeParam TRoot - Original value type, used to tell duplicate tags from impossible ones.
  * @see https://github.com/OpenWaggle/ts-match#impossible-cases
  */
-export type MatchByTagArgument<TValue, TPath extends PropertyPath, TTag> = TTag extends Discriminant
+export type MatchByTagArgument<TValue, TPath extends PropertyPath, TTag, TRoot = TValue> = TTag extends Discriminant
   ? TTag extends PathValue<TValue, TPath>
     ? unknown
-    : TsMatchTypeError<
-        'ts-match: this matchBy tag cannot occur at the selected path. Remove the impossible tag or fix the matchBy path.',
-        { readonly path: TPath; readonly tag: TTag; readonly expected: PathValue<TValue, TPath> }
-      >
+    : TTag extends PathValue<TRoot, TPath>
+      ? TsMatchTypeError<
+          'ts-match: this matchBy tag is already handled by an earlier branch. Remove the duplicate tag.',
+          { readonly path: TPath; readonly tag: TTag; readonly remaining: PathValue<TValue, TPath> }
+        >
+      : TsMatchTypeError<
+          'ts-match: this matchBy tag cannot occur at the selected path. Remove the impossible tag or fix the matchBy path.',
+          { readonly path: TPath; readonly tag: TTag; readonly expected: PathValue<TValue, TPath> }
+        >
   : TsMatchTypeError<
       'ts-match: matchBy tags must be JavaScript discriminants. Use string, number, symbol, boolean, null, or undefined tags.',
       { readonly path: TPath; readonly tag: TTag }
@@ -103,10 +112,16 @@ export type MatchByTagArgument<TValue, TPath extends PropertyPath, TTag> = TTag 
  * @typeParam TValue - Value type being matched.
  * @typeParam TPath - Selected path.
  * @typeParam TTags - Variadic tag tuple.
+ * @typeParam TRoot - Original value type, used to tell duplicate tags from impossible ones.
  * @see https://github.com/OpenWaggle/ts-match#withtags-handler
  */
-export type MatchByTagsArgument<TValue, TPath extends PropertyPath, TTags extends readonly unknown[]> = {
-  readonly [K in keyof TTags]: TTags[K] & MatchByTagArgument<TValue, TPath, TTags[K]>
+export type MatchByTagsArgument<
+  TValue,
+  TPath extends PropertyPath,
+  TTags extends readonly unknown[],
+  TRoot = TValue,
+> = {
+  readonly [K in keyof TTags]: TTags[K] & MatchByTagArgument<TValue, TPath, TTags[K], TRoot>
 }
 
 /**

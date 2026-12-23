@@ -21,6 +21,7 @@ const expectedFragments: readonly ExpectedFragment[] = [
     text: 'ts-match: matchBy path resolves to a value that cannot be used as a tag',
   },
   { description: 'impossible matchBy tag', text: 'ts-match: this matchBy tag cannot occur at the selected path' },
+  { description: 'duplicate matchBy tag', text: 'ts-match: this matchBy tag is already handled by an earlier branch' },
   { description: 'non-exhaustive matchBy', text: 'ts-match: matchBy is not exhaustive for the selected path' },
   { description: 'missing object-map keys', text: 'ts-match: object-map cases are missing required key(s)' },
   { description: 'extra object-map keys', text: 'ts-match: object-map case contains an extra key' },

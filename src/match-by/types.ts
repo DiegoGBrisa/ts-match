@@ -8,7 +8,7 @@ import type {
   GroupEntry,
   IsUnsetReturnType,
   MatchByTagsArgument,
-  ObjectCaseKeys,
+  NormalizedCaseKey,
   PathValue,
   PromiseReturnTypeBound,
   PropertyPath,
@@ -259,15 +259,42 @@ export type EntryTags<TEntries extends readonly unknown[]> = TEntries[number] ex
         : never
   : never
 
+/**
+ * Handler value for a type-guard `.when(...)` whose guarded type is not a
+ * subtype of the remaining union. Members the guard fully covers pass through
+ * unchanged; members it only overlaps are intersected with the guarded type.
+ */
+export type GuardedRemaining<TRemaining, TGuarded> = TRemaining extends unknown
+  ? [TRemaining] extends [TGuarded]
+    ? TRemaining
+    : TRemaining & TGuarded
+  : never
+
+/**
+ * Lets the wide type-guard `.when(...)` overload apply only when the guard
+ * fully covers at least one remaining member. Other predicates fall through to
+ * the boolean overload, as before.
+ */
+export type GuardCoversRemainingArgument<TRemaining, TGuarded> = [Extract<TRemaining, TGuarded>] extends [never]
+  ? never
+  : unknown
+
+/**
+ * Remaining value union after an object-map `.partial({...})`.
+ *
+ * A tag counts as handled when one of the map keys has the same JavaScript
+ * property key, so numeric and boolean tags (`200`, `true`) are covered by
+ * their keys (`200`/`'200'`, `true`/`'true'`) just as runtime lookup does.
+ */
 export type RemainingAfterMap<TValue, TPath extends PropertyPath, TTags, TKeys> = RemainingByPath<
   TValue,
   TPath,
   TTags extends unknown
-    ? TKeys extends ObjectCaseKeys<TTags>
-      ? ObjectCaseKeys<TTags> extends TKeys
+    ? [NormalizedCaseKey<TTags>] extends [never]
+      ? never
+      : NormalizedCaseKey<TTags> extends NormalizedCaseKey<TKeys>
         ? TTags
         : never
-      : never
     : never
 >
 

@@ -25,6 +25,22 @@ matchBy(event, 'type')
   .with('missing', () => 'bad-tag')
   .otherwise(() => 'fallback')
 
+type SplitTagState = { readonly status: 'ready' } | { readonly status: 'live' | 'loading' }
+
+declare const splitTagState: SplitTagState
+
+// Intended diagnostic: ts-match says this tag was already handled by an earlier branch.
+matchBy(splitTagState, 'status')
+  .with('loading', () => 'loading')
+  .with('loading', () => 'again')
+  .otherwise(() => 'fallback')
+
+// Intended diagnostic: ts-match says matchBy is not exhaustive and reports the tag left on a split member.
+matchBy(splitTagState, 'status')
+  .with('ready', () => 'ready')
+  .with('loading', () => 'loading')
+  .exhaustive()
+
 // Intended diagnostic: ts-match says matchBy is not exhaustive and reports remaining tags.
 matchBy(event, 'type')
   .with('open', (value) => value.payload.id)

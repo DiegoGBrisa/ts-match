@@ -40,6 +40,7 @@ export const architecturePolicy = {
     'index.ts': 'Public type seam re-exporting the type engine.',
     'match-by-arguments.ts': 'matchBy argument diagnostics and accepted path argument shapes.',
     'match-by-paths.ts': 'Property path inference for matchBy direct, dot, and tuple paths.',
+    'match-by-remaining.ts': 'Remaining-value narrowing for matchBy branches, including members whose tag is a union.',
     'object-coverage.ts': 'Object-pattern coverage and remaining-value calculations.',
     'pattern-arguments.ts': 'Pattern helper argument validation diagnostics.',
     'pattern-collections.ts': 'Public Map, Set, and collection pattern model types.',

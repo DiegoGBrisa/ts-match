@@ -31,6 +31,8 @@ import type {
   DiagnosticTupleEntryTag,
   EntryReturn,
   EntryTags,
+  GuardCoversRemainingArgument,
+  GuardedRemaining,
   PathTagTuple,
   RemainingAfterMap,
   StaticGroupedTupleEntry,
@@ -76,7 +78,7 @@ export interface SyncMatchByHandlerBuilder<
 
   with<const TTags extends readonly [Discriminant, ...Discriminant[]], const TResult = never>(
     ...args: [
-      ...tags: MatchByTagsArgument<TRemaining, TPath, TTags>,
+      ...tags: MatchByTagsArgument<TRemaining, TPath, TTags, TValue>,
       handler: (value: ExtractByPath<TRemaining, TPath, TTags[number]>) => ExpectedBranchReturn<TExpected, TResult>,
     ]
   ): SyncMatchByHandlerBuilder<
@@ -91,6 +93,23 @@ export interface SyncMatchByHandlerBuilder<
   when<TGuarded extends TRemaining, const TResult = never>(
     predicate: (value: TRemaining) => value is TGuarded,
     handler: (value: TGuarded) => ExpectedBranchReturn<TExpected, TResult>,
+  ): SyncMatchByHandlerBuilder<
+    TValue,
+    TPath,
+    Exclude<TRemaining, TGuarded>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
+
+  /**
+   * Adds a type-guard branch whose guarded type is wider than a remaining member,
+   * such as a guard written against the original union after `.with(...)` has
+   * narrowed that member. Members the guard fully covers are removed.
+   */
+  when<TGuarded, const TResult = never>(
+    predicate: ((value: TRemaining | TGuarded) => value is TGuarded) &
+      GuardCoversRemainingArgument<TRemaining, TGuarded>,
+    handler: (value: GuardedRemaining<TRemaining, TGuarded>) => ExpectedBranchReturn<TExpected, TResult>,
   ): SyncMatchByHandlerBuilder<
     TValue,
     TPath,

@@ -98,13 +98,13 @@ export type { GuardedValue, HandlerInput } from './selection-payloads.js'
 
 export type {
   CaseMap,
-  CoveredByPath,
   ExtractByPath,
   MatchByPath,
+  NormalizedCaseKey,
   ObjectCaseKeys,
   PathValue,
-  RemainingByPath,
 } from './match-by-paths.js'
+export type { RemainingByPath } from './match-by-remaining.js'
 
 export type {
   AwaitedReturn,

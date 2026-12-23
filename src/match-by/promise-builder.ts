@@ -32,6 +32,8 @@ import type {
   DiagnosticTupleEntryTag,
   EntryReturn,
   EntryTags,
+  GuardCoversRemainingArgument,
+  GuardedRemaining,
   PathTagTuple,
   PromiseCaseMapBound,
   RemainingAfterMap,
@@ -82,7 +84,7 @@ export interface PromiseMatchByBuilder<
   /** Diagnostic fallback overload for invalid or impossible tags. */
   with<const TTags extends readonly [Discriminant, ...Discriminant[]], const TResult = never>(
     ...args: [
-      ...tags: MatchByTagsArgument<TRemaining, TPath, TTags>,
+      ...tags: MatchByTagsArgument<TRemaining, TPath, TTags, Awaited<TInput>>,
       handler: (
         value: ExtractByPath<TRemaining, TPath, TTags[number]>,
       ) => ExpectedPromiseBranchReturn<TExpected, TResult>,
@@ -99,6 +101,23 @@ export interface PromiseMatchByBuilder<
   when<TGuarded extends TRemaining, const TResult = never>(
     predicate: (value: TRemaining) => value is TGuarded,
     handler: (value: TGuarded) => ExpectedPromiseBranchReturn<TExpected, TResult>,
+  ): PromiseMatchByBuilder<
+    TInput,
+    TPath,
+    Exclude<TRemaining, TGuarded>,
+    NextBranchOutput<TOutput, TExpected, TResult>,
+    TExpected
+  >
+
+  /**
+   * Adds a type-guard branch whose guarded type is wider than a remaining member,
+   * such as a guard written against the original union after `.with(...)` has
+   * narrowed that member. Members the guard fully covers are removed.
+   */
+  when<TGuarded, const TResult = never>(
+    predicate: ((value: TRemaining | TGuarded) => value is TGuarded) &
+      GuardCoversRemainingArgument<TRemaining, TGuarded>,
+    handler: (value: GuardedRemaining<TRemaining, TGuarded>) => ExpectedPromiseBranchReturn<TExpected, TResult>,
   ): PromiseMatchByBuilder<
     TInput,
     TPath,
