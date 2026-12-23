@@ -9,7 +9,7 @@
  *
  * @param value - Object whose own enumerable keys should be read.
  * @returns Ordered property keys that participate in matching.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#object-semantics
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#object-semantics
  */
 export function ownEnumerableKeys(value: object): PropertyKey[] {
   const stringKeys = Object.keys(value)

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const NPM_PROVENANCE_REPOSITORY_URL = 'https://github.com/DiegoGBrisa/ts-match'
+export const NPM_PROVENANCE_REPOSITORY_URL = 'https://github.com/OpenWaggle/ts-match'
 export const CLI_ARGUMENT_OFFSET = 2
 export const JSON_INDENT_SPACES = 2
 
@@ -20,7 +20,7 @@ export function environmentVariable(name: string): string | undefined {
  *
  * @param packageJson - Parsed package metadata from `package.json` or a packed tarball.
  * @returns The repository URL when it is modeled as an object with a string `url` field.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#automated-npm-publishing
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#automated-npm-publishing
  */
 export function packageRepositoryUrl(packageJson: unknown): string | undefined {
   if (!isRecord(packageJson)) return undefined
@@ -38,7 +38,7 @@ export function packageRepositoryUrl(packageJson: unknown): string | undefined {
  * @param packageJson - Parsed package metadata from `package.json` or a packed tarball.
  * @param context - Human-readable context included in failures, for example `packed package.json`.
  * @throws When `repository.url` is missing or does not match this repository.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#automated-npm-publishing
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#automated-npm-publishing
  */
 export function assertPackageRepositoryUrl(packageJson: unknown, context: string): void {
   const repositoryUrl = packageRepositoryUrl(packageJson)
@@ -61,7 +61,7 @@ export function assertPackageRepositoryUrl(packageJson: unknown, context: string
  * @param args - Arguments passed to the executable without shell interpolation.
  * @returns Trimmed UTF-8 stdout.
  * @throws When the command exits non-zero or cannot be spawned.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#local-preflight
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#local-preflight
  */
 export function commandOutput(command: string, args: readonly string[]): string {
   return execFileSync(command, [...args], { encoding: 'utf8', stdio: 'pipe' }).trim()
@@ -76,7 +76,7 @@ export function commandOutput(command: string, args: readonly string[]): string 
  *
  * @returns Absolute path to the single packed tarball in `.pack`.
  * @throws When `.pack` contains zero or multiple tarballs.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#package-contents
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#package-contents
  */
 export function findSinglePackedTarball(): string {
   const packFiles = readdirSync('.pack').filter((file) => file.endsWith('.tgz'))
@@ -96,7 +96,7 @@ export function findSinglePackedTarball(): string {
  *
  * @param value - Unknown value from a runtime boundary.
  * @returns `true` when `value` can be read with string keys.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#local-preflight
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#local-preflight
  */
 export function isRecord(value: unknown): value is { readonly [key: string]: unknown } {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -114,7 +114,7 @@ export function isRecord(value: unknown): value is { readonly [key: string]: unk
  * @param args - Arguments passed to the executable without shell interpolation.
  * @param cwd - Working directory for the command.
  * @throws When the command exits non-zero or cannot be spawned.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#local-preflight
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#local-preflight
  */
 export function runCommand(command: string, args: readonly string[], cwd: string): void {
   console.log(`$ ${command} ${args.join(' ')}`)

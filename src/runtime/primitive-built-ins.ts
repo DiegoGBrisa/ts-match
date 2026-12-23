@@ -35,7 +35,7 @@ function matchValueLikePattern(value: unknown, pattern: BuiltInPattern): boolean
  * @param value - Candidate runtime value.
  * @param pattern - Built-in pattern helper to evaluate.
  * @returns Match result, or `undefined` when the helper is not primitive-like.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export function matchPrimitivePattern(value: unknown, pattern: BuiltInPattern): boolean | undefined {
   const kind = pattern[PATTERN_TOKEN]

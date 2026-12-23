@@ -59,7 +59,7 @@ export type MatchByPathExists<TValue, TPath extends PropertyPath> =
  *
  * @typeParam TValue - Value type being matched.
  * @typeParam TPath - Direct key, dot path, or tuple path.
- * @see https://github.com/DiegoGBrisa/ts-match#invalid-paths
+ * @see https://github.com/OpenWaggle/ts-match#invalid-paths
  */
 export type MatchByPathArgument<TValue, TPath extends PropertyPath> =
   MatchByPathExists<TValue, TPath> extends true
@@ -83,7 +83,7 @@ export type MatchByPathArgument<TValue, TPath extends PropertyPath> =
  * @typeParam TValue - Value type being matched.
  * @typeParam TPath - Selected path.
  * @typeParam TTag - Candidate tag.
- * @see https://github.com/DiegoGBrisa/ts-match#impossible-cases
+ * @see https://github.com/OpenWaggle/ts-match#impossible-cases
  */
 export type MatchByTagArgument<TValue, TPath extends PropertyPath, TTag> = TTag extends Discriminant
   ? TTag extends PathValue<TValue, TPath>
@@ -103,7 +103,7 @@ export type MatchByTagArgument<TValue, TPath extends PropertyPath, TTag> = TTag 
  * @typeParam TValue - Value type being matched.
  * @typeParam TPath - Selected path.
  * @typeParam TTags - Variadic tag tuple.
- * @see https://github.com/DiegoGBrisa/ts-match#withtags-handler
+ * @see https://github.com/OpenWaggle/ts-match#withtags-handler
  */
 export type MatchByTagsArgument<TValue, TPath extends PropertyPath, TTags extends readonly unknown[]> = {
   readonly [K in keyof TTags]: TTags[K] & MatchByTagArgument<TValue, TPath, TTags[K]>
@@ -117,7 +117,7 @@ export type MatchByTagsArgument<TValue, TPath extends PropertyPath, TTags extend
  *
  * @typeParam TRemaining - Value union not yet handled by the chain.
  * @typeParam TPath - Selected path used to compute remaining tags.
- * @see https://github.com/DiegoGBrisa/ts-match#missing-exhaustive-cases
+ * @see https://github.com/OpenWaggle/ts-match#missing-exhaustive-cases
  */
 export type NonExhaustiveMatchByArgument<TRemaining, TPath extends PropertyPath> = [TRemaining] extends [never]
   ? unknown
@@ -173,7 +173,7 @@ export type MissingObjectCaseKeysArgument<THandlers, TTags> =
  *
  * @typeParam TTags - Expected tag union at the selected path.
  * @typeParam THandlers - Handler object supplied by the caller.
- * @see https://github.com/DiegoGBrisa/ts-match#object-map-case-mistakes
+ * @see https://github.com/OpenWaggle/ts-match#object-map-case-mistakes
  */
 export type ObjectCaseMapArgument<TTags, THandlers> = ObjectCaseMapSupportArgument<TTags> &
   MissingObjectCaseKeysArgument<THandlers, TTags>
@@ -211,7 +211,7 @@ export type MissingCaseTagsArgument<TExpectedTags, THandledTags> =
  *
  * @typeParam TExpectedTags - Tag union that must be handled.
  * @typeParam THandledTags - Tags covered by the supplied entries.
- * @see https://github.com/DiegoGBrisa/ts-match#grouped-case-inference
+ * @see https://github.com/OpenWaggle/ts-match#grouped-case-inference
  */
 export type ExhaustiveEntriesArgument<TExpectedTags, THandledTags> = ExtraCaseTagsArgument<
   TExpectedTags,
@@ -227,6 +227,6 @@ export type ExhaustiveEntriesArgument<TExpectedTags, THandledTags> = ExtraCaseTa
  *
  * @typeParam TExpectedTags - Tag union that may be handled.
  * @typeParam THandledTags - Tags covered by the supplied entries.
- * @see https://github.com/DiegoGBrisa/ts-match#partialotherwise
+ * @see https://github.com/OpenWaggle/ts-match#partialotherwise
  */
 export type PartialEntriesArgument<TExpectedTags, THandledTags> = ExtraCaseTagsArgument<TExpectedTags, THandledTags>

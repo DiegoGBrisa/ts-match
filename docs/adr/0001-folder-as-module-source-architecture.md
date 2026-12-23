@@ -16,7 +16,7 @@ Use folder-as-module architecture for source concepts.
 
 Each top-level source concept is a folder module. The folder's `index.ts` is the concept seam. Do not create same-name sibling file/folder pairs such as `src/match.ts` next to `src/match/`.
 
-Published package subpaths must stay stable. Source files may move from `src/match.ts` to `src/match/index.ts`, but consumers should keep importing `@diegogbrisa/ts-match/match`; the package export target moves to `dist/match/index.js`.
+Published package subpaths must stay stable. Source files may move from `src/match.ts` to `src/match/index.ts`, but consumers should keep importing `@openwaggle/ts-match/match`; the package export target moves to `dist/match/index.js`.
 
 Top-level folder modules include the published subpaths and large internal concepts:
 

@@ -23,15 +23,15 @@ try {
 import { createRequire } from 'node:module'
 
 const require = createRequire(process.cwd() + '/smoke.cjs')
-const root = await import('@diegogbrisa/ts-match')
-const matchModule = await import('@diegogbrisa/ts-match/match')
-const matchByModule = await import('@diegogbrisa/ts-match/match-by')
-const patternsModule = await import('@diegogbrisa/ts-match/patterns')
-const assertionsModule = await import('@diegogbrisa/ts-match/assertions')
-const errorsModule = await import('@diegogbrisa/ts-match/errors')
-const groupModule = await import('@diegogbrisa/ts-match/group')
-const cjsRoot = require('@diegogbrisa/ts-match')
-const cjsGroupModule = require('@diegogbrisa/ts-match/group')
+const root = await import('@openwaggle/ts-match')
+const matchModule = await import('@openwaggle/ts-match/match')
+const matchByModule = await import('@openwaggle/ts-match/match-by')
+const patternsModule = await import('@openwaggle/ts-match/patterns')
+const assertionsModule = await import('@openwaggle/ts-match/assertions')
+const errorsModule = await import('@openwaggle/ts-match/errors')
+const groupModule = await import('@openwaggle/ts-match/group')
+const cjsRoot = require('@openwaggle/ts-match')
+const cjsGroupModule = require('@openwaggle/ts-match/group')
 if (root.match('x').with('x', () => 1).exhaustive() !== 1) throw new Error('root failed')
 if (matchModule.match('x').with('x', () => 2).exhaustive() !== 2) throw new Error('match failed')
 if (matchByModule.matchBy({ type: 'a', value: 3 }, 'type').cases({ a: (value) => value.value }) !== 3) throw new Error('match-by failed')
@@ -95,13 +95,13 @@ console.log('tarball exports smoke ok')
   writeFileSync(
     join(scriptDirectory, 'script.ts'),
     `
-import { assertMatching, group, isMatching, matchBy, NonExhaustiveMatchError, P } from '@diegogbrisa/ts-match'
-import { assertMatching as assertMatchingSubpath } from '@diegogbrisa/ts-match/assertions'
-import { NonExhaustiveMatchError as NonExhaustiveMatchErrorSubpath } from '@diegogbrisa/ts-match/errors'
-import { group as groupSubpath } from '@diegogbrisa/ts-match/group'
-import { match } from '@diegogbrisa/ts-match/match'
-import { matchBy as matchBySubpath } from '@diegogbrisa/ts-match/match-by'
-import { P as patternsSubpath } from '@diegogbrisa/ts-match/patterns'
+import { assertMatching, group, isMatching, matchBy, NonExhaustiveMatchError, P } from '@openwaggle/ts-match'
+import { assertMatching as assertMatchingSubpath } from '@openwaggle/ts-match/assertions'
+import { NonExhaustiveMatchError as NonExhaustiveMatchErrorSubpath } from '@openwaggle/ts-match/errors'
+import { group as groupSubpath } from '@openwaggle/ts-match/group'
+import { match } from '@openwaggle/ts-match/match'
+import { matchBy as matchBySubpath } from '@openwaggle/ts-match/match-by'
+import { P as patternsSubpath } from '@openwaggle/ts-match/patterns'
 
 const result = matchBy({ type: 'a' as const, value: 1 }, 'type')
   .with('a', (value) => value.value)
@@ -132,13 +132,13 @@ console.log('tarball tsx script smoke ok')
     [
       '--eval',
       `
-const root = require('@diegogbrisa/ts-match')
-const assertionsModule = require('@diegogbrisa/ts-match/assertions')
-const errorsModule = require('@diegogbrisa/ts-match/errors')
-const groupModule = require('@diegogbrisa/ts-match/group')
-const { match } = require('@diegogbrisa/ts-match/match')
-const matchByModule = require('@diegogbrisa/ts-match/match-by')
-const patternsModule = require('@diegogbrisa/ts-match/patterns')
+const root = require('@openwaggle/ts-match')
+const assertionsModule = require('@openwaggle/ts-match/assertions')
+const errorsModule = require('@openwaggle/ts-match/errors')
+const groupModule = require('@openwaggle/ts-match/group')
+const { match } = require('@openwaggle/ts-match/match')
+const matchByModule = require('@openwaggle/ts-match/match-by')
+const patternsModule = require('@openwaggle/ts-match/patterns')
 
 if (root.matchBy({ type: 'a', value: 1 }, 'type').cases({ a: (value) => value.value }) !== 1) {
   throw new Error('commonjs root export failed')

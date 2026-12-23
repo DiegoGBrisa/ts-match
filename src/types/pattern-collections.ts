@@ -32,7 +32,7 @@ export interface NonEmptyArrayPattern<TPattern> extends PatternBase<'non-empty-a
  * Type of `P.tuple(...)`, which matches positional array patterns.
  *
  * @typeParam TPatterns - Ordered tuple item patterns.
- * @see https://github.com/DiegoGBrisa/ts-match#tuple-and-array-patterns
+ * @see https://github.com/OpenWaggle/ts-match#tuple-and-array-patterns
  */
 export interface TuplePattern<TPatterns extends readonly unknown[]> extends PatternBase<'tuple'> {
   readonly items: Readonly<TPatterns>
@@ -42,7 +42,7 @@ export interface TuplePattern<TPatterns extends readonly unknown[]> extends Patt
  * Type of `P.rest(...)`, valid as the final item of a tuple pattern.
  *
  * @typeParam TPattern - Pattern required for each remaining tuple item.
- * @see https://github.com/DiegoGBrisa/ts-match#tuple-and-array-patterns
+ * @see https://github.com/OpenWaggle/ts-match#tuple-and-array-patterns
  */
 export interface RestPattern<TPattern> extends PatternBase<'rest'> {
   readonly item: TPattern
@@ -53,7 +53,7 @@ export interface RestPattern<TPattern> extends PatternBase<'rest'> {
  * extra required Map/Set entries or values.
  *
  * @typeParam TPattern - Nested pattern to match exactly.
- * @see https://github.com/DiegoGBrisa/ts-match#object-patterns
+ * @see https://github.com/OpenWaggle/ts-match#object-patterns
  */
 export interface ExactPattern<TPattern> extends PatternBase<'exact'> {
   readonly pattern: TPattern
@@ -64,7 +64,7 @@ export interface ExactPattern<TPattern> extends PatternBase<'exact'> {
  *
  * @typeParam TGuarded - Type produced by a type guard or accepted by a predicate.
  * @typeParam TNarrows - Whether the predicate is a TypeScript type guard.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export interface GuardPattern<TGuarded, TNarrows extends boolean> extends PatternBase<'when'> {
   readonly predicate: (value: unknown) => boolean
@@ -76,7 +76,7 @@ export interface GuardPattern<TGuarded, TNarrows extends boolean> extends Patter
  * Type of `P.instanceOf(...)`, which matches values with `instanceof`.
  *
  * @typeParam TConstructor - Constructor used for the runtime check.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export interface InstanceOfPattern<TConstructor extends AbstractConstructor> extends PatternBase<'instance-of'> {
   readonly constructor: TConstructor
@@ -86,7 +86,7 @@ export interface InstanceOfPattern<TConstructor extends AbstractConstructor> ext
  * Type of anonymous `P.select()`, which passes one capture directly to the handler.
  *
  * @typeParam TPattern - Nested pattern that must match before capture.
- * @see https://github.com/DiegoGBrisa/ts-match#selections-change-the-handler-payload
+ * @see https://github.com/OpenWaggle/ts-match#selections-change-the-handler-payload
  */
 export interface AnonymousSelectPattern<TPattern> extends PatternBase<'select'> {
   readonly name: undefined
@@ -98,7 +98,7 @@ export interface AnonymousSelectPattern<TPattern> extends PatternBase<'select'> 
  *
  * @typeParam TName - Capture key.
  * @typeParam TPattern - Nested pattern that must match before capture.
- * @see https://github.com/DiegoGBrisa/ts-match#selections-change-the-handler-payload
+ * @see https://github.com/OpenWaggle/ts-match#selections-change-the-handler-payload
  */
 export interface NamedSelectPattern<TName extends PropertyKey, TPattern> extends PatternBase<'select'> {
   readonly name: TName
@@ -110,7 +110,7 @@ export interface NamedSelectPattern<TName extends PropertyKey, TPattern> extends
  *
  * @typeParam TName - Capture key, or `undefined` for an anonymous capture.
  * @typeParam TPattern - Nested pattern that must match before capture.
- * @see https://github.com/DiegoGBrisa/ts-match#selections-change-the-handler-payload
+ * @see https://github.com/OpenWaggle/ts-match#selections-change-the-handler-payload
  */
 export type SelectPattern<TName extends PropertyKey | undefined, TPattern> = TName extends PropertyKey
   ? NamedSelectPattern<TName, TPattern>
@@ -122,7 +122,7 @@ export type SelectPattern<TName extends PropertyKey | undefined, TPattern> = TNa
  *
  * @typeParam TName - Collection capture key.
  * @typeParam TPattern - Nested pattern that must match before capture.
- * @see https://github.com/DiegoGBrisa/ts-match#collection-captures
+ * @see https://github.com/OpenWaggle/ts-match#collection-captures
  */
 export interface CollectPattern<TName extends PropertyKey, TPattern> extends PatternBase<'collect'> {
   readonly name: TName
@@ -134,7 +134,7 @@ export interface CollectPattern<TName extends PropertyKey, TPattern> extends Pat
  *
  * @typeParam TKeyPattern - Pattern required for every enumerable key.
  * @typeParam TValuePattern - Pattern required for every enumerable value.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export interface RecordPattern<TKeyPattern, TValuePattern> extends PatternBase<'record'> {
   readonly key: TKeyPattern
@@ -146,7 +146,7 @@ export interface RecordPattern<TKeyPattern, TValuePattern> extends PatternBase<'
  *
  * @typeParam TKeyPattern - Pattern required for every enumerable key.
  * @typeParam TValuePattern - Pattern required for every enumerable value.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export interface NonEmptyRecordPattern<TKeyPattern, TValuePattern> extends PatternBase<'non-empty-record'> {
   readonly key: TKeyPattern
@@ -230,7 +230,7 @@ export type LeafPattern =
 /**
  * Union of every built-in `P.*` helper object type.
  *
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export type BuiltInPattern =
   | LeafPattern

@@ -10,7 +10,7 @@ import { CLI_ARGUMENT_OFFSET } from './script-utils.js'
  *
  * @param value - Version string provided by the release workflow or local caller.
  * @returns A regex-safe literal version fragment.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#automated-npm-publishing
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#automated-npm-publishing
  */
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

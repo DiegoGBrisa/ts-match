@@ -1,12 +1,12 @@
 {
-  "name": "@diegogbrisa/ts-match",
+  "name": "@openwaggle/ts-match",
   "version": "1.7.0",
   "description": "TypeScript-first pattern matching with matchBy ergonomics, exhaustive checks, and zero runtime dependencies.",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/DiegoGBrisa/ts-match"
+    "url": "https://github.com/OpenWaggle/ts-match"
   },
   "keywords": [
     "typescript",

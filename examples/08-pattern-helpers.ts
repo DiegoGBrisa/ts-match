@@ -1,4 +1,4 @@
-import { isMatching, match, P } from '@diegogbrisa/ts-match'
+import { isMatching, match, P } from '@openwaggle/ts-match'
 
 const CART_QUANTITY = 2
 const PACKAGE_DIMENSIONS = ['box', 20, 30, 40] as const

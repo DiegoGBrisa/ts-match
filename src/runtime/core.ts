@@ -7,7 +7,7 @@ import type { BuiltInPattern, TemporalPatternKind } from '../types/index.js'
  * This keeps runtime property access explicit after unknown values have been
  * narrowed to non-null objects or functions.
  *
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#object-semantics
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#object-semantics
  */
 export interface IndexableObject {
   readonly [key: string]: unknown
@@ -21,7 +21,7 @@ export interface IndexableObject {
  * required-entry collection patterns remain partial and allow additional keys or
  * collection entries.
  *
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#object-semantics
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#object-semantics
  */
 export interface MatchOptions {
   readonly exact: boolean
@@ -48,7 +48,7 @@ export function repeatedOptions(options: MatchOptions): MatchOptions {
  *
  * @param value - Candidate value from pattern matching.
  * @returns `true` when property access and `in` checks are valid.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#object-semantics
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#object-semantics
  */
 export function isObject(value: unknown): value is IndexableObject {
   return (typeof value === 'object' && value !== null) || typeof value === 'function'
@@ -62,7 +62,7 @@ export function isObject(value: unknown): value is IndexableObject {
  *
  * @param value - Candidate value for `P.record(...)` or `P.nonEmptyRecord(...)`.
  * @returns `true` when `value` has plain record semantics.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#object-semantics
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#object-semantics
  */
 export function isPlainRecord(value: unknown): value is IndexableObject {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
@@ -75,7 +75,7 @@ export function isPlainRecord(value: unknown): value is IndexableObject {
  *
  * @param value - Candidate pattern or literal value.
  * @returns `true` when `value` carries the internal pattern token.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export function isPattern(value: unknown): value is BuiltInPattern {
   return isObject(value) && PATTERN_TOKEN in value
@@ -90,7 +90,7 @@ export function isPattern(value: unknown): value is BuiltInPattern {
  *
  * @param pattern - Object pattern to inspect.
  * @returns Own string and symbol keys from the pattern.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#object-semantics
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#object-semantics
  */
 export function ownPatternKeys(pattern: object): PropertyKey[] {
   const stringKeys = Object.getOwnPropertyNames(pattern)
@@ -111,7 +111,7 @@ export function ownPatternKeys(pattern: object): PropertyKey[] {
  * @param value - Object or function value being inspected.
  * @param key - Property key to read.
  * @returns Property value at `key`.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/design.md#object-semantics
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/design.md#object-semantics
  */
 export function readProperty(value: IndexableObject, key: PropertyKey): unknown {
   return value[key]
@@ -126,7 +126,7 @@ export function readProperty(value: IndexableObject, key: PropertyKey): unknown 
  * @param value - Candidate runtime value.
  * @param primitive - Primitive helper name stored in the pattern.
  * @returns `true` when the value satisfies the primitive helper.
- * @see https://github.com/DiegoGBrisa/ts-match#pattern-guide-p-namespace
+ * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
 export function primitiveMatches(value: unknown, primitive: string) {
   if (primitive === 'string') return typeof value === 'string'

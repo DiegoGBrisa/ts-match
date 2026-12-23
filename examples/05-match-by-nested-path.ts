@@ -1,4 +1,4 @@
-import { matchBy } from '@diegogbrisa/ts-match'
+import { matchBy } from '@openwaggle/ts-match'
 
 const EVENT_KIND = Symbol('event-kind')
 const CLICK_X = 10

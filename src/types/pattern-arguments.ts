@@ -107,7 +107,7 @@ export type CollectPlacementValid<TPattern, TAllowCollect extends boolean, TInsi
  * diagnostics before runtime.
  *
  * @typeParam TPattern - Pattern structure being validated.
- * @see https://github.com/DiegoGBrisa/ts-match#invalid-pattern-helper-placement
+ * @see https://github.com/OpenWaggle/ts-match#invalid-pattern-helper-placement
  */
 export type PatternStructureArgument<TPattern, TAllowCollect extends boolean = false> =
   RestUsageValid<TPattern> extends false
@@ -128,7 +128,7 @@ export type PatternStructureArgument<TPattern, TAllowCollect extends boolean = f
  *
  * @typeParam TValue - Current remaining input type.
  * @typeParam TPattern - Pattern supplied to `.with(...)`.
- * @see https://github.com/DiegoGBrisa/ts-match#impossible-cases
+ * @see https://github.com/OpenWaggle/ts-match#impossible-cases
  */
 export type MatchPatternArgument<TValue, TPattern> =
   PatternStructureArgument<TPattern> extends infer TDiagnostic
@@ -150,7 +150,7 @@ export type MatchPatternArgument<TValue, TPattern> =
  *
  * @typeParam TPattern - Repeated item or entry pattern.
  * @typeParam TApi - Public helper name used in diagnostics.
- * @see https://github.com/DiegoGBrisa/ts-match#invalid-pattern-helper-placement
+ * @see https://github.com/OpenWaggle/ts-match#invalid-pattern-helper-placement
  */
 export type RepeatedPatternArgument<TPattern, TApi extends string> = PatternStructureArgument<TPattern, true> &
   (ContainsSelection<TPattern> extends true
@@ -167,7 +167,7 @@ export type RepeatedPatternArgument<TPattern, TApi extends string> = PatternStru
  * to capture when the exclusion succeeds.
  *
  * @typeParam TPattern - Excluded pattern.
- * @see https://github.com/DiegoGBrisa/ts-match#invalid-pattern-helper-placement
+ * @see https://github.com/OpenWaggle/ts-match#invalid-pattern-helper-placement
  */
 export type ExcludePatternArgument<TPattern> = PatternStructureArgument<TPattern> &
   (ContainsSelection<TPattern> extends true
@@ -186,7 +186,7 @@ export type ExcludePatternArgument<TPattern> = PatternStructureArgument<TPattern
  * Compile-time diagnostic gate for `P.tuple(...)` item arrays.
  *
  * @typeParam TPatterns - Tuple item pattern list.
- * @see https://github.com/DiegoGBrisa/ts-match#tuple-and-array-patterns
+ * @see https://github.com/OpenWaggle/ts-match#tuple-and-array-patterns
  */
 export type TuplePatternArgument<TPatterns extends readonly unknown[]> = PatternStructureArgument<TPatterns>
 
@@ -198,7 +198,7 @@ export type TuplePatternArgument<TPatterns extends readonly unknown[]> = Pattern
  *
  * @typeParam TKeyPattern - Pattern supplied for record keys.
  * @typeParam TApi - Public helper name used in diagnostics.
- * @see https://github.com/DiegoGBrisa/ts-match#invalid-pattern-helper-placement
+ * @see https://github.com/OpenWaggle/ts-match#invalid-pattern-helper-placement
  */
 export type RecordKeyPatternArgument<TKeyPattern, TApi extends string> = PatternStructureArgument<TKeyPattern, true> &
   (ContainsSelection<TKeyPattern> extends true
@@ -222,7 +222,7 @@ export type RecordKeyPatternArgument<TKeyPattern, TApi extends string> = Pattern
  *
  * @typeParam TValuePattern - Pattern supplied for record values.
  * @typeParam TApi - Public helper name used in diagnostics.
- * @see https://github.com/DiegoGBrisa/ts-match#invalid-pattern-helper-placement
+ * @see https://github.com/OpenWaggle/ts-match#invalid-pattern-helper-placement
  */
 export type RecordValuePatternArgument<TValuePattern, TApi extends string> = PatternStructureArgument<
   TValuePattern,
@@ -243,7 +243,7 @@ export type RecordValuePatternArgument<TValuePattern, TApi extends string> = Pat
  *
  * @typeParam TRemaining - Cases not yet covered by the match chain.
  * @typeParam TApi - Public API name used in diagnostics.
- * @see https://github.com/DiegoGBrisa/ts-match#missing-exhaustive-cases
+ * @see https://github.com/OpenWaggle/ts-match#missing-exhaustive-cases
  */
 export type NonExhaustiveMatchArgument<TRemaining, TApi extends string> = [TRemaining] extends [never]
   ? unknown

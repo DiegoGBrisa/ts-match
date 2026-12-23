@@ -10,7 +10,7 @@ Releases are driven by Conventional Commits and release-please:
 2. release-please opens or updates a release PR.
 3. The release PR updates `package.json`, `pnpm-lock.yaml`, and `CHANGELOG.md`.
 4. Merging the release PR creates a GitHub Release and tag.
-5. The same Release Please workflow validates that tag and publishes `@diegogbrisa/ts-match` to npm with provenance.
+5. The same Release Please workflow validates that tag and publishes `@openwaggle/ts-match` to npm with provenance.
 
 The npm registry is the only publish target. npm, pnpm, Yarn, and Bun users all install the same npm package.
 
@@ -78,7 +78,7 @@ The npm Trusted Publisher must match the publishing workflow and environment:
 - workflow filename: `release-please.yml`
 - environment name: `npm`
 
-The publish job uses Node 24 so the bundled npm CLI satisfies Trusted Publishing's npm 11.5.1+ and Node 22.14+ runtime requirements. The package metadata must include `repository.url: "https://github.com/DiegoGBrisa/ts-match"`, matching the repository identity in npm's provenance bundle. Manual recovery runs may normalize that metadata for legacy tags before packing, then the workflow validates the actual tarball metadata before `npm publish`.
+The publish job uses Node 24 so the bundled npm CLI satisfies Trusted Publishing's npm 11.5.1+ and Node 22.14+ runtime requirements. The package metadata must include `repository.url: "https://github.com/OpenWaggle/ts-match"`, matching the repository identity in npm's provenance bundle. Manual recovery runs may normalize that metadata for legacy tags before packing, then the workflow validates the actual tarball metadata before `npm publish`.
 
 The publish command uses `--ignore-scripts` because the workflow already runs the release validation gate and publishes a freshly built, validated tarball. This prevents tag-owned lifecycle scripts from re-running stale checks during historical recovery while keeping npm publication gated by CI.
 
@@ -176,17 +176,17 @@ The package intentionally excludes source maps, declaration maps, tests, type te
 After the Release Please workflow publishes npm:
 
 ```bash
-npm view @diegogbrisa/ts-match@<version> version
-npm view @diegogbrisa/ts-match@<version> dist.integrity
+npm view @openwaggle/ts-match@<version> version
+npm view @openwaggle/ts-match@<version> dist.integrity
 ```
 
 Then verify package-manager installs if you want an extra manual check:
 
 ```bash
-npm install @diegogbrisa/ts-match
-pnpm add @diegogbrisa/ts-match
-yarn add @diegogbrisa/ts-match
-bun add @diegogbrisa/ts-match
+npm install @openwaggle/ts-match
+pnpm add @openwaggle/ts-match
+yarn add @openwaggle/ts-match
+bun add @openwaggle/ts-match
 ```
 
 Use disposable directories for manual install checks.

@@ -1,4 +1,4 @@
-import { isMatching, matchBy, P } from '@diegogbrisa/ts-match'
+import { isMatching, matchBy, P } from '@openwaggle/ts-match'
 
 type CounterAction =
   | { readonly type: 'increment'; readonly amount: number }

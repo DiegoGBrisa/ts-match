@@ -10,13 +10,13 @@
     "exactOptionalPropertyTypes": true,
     "verbatimModuleSyntax": true,
     "paths": {
-      "@diegogbrisa/ts-match": ["./src/index.ts"],
-      "@diegogbrisa/ts-match/assertions": ["./src/assertions/index.ts"],
-      "@diegogbrisa/ts-match/errors": ["./src/errors/index.ts"],
-      "@diegogbrisa/ts-match/group": ["./src/group/index.ts"],
-      "@diegogbrisa/ts-match/match": ["./src/match/index.ts"],
-      "@diegogbrisa/ts-match/match-by": ["./src/match-by/index.ts"],
-      "@diegogbrisa/ts-match/patterns": ["./src/patterns/index.ts"]
+      "@openwaggle/ts-match": ["./src/index.ts"],
+      "@openwaggle/ts-match/assertions": ["./src/assertions/index.ts"],
+      "@openwaggle/ts-match/errors": ["./src/errors/index.ts"],
+      "@openwaggle/ts-match/group": ["./src/group/index.ts"],
+      "@openwaggle/ts-match/match": ["./src/match/index.ts"],
+      "@openwaggle/ts-match/match-by": ["./src/match-by/index.ts"],
+      "@openwaggle/ts-match/patterns": ["./src/patterns/index.ts"]
     },
     "declaration": true,
     "declarationMap": true,

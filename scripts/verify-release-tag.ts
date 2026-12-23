@@ -10,7 +10,7 @@ import { CLI_ARGUMENT_OFFSET, environmentVariable, isRecord } from './script-uti
  *
  * @returns The package version string from `package.json`.
  * @throws When `package.json` does not contain a string `version` field.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#automated-npm-publishing
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#automated-npm-publishing
  */
 function packageVersion() {
   const packageJson: unknown = JSON.parse(readFileSync('package.json', 'utf8'))

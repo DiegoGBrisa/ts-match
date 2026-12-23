@@ -3,13 +3,13 @@ import { join } from 'node:path'
 
 const MATCH_BY_VALUE = 2
 
-const root = await import('@diegogbrisa/ts-match')
-const matchModule = await import('@diegogbrisa/ts-match/match')
-const matchByModule = await import('@diegogbrisa/ts-match/match-by')
-const patternsModule = await import('@diegogbrisa/ts-match/patterns')
-const assertionsModule = await import('@diegogbrisa/ts-match/assertions')
-const errorsModule = await import('@diegogbrisa/ts-match/errors')
-const groupModule = await import('@diegogbrisa/ts-match/group')
+const root = await import('@openwaggle/ts-match')
+const matchModule = await import('@openwaggle/ts-match/match')
+const matchByModule = await import('@openwaggle/ts-match/match-by')
+const patternsModule = await import('@openwaggle/ts-match/patterns')
+const assertionsModule = await import('@openwaggle/ts-match/assertions')
+const errorsModule = await import('@openwaggle/ts-match/errors')
+const groupModule = await import('@openwaggle/ts-match/group')
 
 if (
   root

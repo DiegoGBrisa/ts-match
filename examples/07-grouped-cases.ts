@@ -1,4 +1,4 @@
-import { group, matchBy } from '@diegogbrisa/ts-match'
+import { group, matchBy } from '@openwaggle/ts-match'
 
 type SessionEvent =
   | { readonly type: 'start'; readonly at: number }

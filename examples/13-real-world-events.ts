@@ -1,4 +1,4 @@
-import { match, matchBy, P } from '@diegogbrisa/ts-match'
+import { match, matchBy, P } from '@openwaggle/ts-match'
 
 type AnalyticsEvent =
   | { readonly name: 'page_view'; readonly path: string; readonly referrer?: string }

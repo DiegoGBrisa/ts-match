@@ -10,7 +10,7 @@ if (exampleFiles.length === 0) {
   throw new Error('Expected at least one TypeScript example file.')
 }
 
-const internalImportPattern = /from\s+['"](?:\.\.\/src|.*\/src\/|@diegogbrisa\/ts-match\/(?:src|dist)(?:\/|['"]))/u
+const internalImportPattern = /from\s+['"](?:\.\.\/src|.*\/src\/|@openwaggle\/ts-match\/(?:src|dist)(?:\/|['"]))/u
 const nonConstAssertionPattern = /\bas\s+(?!const\b)/u
 const switchPattern = /\bswitch\s*\(/u
 

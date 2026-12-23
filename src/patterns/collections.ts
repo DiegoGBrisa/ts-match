@@ -14,7 +14,7 @@ import type { MapPatternArgument, MapPatternFromArgs, SetPatternArgument, SetPat
  * @param key - Homogeneous key pattern.
  * @param value - Homogeneous value pattern.
  * @returns A frozen Map pattern helper.
- * @see https://github.com/DiegoGBrisa/ts-match#map-and-set-patterns
+ * @see https://github.com/OpenWaggle/ts-match#map-and-set-patterns
  */
 export function pMap<const TArgs extends readonly [unknown, ...unknown[]]>(
   ...args: TArgs & MapPatternArgument<TArgs>
@@ -75,7 +75,7 @@ function isMapEntryClause(value: unknown): value is MapEntryPattern {
  * @param value - Homogeneous value pattern or first required-value clause.
  * @param moreValues - Additional required-value clauses.
  * @returns A frozen Set pattern helper.
- * @see https://github.com/DiegoGBrisa/ts-match#map-and-set-patterns
+ * @see https://github.com/OpenWaggle/ts-match#map-and-set-patterns
  */
 export function pSet<const TArgs extends readonly [unknown, ...unknown[]]>(
   ...values: TArgs & SetPatternArgument<TArgs>

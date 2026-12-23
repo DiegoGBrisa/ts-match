@@ -1,4 +1,4 @@
-import { assertMatching, P } from '@diegogbrisa/ts-match'
+import { assertMatching, P } from '@openwaggle/ts-match'
 
 const form = Object.fromEntries(new URLSearchParams('type=user&id=u1&role=admin'))
 

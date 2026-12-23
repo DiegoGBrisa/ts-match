@@ -1,4 +1,4 @@
-import { isMatching, match, P } from '@diegogbrisa/ts-match'
+import { isMatching, match, P } from '@openwaggle/ts-match'
 
 const uploadedProfile = {
   id: 'user-123',

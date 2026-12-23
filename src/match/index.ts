@@ -12,8 +12,8 @@ import type { MatchPromiseResult, MatchedValue } from '../types/index.js'
  * promise, or `match.handler<TValue>()` to compile a reusable matcher function
  * once for hot paths and callbacks.
  *
- * @see https://github.com/DiegoGBrisa/ts-match#match
- * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
+ * @see https://github.com/OpenWaggle/ts-match#match
+ * @see https://github.com/OpenWaggle/ts-match#matchpromise
  */
 export interface MatchFunction {
   /**
@@ -62,8 +62,8 @@ export interface MatchFunction {
  *   .with({ type: 'failed' }, ({ message }) => message)
  *   .exhaustive()
  * ```
- * @see https://github.com/DiegoGBrisa/ts-match#match
- * @see https://github.com/DiegoGBrisa/ts-match#matchpromise
+ * @see https://github.com/OpenWaggle/ts-match#match
+ * @see https://github.com/OpenWaggle/ts-match#matchpromise
  */
 export const match: MatchFunction = Object.assign(
   <const TValue>(value: TValue): SyncMatchBuilder<TValue, TValue, never> => createSyncMatchBuilder(value),

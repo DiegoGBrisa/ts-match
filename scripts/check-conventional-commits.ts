@@ -19,7 +19,7 @@ interface CommitSubject {
  *
  * @param value - Candidate SHA string from the CLI or GitHub Actions context.
  * @returns `true` when `value` is a non-empty string made only of zeroes.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#commit-messages
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#commit-messages
  */
 function isAllZeroSha(value: string) {
   return value.length > 0 && value.split('').every((character) => character === '0')
@@ -34,7 +34,7 @@ function isAllZeroSha(value: string) {
  *
  * @param from - Base commit, tag, or branch supplied by the caller.
  * @returns A git range ending at `HEAD`, or `undefined` when `from` is all zeroes.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#commit-messages
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#commit-messages
  */
 function singleArgumentRange(from: string): string | undefined {
   return isAllZeroSha(from) ? undefined : `${from}..HEAD`
@@ -50,7 +50,7 @@ function singleArgumentRange(from: string): string | undefined {
  * @param from - Previous commit from `github.event.before`.
  * @param to - New pushed commit from `github.sha`.
  * @returns A git revision range that covers the commits to validate.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#commit-messages
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#commit-messages
  */
 function twoArgumentRange(from: string, to: string) {
   return isAllZeroSha(from) ? to : `${from}..${to}`
@@ -64,7 +64,7 @@ function twoArgumentRange(from: string, to: string) {
  * separator is ignored because package managers pass it through to `process.argv`.
  *
  * @returns A git range when the caller supplied one, otherwise `undefined`.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#commit-messages
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#commit-messages
  */
 function cliCommitRange(): string | undefined {
   const [from, to] = process.argv.slice(CLI_ARGUMENT_OFFSET).filter((argument) => argument !== '--')
@@ -82,7 +82,7 @@ function cliCommitRange(): string | undefined {
  *
  * @returns A `root..HEAD` git range.
  * @throws When git cannot report a root commit.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#commit-messages
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#commit-messages
  */
 function fallbackCommitRange() {
   const [fallbackBase] = commandOutput('git', ['rev-list', '--max-parents=0', 'HEAD']).split('\n')
@@ -98,7 +98,7 @@ function fallbackCommitRange() {
  * fallback for ad hoc local runs.
  *
  * @returns The git range passed to `git log`.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#commit-messages
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#commit-messages
  */
 function commitRange() {
   return cliCommitRange() ?? fallbackCommitRange()
@@ -114,7 +114,7 @@ function commitRange() {
  * @param output - Raw stdout from `git log --format=%H%x1f%s`.
  * @returns Commit subjects paired with their full SHA.
  * @throws When a line does not contain both expected fields.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#commit-messages
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#commit-messages
  */
 function parseCommitSubjects(output: string): readonly CommitSubject[] {
   if (output.length === 0) return []
@@ -134,7 +134,7 @@ function parseCommitSubjects(output: string): readonly CommitSubject[] {
  *
  * @param subject - Commit subject line from git.
  * @returns `true` when the subject should be skipped by the convention check.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#commit-messages
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#commit-messages
  */
 function isSkippableSubject(subject: string) {
   return subject.startsWith('Merge ') || subject.startsWith('Revert "')
@@ -150,8 +150,8 @@ function isSkippableSubject(subject: string) {
  *
  * @param subject - Commit subject line from git.
  * @returns `true` when the subject follows the required format.
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#commit-messages
- * @see https://github.com/DiegoGBrisa/ts-match/blob/main/docs/release.md#release-prs
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#commit-messages
+ * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#release-prs
  */
 function isConventionalSubject(subject: string) {
   const allowedTypes = ALLOWED_TYPES.join('|')

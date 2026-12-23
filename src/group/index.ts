@@ -56,8 +56,8 @@ function normalizeTags(values: readonly unknown[]): readonly Discriminant[] {
  *   group('deleted', (value) => value.id),
  * ])
  * ```
- * @see https://github.com/DiegoGBrisa/ts-match#group
- * @see https://github.com/DiegoGBrisa/ts-match#grouped-case-inference
+ * @see https://github.com/OpenWaggle/ts-match#group
+ * @see https://github.com/OpenWaggle/ts-match#grouped-case-inference
  */
 export function group<
   const TTags extends readonly [Discriminant, Discriminant, ...Discriminant[]],
@@ -75,8 +75,8 @@ export function group<
  * @param handler - Function invoked when the value at the `matchBy` path equals one of the tags.
  * @returns A frozen grouped case entry consumable by `matchBy(...).cases(...)`.
  * @throws {TypeError} When `handler` is not a function or a tag is not a discriminant.
- * @see https://github.com/DiegoGBrisa/ts-match#group
- * @see https://github.com/DiegoGBrisa/ts-match#grouped-case-inference
+ * @see https://github.com/OpenWaggle/ts-match#group
+ * @see https://github.com/OpenWaggle/ts-match#grouped-case-inference
  */
 export function group<const TTags extends readonly Discriminant[], THandler extends CaseHandler>(
   tags: TTags,
@@ -93,7 +93,7 @@ export function group<const TTags extends readonly Discriminant[], THandler exte
  * @param handler - Function invoked when the selected tag equals `tag`.
  * @returns A frozen grouped case entry with one tag.
  * @throws {TypeError} When `handler` is not a function.
- * @see https://github.com/DiegoGBrisa/ts-match#group
+ * @see https://github.com/OpenWaggle/ts-match#group
  */
 export function group<TTag extends Discriminant, THandler extends CaseHandler>(
   tag: TTag,
@@ -107,7 +107,7 @@ export function group<TTag extends Discriminant, THandler extends CaseHandler>(
  * @param args - Tags followed by the runtime handler, or a tag array followed by the handler.
  * @returns A frozen grouped case entry.
  * @throws {TypeError} When `handler` is not callable or a tag is not a discriminant.
- * @see https://github.com/DiegoGBrisa/ts-match#group
+ * @see https://github.com/OpenWaggle/ts-match#group
  */
 export function group(...args: readonly unknown[]): GroupEntry<readonly Discriminant[], unknown> {
   const handler = args.at(-1)
