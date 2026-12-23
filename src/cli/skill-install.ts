@@ -258,6 +258,14 @@ function removeExistingTarget(destination: string) {
   rmSync(destination, { recursive: true, force: true })
 }
 
+function isExistingDirectory(targetPath: string) {
+  try {
+    return statSync(targetPath).isDirectory()
+  } catch {
+    return false
+  }
+}
+
 export function installSkillDirectory(
   sourceDir: string,
   cwd: string,
@@ -284,6 +292,8 @@ export function installSkillDirectory(
   }
 
   const claudeHint =
-    !parsed.explicitTarget && existsSync(join(cwd, '.claude')) && !existsSync(join(cwd, TARGET_PRESET_DIRS.claude))
+    !parsed.explicitTarget &&
+    isExistingDirectory(join(cwd, '.claude')) &&
+    !existsSync(join(cwd, TARGET_PRESET_DIRS.claude))
   return { mode: parsed.mode, installedPaths: destinations, claudeHint }
 }

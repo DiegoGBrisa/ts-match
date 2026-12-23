@@ -157,10 +157,6 @@ export function hasTerminalMethod(steps: readonly ChainedCallStep[], kind: Match
   return steps.some((step) => allowed.has(step.methodName))
 }
 
-export function isTerminalMethodName(methodName: string, kind: MatcherKind): boolean {
-  return terminalsForKind(kind).has(methodName)
-}
-
 function isIterationCallbackFunction(fnNode: TsMatchAstNode) {
   let child: TsMatchAstNode = fnNode
   let parent = fnNode.parent

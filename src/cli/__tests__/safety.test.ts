@@ -184,5 +184,9 @@ describe('ts-match CLI safety and edge cases', () => {
     expect(blockedAll.exitCode).toBe(1)
     expect(blockedAll.stderr).toContain('parent path is not a directory')
     expect(existsSync(join(blockedCwd, '.agents', 'skills', 'ts-match'))).toBe(false)
+
+    const defaultInstallWithClaudeFile = captureCli(['skill', 'install'], blockedCwd)
+    expect(defaultInstallWithClaudeFile.exitCode).toBe(0)
+    expect(defaultInstallWithClaudeFile.stdout).not.toContain('Tip: detected .claude/')
   })
 })

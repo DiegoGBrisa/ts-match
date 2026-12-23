@@ -211,4 +211,53 @@ describe('@openwaggle/ts-match/eslint control-flow and binding edge cases', () =
     expect(promiseMsgs).toHaveLength(1)
     expect(promiseMsgs[0]?.message).toContain('Await the input and reuse a hoisted matchBy.handler<T>()(path)')
   })
+
+  it('tracks builder variables through ternaries, logical fallbacks, aliases, and consistent var scoping', () => {
+    const valid = `
+      import { match } from '@openwaggle/ts-match'
+
+      function choose(x: string, cond: boolean) {
+        const a = match(x).with('a', () => 1)
+        const b = match(x).with('b', () => 2)
+        return (cond ? a : b).otherwise(() => 0)
+      }
+
+      function fallback(x: string, existing?: ReturnType<typeof match>) {
+        const a = match(x).with('a', () => 1)
+        return (existing ?? a).otherwise(() => 0)
+      }
+
+      function alias(x: string) {
+        const a = match(x).with('a', () => 1)
+        const b = a
+        return b.otherwise(() => 0)
+      }
+
+      function varInSwitch(x: string, tag: string) {
+        var b = match(x).with('a', () => 1)
+        switch (tag) {
+          case '1':
+            var b = b.with('b', () => 2)
+            return b.exhaustive()
+          default:
+            return b.otherwise(() => 0)
+        }
+      }
+    `
+    expect(lintRule(valid, 'require-terminal')).toEqual([])
+
+    const innerFunctionVarShadow = `
+      import { match } from '@openwaggle/ts-match'
+
+      function outer(x: string) {
+        const b = match(x).with('a', () => 1)
+        function inner() {
+          var b = other
+          return b.exhaustive()
+        }
+        return inner
+      }
+    `
+    expect(lintRule(innerFunctionVarShadow, 'require-terminal')).toHaveLength(1)
+  })
 })
