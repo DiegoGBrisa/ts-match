@@ -9,6 +9,8 @@ description: Use when writing or reviewing code with @openwaggle/ts-match: match
 
 Keep plain `if` when a simple condition is clearer.
 
+It needs TypeScript 6.0.2 or later. On 5.x, handler return literals widen to `string`.
+
 ## Quick decision guide
 
 | Scenario                                                                         | Preferred API                                                              |
