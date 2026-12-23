@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -182,7 +182,7 @@ console.log('tarball commonjs smoke ok')
     cwd: scriptDirectory,
     encoding: 'utf8',
   }).trim()
-  if (!skillPathOutput.endsWith('skills/ts-match/SKILL.md')) {
+  if (!skillPathOutput.replaceAll('\\', '/').endsWith('skills/ts-match/SKILL.md')) {
     throw new Error(`tarball cli skill path failed: ${skillPathOutput}`)
   }
   const skillPrintOutput = execFileSync('pnpm', ['exec', 'ts-match', 'skill', 'print'], {
@@ -196,6 +196,12 @@ console.log('tarball commonjs smoke ok')
     cwd: scriptDirectory,
     stdio: 'pipe',
   })
+  if (
+    !existsSync(join(scriptDirectory, '.agents', 'skills', 'ts-match', 'SKILL.md')) ||
+    !existsSync(join(scriptDirectory, '.agents', 'skills', 'ts-match', 'references', 'patterns.md'))
+  ) {
+    throw new Error('tarball cli skill install did not copy SKILL.md and references')
+  }
   console.log('tarball cli smoke ok')
 } finally {
   rmSync(esmDirectory, { recursive: true, force: true })

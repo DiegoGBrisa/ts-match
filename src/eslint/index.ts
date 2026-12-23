@@ -17,17 +17,12 @@
  *
  * @packageDocumentation
  */
-import { noInlineCasesInLoopRule } from './rules/no-inline-cases-in-loop.js'
-import { noSwitchRule } from './rules/no-switch.js'
-import { preferMatchByRule } from './rules/prefer-match-by.js'
-import { requireTerminalRule } from './rules/require-terminal.js'
-import type { TsMatchEslintPlugin, TsMatchPluginConfigs, TsMatchRuleModule } from './types.js'
-
 export type {
   TsMatchAstNode,
   TsMatchEslintPlugin,
   TsMatchFlatConfig,
   TsMatchPluginConfigs,
+  TsMatchPluginRules,
   TsMatchReportDescriptor,
   TsMatchRuleContext,
   TsMatchRuleEntry,
@@ -37,7 +32,13 @@ export type {
   TsMatchRuleSeverity,
 } from './types.js'
 
-export const rules: Readonly<Record<string, TsMatchRuleModule>> = {
+import { noInlineCasesInLoopRule } from './rules/no-inline-cases-in-loop.js'
+import { noSwitchRule } from './rules/no-switch.js'
+import { preferMatchByRule } from './rules/prefer-match-by.js'
+import { requireTerminalRule } from './rules/require-terminal.js'
+import type { TsMatchEslintPlugin, TsMatchPluginConfigs, TsMatchPluginRules } from './types.js'
+
+export const rules: TsMatchPluginRules = {
   'require-terminal': requireTerminalRule,
   'no-inline-cases-in-loop': noInlineCasesInLoopRule,
   'prefer-match-by': preferMatchByRule,

@@ -1,4 +1,13 @@
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -184,7 +193,9 @@ describe('ts-match CLI', () => {
     mkdirSync(join(fakePkg, 'skills', 'ts-match'), { recursive: true })
     writeFileSync(join(fakePkg, 'package.json'), JSON.stringify({ name: '@openwaggle/ts-match' }))
     writeFileSync(join(fakePkg, 'skills', 'ts-match', 'SKILL.md'), '# test\n')
-    expect(resolvePackageRoot({ cwd: fakeWorkspace, entryScriptPath: '/nonexistent/script.js' })).toBe(resolve(fakePkg))
+    expect(resolvePackageRoot({ cwd: fakeWorkspace, entryScriptPath: '/nonexistent/script.js' })).toBe(
+      realpathSync(fakePkg),
+    )
 
     const emptyDir = createTempDir('ts-match-cli-empty-')
     expect(() => resolvePackageRoot({ cwd: emptyDir, entryScriptPath: '/nonexistent/script.js' })).toThrow(

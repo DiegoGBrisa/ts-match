@@ -1,6 +1,7 @@
 /**
- * Minimal self-contained structural types compatible with ESLint v9+ flat config
- * and ESTree/TSESTree nodes, avoiding any published `.d.ts` dependency on `eslint`.
+ * Minimal self-contained structural types compatible with ESLint v9+ and v10
+ * flat config (`ESLint.Plugin`, `Rule.RuleModule`, `Linter.Config`) without any
+ * published `.d.ts` dependency on `eslint` or `estree`.
  */
 export interface TsMatchAstNode {
   readonly type: string
@@ -16,6 +17,7 @@ export interface TsMatchReportDescriptor {
 
 export interface TsMatchRuleContext {
   readonly options: readonly unknown[]
+  readonly sourceCode?: unknown
   report(descriptor: TsMatchReportDescriptor): void
 }
 
@@ -25,11 +27,11 @@ export interface TsMatchRuleMeta {
     readonly description: string
     readonly url?: string
   }
-  readonly schema: readonly Readonly<Record<string, unknown>>[]
+  readonly schema: Record<string, unknown>[]
   readonly messages: Readonly<Record<string, string>>
 }
 
-export type TsMatchRuleListener = Readonly<Record<string, (node: TsMatchAstNode) => void>>
+export type TsMatchRuleListener = Record<string, (node: unknown) => void>
 
 export interface TsMatchRuleModule {
   readonly meta: TsMatchRuleMeta
@@ -38,6 +40,13 @@ export interface TsMatchRuleModule {
 
 export type TsMatchRuleSeverity = 'off' | 'warn' | 'error' | 0 | 1 | 2
 export type TsMatchRuleEntry = TsMatchRuleSeverity | [TsMatchRuleSeverity, ...unknown[]]
+
+export type TsMatchPluginRules = {
+  readonly 'require-terminal': TsMatchRuleModule
+  readonly 'no-inline-cases-in-loop': TsMatchRuleModule
+  readonly 'prefer-match-by': TsMatchRuleModule
+  readonly 'no-switch': TsMatchRuleModule
+}
 
 export interface TsMatchFlatConfig {
   readonly name: string
@@ -54,6 +63,6 @@ export interface TsMatchEslintPlugin {
   readonly meta: {
     readonly name: string
   }
-  readonly rules: Readonly<Record<string, TsMatchRuleModule>>
+  readonly rules: TsMatchPluginRules
   readonly configs: TsMatchPluginConfigs
 }

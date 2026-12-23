@@ -7,6 +7,7 @@
  *
  * @packageDocumentation
  */
+export {}
 import { createPromiseMatchBuilder, createSyncMatchBuilder, createSyncMatchHandlerBuilder } from './runtime.js'
 import type { SyncMatchHandlerBuilder } from './handler-builder.js'
 import type { PromiseMatchBuilder } from './promise-builder.js'

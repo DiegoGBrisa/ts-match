@@ -1,11 +1,16 @@
 import {
-  classifyMatcherRootCall,
   collectMatcherChain,
-  createImportedMatchers,
+  isAstNode,
   isInsideLoopOrIterationCallback,
-  recordTsMatchImport,
   SKILL_POINTER,
+  unwrapTypeExpression,
 } from '../ast.js'
+import {
+  classifyMatcherRootCall,
+  createImportedMatchers,
+  recordTsMatchImport,
+  recordTsMatchRequire,
+} from '../imports.js'
 import type { TsMatchRuleModule } from '../types.js'
 
 const INLINE_MAP_METHODS = new Set(['cases', 'partial'])
@@ -26,17 +31,21 @@ export const noInlineCasesInLoopRule: TsMatchRuleModule = {
     const matchers = createImportedMatchers()
     return {
       ImportDeclaration(node) {
-        recordTsMatchImport(node, matchers)
+        if (isAstNode(node)) recordTsMatchImport(node, matchers)
+      },
+      VariableDeclarator(node) {
+        if (isAstNode(node)) recordTsMatchRequire(node, matchers)
       },
       CallExpression(node) {
-        const kind = classifyMatcherRootCall(node, matchers)
-        if (kind !== 'matchBy' && kind !== 'matchBy.promise') return
+        if (!isAstNode(node)) return
+        const kind = classifyMatcherRootCall(node, matchers, context)
+        if (kind !== 'matchBy' && kind !== 'matchBy.promise' && kind !== 'matchBy.handler') return
         if (!isInsideLoopOrIterationCallback(node)) return
 
         const chain = collectMatcherChain(node, kind)
         for (const step of chain.steps) {
           if (!INLINE_MAP_METHODS.has(step.methodName)) continue
-          const firstArg = step.argumentsList[0]
+          const firstArg = unwrapTypeExpression(step.argumentsList[0])
           if (firstArg?.type !== 'ObjectExpression') continue
 
           context.report({

@@ -88,9 +88,22 @@ for (const file of readdirSync('dist/types')) {
   }
 }
 
-const rootDts = readFileSync('dist/index.d.ts', 'utf8')
-if (!rootDts.includes('skills/ts-match/SKILL.md')) {
-  throw new Error('dist/index.d.ts must include the SKILL.md discovery pointer')
+const publishedBarrels = [
+  'dist/index.d.ts',
+  'dist/assertions/index.d.ts',
+  'dist/errors/index.d.ts',
+  'dist/eslint/index.d.ts',
+  'dist/group/index.d.ts',
+  'dist/match/index.d.ts',
+  'dist/match-by/index.d.ts',
+  'dist/patterns/index.d.ts',
+] as const
+
+for (const dtsPath of publishedBarrels) {
+  const dts = readFileSync(dtsPath, 'utf8')
+  if (!dts.includes('skills/ts-match/')) {
+    throw new Error(`${dtsPath} must include the skills/ts-match/ discovery pointer`)
+  }
 }
 
 const eslintDts = readFileSync('dist/eslint/index.d.ts', 'utf8')

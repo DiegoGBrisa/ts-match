@@ -90,7 +90,7 @@ release-please owns `CHANGELOG.md` and may generate Markdown that differs from P
 
 ## Local preflight
 
-Before running release preflight for any public API, example, diagnostic, limitation, or recommended-usage change, update both user-facing docs and agent-facing docs. `README.md` is the user-facing source of truth, and root `SKILL.md` is the portable usage guide for downstream coding agents. Public helper/API releases are not release-ready until both are aligned with the new surface.
+Before running release preflight for any public API, example, diagnostic, limitation, or recommended-usage change, update both user-facing docs and agent-facing docs. `README.md` is the user-facing source of truth, and `skills/ts-match/SKILL.md` (with `skills/ts-match/references/`) is the portable usage guide for downstream coding agents. Public helper/API releases are not release-ready until both are aligned with the new surface.
 
 Run this before merging release-sensitive changes or before manually checking a release branch:
 

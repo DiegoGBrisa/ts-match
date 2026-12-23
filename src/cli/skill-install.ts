@@ -1,14 +1,21 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 export type SkillTargetPreset = 'agents' | 'claude' | 'cursor' | 'all'
 export type InstallMode = 'copy' | 'symlink'
 
 export interface ParsedInstallArgs {
   readonly ok: true
+  readonly help: false
   readonly target: string
   readonly mode: InstallMode
   readonly explicitTarget: boolean
+  readonly force: boolean
+}
+
+export interface ParsedInstallHelp {
+  readonly ok: true
+  readonly help: true
 }
 
 export interface ParsedInstallError {
@@ -30,52 +37,83 @@ const TARGET_PRESET_DIRS: Readonly<Record<Exclude<SkillTargetPreset, 'all'>, str
 
 const ALL_TARGET_PRESETS: readonly Exclude<SkillTargetPreset, 'all'>[] = ['agents', 'claude', 'cursor']
 const SKILL_DIR_NAME = 'ts-match'
-const TARGET_PREFIX = '--target='
+const TARGET_LONG_PREFIX = '--target='
+const TARGET_SHORT_PREFIX = '-t='
 
 function hasOwnStringKey<T extends object>(record: T, key: string): key is Extract<keyof T, string> {
   return Object.prototype.hasOwnProperty.call(record, key)
 }
 
-export function parseInstallArgs(args: readonly string[]): ParsedInstallArgs | ParsedInstallError {
+function parseTargetOptionValue(token: string) {
+  if (token.startsWith(TARGET_LONG_PREFIX)) return token.slice(TARGET_LONG_PREFIX.length)
+  if (token.startsWith(TARGET_SHORT_PREFIX)) return token.slice(TARGET_SHORT_PREFIX.length)
+  return undefined
+}
+
+function parseTargetValue(args: readonly string[], index: number, token: string) {
+  if (token === '--target' || token === '-t') {
+    const next = args[index + 1]
+    if (!next || next.startsWith('-')) {
+      return {
+        matched: true as const,
+        error: 'Missing value for --target. Use agents, claude, cursor, all, or a directory.',
+      }
+    }
+    return { matched: true as const, value: next, consumeNext: true }
+  }
+
+  const inlineTarget = parseTargetOptionValue(token)
+  if (inlineTarget === undefined) return { matched: false as const }
+  if (!inlineTarget) {
+    return {
+      matched: true as const,
+      error: 'Missing value for --target=. Use agents, claude, cursor, all, or a directory.',
+    }
+  }
+  return { matched: true as const, value: inlineTarget, consumeNext: false }
+}
+
+function nextInstallMode(current: InstallMode | undefined, token: string) {
+  if (token !== '--copy' && token !== '--symlink') return undefined
+  const requested: InstallMode = token === '--symlink' ? 'symlink' : 'copy'
+  if (current !== undefined && current !== requested) {
+    return { error: 'Cannot combine --copy and --symlink.' } as const
+  }
+  return { mode: requested } as const
+}
+
+export function parseInstallArgs(args: readonly string[]): ParsedInstallArgs | ParsedInstallHelp | ParsedInstallError {
   let target = 'agents'
   let explicitTarget = false
-  let mode: InstallMode = 'copy'
+  let mode: InstallMode | undefined
+  let force = false
 
   for (let index = 0; index < args.length; index += 1) {
     const token = args[index]
     if (token === undefined) continue
-
-    if (token === '--copy') {
-      mode = 'copy'
+    if (token === '--help' || token === '-h') return { ok: true, help: true }
+    if (token === '--force' || token === '-f') {
+      force = true
       continue
     }
-    if (token === '--symlink') {
-      mode = 'symlink'
+    const modeUpdate = nextInstallMode(mode, token)
+    if (modeUpdate) {
+      if ('error' in modeUpdate) return { ok: false, message: modeUpdate.error }
+      mode = modeUpdate.mode
       continue
     }
-    if (token === '--target' || token === '-t') {
-      const next = args[index + 1]
-      if (!next || next.startsWith('-')) {
-        return { ok: false, message: 'Missing value for --target. Use agents, claude, cursor, all, or a directory.' }
-      }
-      target = next
+    const parsedTarget = parseTargetValue(args, index, token)
+    if (parsedTarget.matched) {
+      if ('error' in parsedTarget && parsedTarget.error !== undefined) return { ok: false, message: parsedTarget.error }
+      target = parsedTarget.value
       explicitTarget = true
-      index += 1
-      continue
-    }
-    if (token.startsWith(TARGET_PREFIX)) {
-      const value = token.slice(TARGET_PREFIX.length)
-      if (!value) {
-        return { ok: false, message: 'Missing value for --target=. Use agents, claude, cursor, all, or a directory.' }
-      }
-      target = value
-      explicitTarget = true
+      if (parsedTarget.consumeNext) index += 1
       continue
     }
     return { ok: false, message: `Unknown option for "skill install": ${token}` }
   }
 
-  return { ok: true, target, mode, explicitTarget }
+  return { ok: true, help: false, target, mode: mode ?? 'copy', explicitTarget, force }
 }
 
 export function resolveInstallDestinations(cwd: string, target: string): readonly string[] {
@@ -91,28 +129,76 @@ export function resolveInstallDestinations(cwd: string, target: string): readonl
 
 function isInsideOrSamePath(parent: string, child: string) {
   const rel = relative(parent, child)
-  return rel === '' || (!rel.startsWith('..') && rel !== '..' && !isAbsolute(rel))
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
 }
 
-function assertSafeDestination(cwd: string, sourceDir: string, destination: string) {
-  const normalizedDest = resolve(destination)
-  const normalizedSource = resolve(sourceDir)
-  const normalizedCwd = resolve(cwd)
-  const filesystemRoot = resolve('/')
+function resolveCanonicalPath(targetPath: string) {
+  let current = resolve(targetPath)
+  const missingSegments: string[] = []
 
-  if (normalizedDest === filesystemRoot || normalizedDest === normalizedCwd) {
-    throw new Error(`Refusing to overwrite unsafe skill destination: ${normalizedDest}`)
+  while (!existsSync(current)) {
+    const parent = dirname(current)
+    if (parent === current) break
+    missingSegments.unshift(basename(current))
+    current = parent
   }
-  if (isInsideOrSamePath(normalizedSource, normalizedDest) || isInsideOrSamePath(normalizedDest, normalizedSource)) {
-    throw new Error(`Refusing to install skill into its own source tree: ${normalizedDest}`)
-  }
+
+  const realBase = existsSync(current) ? realpathSync(current) : current
+  return join(realBase, ...missingSegments)
 }
 
-function removeExistingTarget(destination: string) {
+function readLstat(targetPath: string) {
   try {
-    lstatSync(destination)
+    return lstatSync(targetPath)
   } catch {
+    return undefined
+  }
+}
+
+function resolveDestinationForSafetyCheck(destination: string) {
+  const stats = readLstat(destination)
+  if (stats?.isSymbolicLink()) {
+    return join(resolveCanonicalPath(dirname(destination)), basename(destination))
+  }
+  return resolveCanonicalPath(destination)
+}
+
+function assertSafeDestination(cwd: string, realSource: string, destination: string) {
+  const realCwd = resolveCanonicalPath(cwd)
+  const realDest = resolveDestinationForSafetyCheck(destination)
+
+  if (dirname(realDest) === realDest || isInsideOrSamePath(realDest, realCwd)) {
+    throw new Error(`Refusing to overwrite unsafe skill destination: ${realDest}`)
+  }
+  if (isInsideOrSamePath(realSource, realDest) || isInsideOrSamePath(realDest, realSource)) {
+    throw new Error(`Refusing to install skill into its own source tree: ${realDest}`)
+  }
+}
+
+function isSafeInstalledSkillDirectory(directory: string) {
+  const entries = readdirSync(directory)
+  if (entries.length === 0) return true
+  if (existsSync(join(directory, '.git')) || existsSync(join(directory, 'package.json'))) return false
+  return existsSync(join(directory, 'SKILL.md'))
+}
+
+function removeExistingTarget(destination: string, force: boolean) {
+  const stats = readLstat(destination)
+  if (!stats) return
+
+  if (stats.isSymbolicLink()) {
+    rmSync(destination, { force: true })
     return
+  }
+  if (!stats.isDirectory()) {
+    if (!force) {
+      throw new Error(`Refusing to overwrite existing file at ${destination}. Pass --force to replace it.`)
+    }
+    rmSync(destination, { force: true })
+    return
+  }
+  if (!force && !isSafeInstalledSkillDirectory(destination)) {
+    throw new Error(`Refusing to overwrite existing non-skill directory at ${destination}. Pass --force to replace it.`)
   }
   rmSync(destination, { recursive: true, force: true })
 }
@@ -123,19 +209,21 @@ export function installSkillDirectory(
   parsed: ParsedInstallArgs,
   platform: NodeJS.Platform,
 ): InstallSkillResult {
+  const realSource = realpathSync(sourceDir)
   const destinations = resolveInstallDestinations(cwd, parsed.target)
   for (const destination of destinations) {
-    assertSafeDestination(cwd, sourceDir, destination)
+    assertSafeDestination(cwd, realSource, destination)
     mkdirSync(dirname(destination), { recursive: true })
-    removeExistingTarget(destination)
+    removeExistingTarget(destination, parsed.force)
     if (parsed.mode === 'symlink') {
       const symlinkType = platform === 'win32' ? 'junction' : 'dir'
-      symlinkSync(sourceDir, destination, symlinkType)
+      symlinkSync(realSource, destination, symlinkType)
     } else {
-      cpSync(sourceDir, destination, { recursive: true })
+      cpSync(realSource, destination, { recursive: true, dereference: true })
     }
   }
 
-  const claudeHint = !parsed.explicitTarget && existsSync(join(cwd, '.claude'))
+  const claudeHint =
+    !parsed.explicitTarget && existsSync(join(cwd, '.claude')) && !existsSync(join(cwd, TARGET_PRESET_DIRS.claude))
   return { mode: parsed.mode, installedPaths: destinations, claudeHint }
 }

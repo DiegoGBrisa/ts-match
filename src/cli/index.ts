@@ -17,7 +17,7 @@ const USAGE_TEXT = [
   'ts-match CLI — install or inspect the version-matched @openwaggle/ts-match agent skill',
   '',
   'Usage:',
-  '  ts-match skill install [--target agents|claude|cursor|all|<dir>] [--copy|--symlink]',
+  '  ts-match skill install [--target agents|claude|cursor|all|<dir>] [--copy|--symlink] [--force]',
   '  ts-match skill print [patterns|match-by|promises-and-errors|--all]',
   '  ts-match skill path',
   '  ts-match --help',
@@ -65,6 +65,18 @@ function walkUpForPackageRoot(startDirectory: string) {
   return undefined
 }
 
+function walkUpForNodeModulesPackage(startDirectory: string) {
+  let current = resolve(startDirectory)
+  for (let step = 0; step < MAX_ANCESTOR_STEPS; step += 1) {
+    const candidate = join(current, 'node_modules', '@openwaggle', 'ts-match')
+    if (isTsMatchPackageRoot(candidate)) return safeRealpath(candidate)
+    const parent = dirname(current)
+    if (parent === current) break
+    current = parent
+  }
+  return undefined
+}
+
 function safeRealpath(targetPath: string) {
   try {
     return realpathSync(targetPath)
@@ -77,9 +89,10 @@ function safeRealpath(targetPath: string) {
  * Resolves the root directory of the installed `@openwaggle/ts-match` package.
  */
 export function resolvePackageRoot(options: Pick<CliOptions, 'cwd' | 'packageRoot' | 'entryScriptPath'> = {}): string {
-  if (options.packageRoot) {
-    const explicitRoot = resolve(options.packageRoot)
+  if (options.packageRoot !== undefined) {
+    const explicitRoot = safeRealpath(options.packageRoot)
     if (existsSync(join(explicitRoot, SKILL_RELATIVE_DIR, SKILL_ENTRY_FILE))) return explicitRoot
+    throw new Error(`Invalid @openwaggle/ts-match package root: ${explicitRoot}`)
   }
 
   const entryScript = options.entryScriptPath ?? process.argv[1]
@@ -88,12 +101,12 @@ export function resolvePackageRoot(options: Pick<CliOptions, 'cwd' | 'packageRoo
     if (fromScript) return fromScript
   }
 
-  const cwd = resolve(options.cwd ?? process.cwd())
+  const cwd = safeRealpath(options.cwd ?? process.cwd())
   const fromCwd = walkUpForPackageRoot(cwd)
   if (fromCwd) return fromCwd
 
-  const fromNodeModules = join(cwd, 'node_modules', '@openwaggle', 'ts-match')
-  if (isTsMatchPackageRoot(fromNodeModules)) return fromNodeModules
+  const fromNodeModules = walkUpForNodeModulesPackage(cwd)
+  if (fromNodeModules) return fromNodeModules
 
   throw new Error('Could not locate the installed @openwaggle/ts-match package skill directory.')
 }
@@ -107,6 +120,10 @@ export function resolveSkillDirectory(
   return join(resolvePackageRoot(options), SKILL_RELATIVE_DIR)
 }
 
+function isHelpToken(token: string | undefined) {
+  return token === '--help' || token === '-h' || token === 'help'
+}
+
 function handleSkillPrint(
   skillDir: string,
   args: readonly string[],
@@ -114,6 +131,10 @@ function handleSkillPrint(
   stderr: (text: string) => void,
 ) {
   const [topic, extra] = args
+  if (isHelpToken(topic)) {
+    stdout(`${USAGE_TEXT}\n`)
+    return { exitCode: 0 }
+  }
   if (extra !== undefined) {
     stderr(`Unexpected argument for "skill print": ${extra}\n`)
     return { exitCode: 1 }
@@ -160,6 +181,10 @@ function handleSkillInstall(
     stderr(`${parsed.message}\n`)
     return { exitCode: 1 }
   }
+  if (parsed.help) {
+    stdout(`${USAGE_TEXT}\n`)
+    return { exitCode: 0 }
+  }
 
   const result = installSkillDirectory(skillDir, cwd, parsed, platform)
   const verb = result.mode === 'symlink' ? 'Linked' : 'Installed'
@@ -180,29 +205,41 @@ function handleSkillCommand(
   stderr: (text: string) => void,
 ) {
   const [subcommand, ...rest] = args
-  if (!subcommand || subcommand === '--help' || subcommand === '-h' || subcommand === 'help') {
+  if (!subcommand || isHelpToken(subcommand)) {
     stdout(`${USAGE_TEXT}\n`)
     return { exitCode: 0 }
   }
 
-  const skillDir = resolveSkillDirectory(options)
   if (subcommand === 'path') {
+    if (isHelpToken(rest[0])) {
+      stdout(`${USAGE_TEXT}\n`)
+      return { exitCode: 0 }
+    }
     if (rest.length > 0) {
       stderr(`Unexpected argument for "skill path": ${rest[0] ?? ''}\n`)
       return { exitCode: 1 }
     }
+    const skillDir = resolveSkillDirectory(options)
     stdout(`${join(skillDir, SKILL_ENTRY_FILE)}\n`)
     return { exitCode: 0 }
   }
 
   if (subcommand === 'print') {
-    return handleSkillPrint(skillDir, rest, stdout, stderr)
+    if (isHelpToken(rest[0])) {
+      stdout(`${USAGE_TEXT}\n`)
+      return { exitCode: 0 }
+    }
+    return handleSkillPrint(resolveSkillDirectory(options), rest, stdout, stderr)
   }
 
   if (subcommand === 'install') {
+    if (rest.includes('--help') || rest.includes('-h')) {
+      stdout(`${USAGE_TEXT}\n`)
+      return { exitCode: 0 }
+    }
     const cwd = resolve(options.cwd ?? process.cwd())
     const platform = options.platform ?? process.platform
-    return handleSkillInstall(skillDir, cwd, rest, platform, stdout, stderr)
+    return handleSkillInstall(resolveSkillDirectory(options), cwd, rest, platform, stdout, stderr)
   }
 
   stderr(`Unknown "skill" subcommand: ${subcommand}\n\n${USAGE_TEXT}\n`)
@@ -217,7 +254,7 @@ export function runCli(argv: readonly string[], options: CliOptions = {}): CliRe
   const stderr = options.stderr ?? ((text: string) => process.stderr.write(text))
   const [command, ...rest] = argv
 
-  if (!command || command === '--help' || command === '-h' || command === 'help') {
+  if (!command || isHelpToken(command)) {
     stdout(`${USAGE_TEXT}\n`)
     return { exitCode: 0 }
   }

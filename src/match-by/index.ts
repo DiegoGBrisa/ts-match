@@ -8,6 +8,7 @@
  *
  * @packageDocumentation
  */
+export {}
 import { SyncMatchByHandlerBuilderImpl } from './handler.js'
 import { PromiseMatchByBuilderImpl } from './promise.js'
 import { SyncMatchByBuilderImpl } from './sync.js'

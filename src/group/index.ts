@@ -6,6 +6,7 @@
  *
  * @packageDocumentation
  */
+export {}
 import { GROUP_TOKEN } from './token.js'
 import type { Discriminant, GroupEntry } from '../types/index.js'
 

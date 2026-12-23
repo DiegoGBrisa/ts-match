@@ -6,6 +6,7 @@
  *
  * @packageDocumentation
  */
+export {}
 import { PatternMismatchError } from '../errors/index.js'
 import {
   createPatternMatcher,

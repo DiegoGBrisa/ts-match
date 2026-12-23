@@ -1,23 +1,51 @@
 import {
-  classifyMatcherRootCall,
   collectMatcherChain,
-  createImportedMatchers,
   extractStaticMemberPath,
+  formatMatchByPathArgument,
   getAstChild,
   getAstNodeArray,
   getStaticPropertyName,
-  recordTsMatchImport,
+  getStringProp,
+  isAstNode,
   SKILL_POINTER,
+  unwrapTypeExpression,
+  type ChainedCallStep,
   type MatcherKind,
 } from '../ast.js'
+import {
+  classifyMatcherRootCall,
+  createImportedMatchers,
+  recordTsMatchImport,
+  recordTsMatchRequire,
+} from '../imports.js'
 import type { TsMatchAstNode, TsMatchRuleModule } from '../types.js'
 
 const MIN_DISCRIMINANT_BRANCHES = 2
 const MIN_WITH_ARGUMENTS = 2
+const EXHAUSTIVE_TERMINALS = new Set(['exhaustive', 'safeExhaustive'])
+
+function isDiscriminantLiteralValue(node: TsMatchAstNode | undefined) {
+  const unwrapped = unwrapTypeExpression(node)
+  if (!unwrapped) return false
+  if (unwrapped.type === 'Literal') {
+    const literal = unwrapped.value
+    return (
+      typeof literal === 'string' || typeof literal === 'number' || typeof literal === 'boolean' || literal === null
+    )
+  }
+  if (unwrapped.type === 'Identifier') return getStringProp(unwrapped, 'name') === 'undefined'
+  if (unwrapped.type === 'TemplateLiteral') return getAstNodeArray(unwrapped, 'expressions').length === 0
+  if (unwrapped.type === 'UnaryExpression' && (unwrapped.operator === '-' || unwrapped.operator === '+')) {
+    const arg = unwrapTypeExpression(getAstChild(unwrapped, 'argument'))
+    return arg?.type === 'Literal' && typeof arg.value === 'number'
+  }
+  return false
+}
 
 function extractSingleLiteralKey(pattern: TsMatchAstNode) {
-  if (pattern.type !== 'ObjectExpression') return undefined
-  const properties = getAstNodeArray(pattern, 'properties')
+  const unwrapped = unwrapTypeExpression(pattern)
+  if (!unwrapped || unwrapped.type !== 'ObjectExpression') return undefined
+  const properties = getAstNodeArray(unwrapped, 'properties')
   if (properties.length !== 1) return undefined
 
   const property = properties[0]
@@ -27,17 +55,13 @@ function extractSingleLiteralKey(pattern: TsMatchAstNode) {
 
   const keyName = getStaticPropertyName(getAstChild(property, 'key'), property.computed === true)
   if (!keyName) return undefined
-
-  const value = getAstChild(property, 'value')
-  if (!value || value.type !== 'Literal') return undefined
-  const literal = value.value
-  if (typeof literal !== 'string' && typeof literal !== 'number' && typeof literal !== 'boolean') return undefined
-  return keyName
+  return isDiscriminantLiteralValue(getAstChild(property, 'value')) ? keyName : undefined
 }
 
-function findSharedDiscriminantKey(
-  steps: readonly { readonly methodName: string; readonly argumentsList: readonly TsMatchAstNode[] }[],
-) {
+function findSharedDiscriminantKey(steps: readonly ChainedCallStep[]) {
+  const isExhaustive = steps.some((step) => EXHAUSTIVE_TERMINALS.has(step.methodName))
+  if (!isExhaustive) return undefined
+
   let sharedKey: string | undefined
   let branchCount = 0
 
@@ -60,9 +84,10 @@ function findSharedDiscriminantKey(
 }
 
 function suggestedMatchByApi(kind: MatcherKind, key: string) {
-  if (kind === 'match.promise') return `matchBy.promise(source, '${key}')`
-  if (kind === 'match.handler') return `matchBy.handler<T>()('${key}')`
-  return `matchBy(value, '${key}')`
+  const pathArg = formatMatchByPathArgument([key])
+  if (kind === 'match.promise') return `matchBy.promise(source, ${pathArg})`
+  if (kind === 'match.handler') return `matchBy.handler<T>()(${pathArg})`
+  return `matchBy(value, ${pathArg})`
 }
 
 function shouldCheckSwitch(options: readonly unknown[]) {
@@ -74,7 +99,7 @@ export const preferMatchByRule: TsMatchRuleModule = {
   meta: {
     type: 'suggestion',
     docs: {
-      description: 'Prefer matchBy(...) when every branch matches a single literal discriminant key.',
+      description: 'Prefer matchBy(...) when every exhaustive branch matches a single literal discriminant key.',
       url: 'https://github.com/OpenWaggle/ts-match#matchby',
     },
     schema: [
@@ -88,7 +113,7 @@ export const preferMatchByRule: TsMatchRuleModule = {
     ],
     messages: {
       preferMatchByChain: `All .with(...) branches match literal property "{{key}}". Prefer {{suggestion}} for clearer, faster discriminant dispatch. See ${SKILL_POINTER}.`,
-      preferMatchBySwitch: `Prefer matchBy({{object}}, '{{path}}') from '@openwaggle/ts-match' over switch ({{full}}) for exhaustive discriminant dispatch. See ${SKILL_POINTER}.`,
+      preferMatchBySwitch: `Prefer matchBy({{object}}, {{path}}) from '@openwaggle/ts-match' over switch ({{full}}) for exhaustive discriminant dispatch. See ${SKILL_POINTER}.`,
     },
   },
   create(context) {
@@ -97,10 +122,14 @@ export const preferMatchByRule: TsMatchRuleModule = {
 
     return {
       ImportDeclaration(node) {
-        recordTsMatchImport(node, matchers)
+        if (isAstNode(node)) recordTsMatchImport(node, matchers)
+      },
+      VariableDeclarator(node) {
+        if (isAstNode(node)) recordTsMatchRequire(node, matchers)
       },
       CallExpression(node) {
-        const kind = classifyMatcherRootCall(node, matchers)
+        if (!isAstNode(node)) return
+        const kind = classifyMatcherRootCall(node, matchers, context)
         if (kind !== 'match' && kind !== 'match.promise' && kind !== 'match.handler') return
 
         const chain = collectMatcherChain(node, kind)
@@ -117,7 +146,7 @@ export const preferMatchByRule: TsMatchRuleModule = {
         })
       },
       SwitchStatement(node) {
-        if (!checkSwitch) return
+        if (!checkSwitch || !isAstNode(node)) return
         const memberPath = extractStaticMemberPath(getAstChild(node, 'discriminant'))
         if (!memberPath) return
 
@@ -126,7 +155,7 @@ export const preferMatchByRule: TsMatchRuleModule = {
           messageId: 'preferMatchBySwitch',
           data: {
             object: memberPath.rootObjectText,
-            path: memberPath.propertyPath,
+            path: memberPath.pathArgumentText,
             full: memberPath.fullText,
           },
         })

@@ -25,7 +25,7 @@ const outcome = await matchBy
 - `assertMatching(pattern, value)`: narrows `value` or throws `PatternMismatchError` with:
   - `mismatchPath` (e.g., `'$.user.age'`, `'$.items[1]'`)
   - `reason` (e.g., `'expected P.number, received "42"'`, `'missing required property'`)
-  - readable `valuePreview` and `patternPreview` (formatted via exported `preview(...)`)
+  - readable `valuePreview` and `patternPreview` (formatted via `preview(...)`, exported from `@openwaggle/ts-match/errors`)
   - non-enumerable `value` and `pattern`
 - `NonExhaustiveMatchError`: thrown on unexpected runtime values in `.exhaustive()` / exhaustive `.cases(...)`; exposes `matcher`, `path`, `tag`, `valuePreview`, and non-enumerable `value`.
 
@@ -45,7 +45,7 @@ Rules:
 
 - `ts-match/require-terminal` (`recommended`: `error`, `strict`: `error`) — flags unfinalized `match` / `matchBy` / `.handler` chains missing `.exhaustive()`, `.otherwise(...)`, `.cases(...)`, `.safeExhaustive()`, or `.safeOtherwise(...)`.
 - `ts-match/no-inline-cases-in-loop` (`recommended`: `warn`, `strict`: `error`) — flags inline `matchBy(...).cases({...})` / `.partial({...})` inside loops or array callbacks and recommends `matchBy.handler<T>()(path)`.
-- `ts-match/prefer-match-by` (`recommended`: `warn`, `strict`: `error`) — flags `match(x).with({ k: 'a' }, ...)` chains where every branch matches one literal discriminant key and recommends `matchBy(x, 'k')`.
+- `ts-match/prefer-match-by` (`recommended`: `warn`, `strict`: `error`) — flags exhaustive `match(x).with({ k: 'a' }, ...)` chains where every branch matches one literal discriminant key and recommends `matchBy(x, 'k')`. Pass `{ checkSwitch: true }` to also flag member-expression `switch (x.k)` statements without enabling `no-switch`.
 - `ts-match/no-switch` (`recommended`: `off`, `strict`: `error`) — bans `switch` statements and suggests `matchBy(obj, 'prop')` or `match(value)`.
 
 ## CLI skill helper

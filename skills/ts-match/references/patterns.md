@@ -61,6 +61,6 @@ const summarize = match
 ## Common pattern diagnostics
 
 - `ts-match: match is not exhaustive` -> add missing `.with(...)` branches or `.otherwise(...)`.
-- `ts-match: repeated container patterns cannot contain P.select(...)` -> replace with `P.collect(name, pattern)`.
-- `ts-match: P.exclude(pattern) cannot contain P.select(...)` / `P.collect(...)` -> move captures outside `P.exclude(...)`.
+- `ts-match: invalid P.select(...) usage` -> use one anonymous selection, do not mix anonymous and named selections, and move `P.select(...)` out of repeated/negative containers (`P.array`, `P.record`, `P.map`, `P.set`, `P.exclude`); use `P.collect(name, pattern)` inside repeated containers.
+- `ts-match: invalid P.collect(...) usage` -> place `P.collect(name, pattern)` only inside repeated containers, never inside `P.exclude(...)`, and do not mix with anonymous `P.select()` or collide with named `P.select(...)` names.
 - `ts-match: invalid P.rest(...) usage` -> place `P.rest(...)` only as the final tuple element.

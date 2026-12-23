@@ -2,12 +2,6 @@ import type { TsMatchAstNode } from './types.js'
 
 export const SKILL_POINTER = 'node_modules/@openwaggle/ts-match/skills/ts-match/SKILL.md'
 
-const TS_MATCH_PACKAGES = new Set([
-  '@openwaggle/ts-match',
-  '@openwaggle/ts-match/match',
-  '@openwaggle/ts-match/match-by',
-])
-
 const TERMINAL_METHODS = new Set(['exhaustive', 'otherwise', 'safeExhaustive', 'safeOtherwise', 'cases'])
 
 const ITERATION_ARRAY_METHODS = new Set([
@@ -23,14 +17,6 @@ const ITERATION_ARRAY_METHODS = new Set([
   'findIndex',
 ])
 
-const LOOP_NODE_TYPES = new Set([
-  'ForStatement',
-  'ForInStatement',
-  'ForOfStatement',
-  'WhileStatement',
-  'DoWhileStatement',
-])
-
 const FUNCTION_NODE_TYPES = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
 
 const WRAPPER_NODE_TYPES = new Set([
@@ -41,6 +27,8 @@ const WRAPPER_NODE_TYPES = new Set([
   'ChainExpression',
 ])
 
+const SAFE_DOT_IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/u
+
 export type MatcherKind =
   | 'match'
   | 'match.promise'
@@ -48,11 +36,6 @@ export type MatcherKind =
   | 'matchBy'
   | 'matchBy.promise'
   | 'matchBy.handler'
-
-export interface ImportedMatchers {
-  readonly matchNames: Set<string>
-  readonly matchByNames: Set<string>
-}
 
 export interface ChainedCallStep {
   readonly methodName: string
@@ -69,7 +52,7 @@ export interface MatcherChainInfo {
 
 export interface StaticMemberPath {
   readonly rootObjectText: string
-  readonly propertyPath: string
+  readonly pathArgumentText: string
   readonly fullText: string
 }
 
@@ -97,10 +80,16 @@ export function getStringProp(node: TsMatchAstNode, key: string): string | undef
   return typeof raw === 'string' ? raw : undefined
 }
 
-export function isIdentifier(node: TsMatchAstNode | undefined, name?: string): boolean {
-  if (!node || node.type !== 'Identifier') return false
-  if (name === undefined) return true
-  return getStringProp(node, 'name') === name
+export function unwrapTypeExpression(node: TsMatchAstNode | undefined): TsMatchAstNode | undefined {
+  let current = node
+  while (current && WRAPPER_NODE_TYPES.has(current.type)) {
+    current = getAstChild(current, 'expression')
+  }
+  return current
+}
+
+export function isWrapperNode(node: TsMatchAstNode): boolean {
+  return WRAPPER_NODE_TYPES.has(node.type)
 }
 
 export function getStaticPropertyName(node: TsMatchAstNode | undefined, computed: boolean): string | undefined {
@@ -110,93 +99,24 @@ export function getStaticPropertyName(node: TsMatchAstNode | undefined, computed
     const value = node.value
     if (typeof value === 'string' || typeof value === 'number') return String(value)
   }
+  if (computed && node.type === 'TemplateLiteral' && getAstNodeArray(node, 'expressions').length === 0) {
+    const quasi = getAstNodeArray(node, 'quasis')[0]
+    const value = quasi ? quasi.value : undefined
+    if (typeof value === 'object' && value !== null && 'cooked' in value && typeof value.cooked === 'string') {
+      return value.cooked
+    }
+  }
   return undefined
 }
 
-export function createImportedMatchers(): ImportedMatchers {
-  return { matchNames: new Set(), matchByNames: new Set() }
-}
-
-export function recordTsMatchImport(node: TsMatchAstNode, matchers: ImportedMatchers) {
-  const source = getAstChild(node, 'source')
-  const sourceValue = source?.type === 'Literal' && typeof source.value === 'string' ? source.value : undefined
-  if (!sourceValue || !TS_MATCH_PACKAGES.has(sourceValue)) return
-
-  for (const specifier of getAstNodeArray(node, 'specifiers')) {
-    if (specifier.type !== 'ImportSpecifier') continue
-    const imported = getAstChild(specifier, 'imported')
-    const local = getAstChild(specifier, 'local')
-    const importedName = getStaticPropertyName(imported, false)
-    const localName = local ? getStringProp(local, 'name') : undefined
-    if (!importedName || !localName) continue
-
-    if (importedName === 'match') matchers.matchNames.add(localName)
-    if (importedName === 'matchBy') matchers.matchByNames.add(localName)
-  }
-}
-
-function unwrapCallee(node: TsMatchAstNode | undefined): TsMatchAstNode | undefined {
-  let current = node
-  while (current && WRAPPER_NODE_TYPES.has(current.type)) {
-    current = getAstChild(current, 'expression')
-  }
-  return current
-}
-
-function getMemberCallName(member: TsMatchAstNode): string | undefined {
+export function getMemberCallName(member: TsMatchAstNode): string | undefined {
   const property = getAstChild(member, 'property')
-  const computed = member.computed === true
-  return getStaticPropertyName(property, computed)
+  return getStaticPropertyName(property, member.computed === true)
 }
 
-function matchMemberRootCall(callee: TsMatchAstNode, matchers: ImportedMatchers) {
-  const object = unwrapCallee(getAstChild(callee, 'object'))
-  const propertyName = getMemberCallName(callee)
-  if (!object || object.type !== 'Identifier' || !propertyName) return undefined
-
-  const objectName = getStringProp(object, 'name')
-  if (!objectName) return undefined
-  if (matchers.matchNames.has(objectName)) {
-    if (propertyName === 'promise') return 'match.promise'
-    if (propertyName === 'handler') return 'match.handler'
-  }
-  if (matchers.matchByNames.has(objectName) && propertyName === 'promise') return 'matchBy.promise'
-  return undefined
-}
-
-function matchSimpleRootCall(callee: TsMatchAstNode, matchers: ImportedMatchers) {
-  if (callee.type === 'Identifier') {
-    const name = getStringProp(callee, 'name')
-    if (name && matchers.matchNames.has(name)) return 'match'
-    if (name && matchers.matchByNames.has(name)) return 'matchBy'
-    return undefined
-  }
-  return callee.type === 'MemberExpression' ? matchMemberRootCall(callee, matchers) : undefined
-}
-
-function isMatchByHandlerFactoryCall(node: TsMatchAstNode, matchers: ImportedMatchers) {
-  if (node.type !== 'CallExpression') return false
-  const callee = unwrapCallee(getAstChild(node, 'callee'))
-  if (!callee || callee.type !== 'MemberExpression') return false
-  const object = unwrapCallee(getAstChild(callee, 'object'))
-  const propertyName = getMemberCallName(callee)
-  if (!object || object.type !== 'Identifier' || propertyName !== 'handler') return false
-  const objectName = getStringProp(object, 'name')
-  return objectName !== undefined && matchers.matchByNames.has(objectName)
-}
-
-export function classifyMatcherRootCall(node: TsMatchAstNode, matchers: ImportedMatchers): MatcherKind | undefined {
-  if (node.type !== 'CallExpression') return undefined
-  const callee = unwrapCallee(getAstChild(node, 'callee'))
-  if (!callee) return undefined
-
-  if (isMatchByHandlerFactoryCall(callee, matchers)) return 'matchBy.handler'
-  return matchSimpleRootCall(callee, matchers)
-}
-
-export function collectMatcherChain(rootCall: TsMatchAstNode, kind: MatcherKind): MatcherChainInfo {
+export function collectMatcherChain(rootNode: TsMatchAstNode, kind: MatcherKind): MatcherChainInfo {
   const steps: ChainedCallStep[] = []
-  let current: TsMatchAstNode = rootCall
+  let current: TsMatchAstNode = rootNode
 
   while (current.parent && isAstNode(current.parent)) {
     let parent: TsMatchAstNode = current.parent
@@ -219,7 +139,7 @@ export function collectMatcherChain(rootCall: TsMatchAstNode, kind: MatcherKind)
     current = callCandidate
   }
 
-  return { kind, rootCall, outerNode: current, steps }
+  return { kind, rootCall: rootNode, outerNode: current, steps }
 }
 
 export function hasTerminalMethod(steps: readonly ChainedCallStep[]): boolean {
@@ -230,46 +150,84 @@ export function isTerminalMethodName(methodName: string): boolean {
   return TERMINAL_METHODS.has(methodName)
 }
 
+function isIterationCallbackFunction(fnNode: TsMatchAstNode) {
+  let child: TsMatchAstNode = fnNode
+  let parent = fnNode.parent
+  while (parent && isAstNode(parent) && WRAPPER_NODE_TYPES.has(parent.type)) {
+    child = parent
+    parent = parent.parent
+  }
+  if (!parent || !isAstNode(parent) || parent.type !== 'CallExpression') return false
+  if (getAstNodeArray(parent, 'arguments')[0] !== child) return false
+
+  const callee = unwrapTypeExpression(getAstChild(parent, 'callee'))
+  if (callee?.type !== 'MemberExpression') return false
+  const methodName = getMemberCallName(callee)
+  return methodName !== undefined && ITERATION_ARRAY_METHODS.has(methodName)
+}
+
 export function isInsideLoopOrIterationCallback(node: TsMatchAstNode): boolean {
+  let previous: TsMatchAstNode = node
   let current = node.parent
+
   while (current && isAstNode(current)) {
-    if (LOOP_NODE_TYPES.has(current.type)) return true
-
-    if (FUNCTION_NODE_TYPES.has(current.type)) {
-      const fnParent = current.parent
-      if (fnParent && isAstNode(fnParent) && fnParent.type === 'CallExpression') {
-        const callee = unwrapCallee(getAstChild(fnParent, 'callee'))
-        if (callee?.type === 'MemberExpression') {
-          const methodName = getMemberCallName(callee)
-          if (methodName && ITERATION_ARRAY_METHODS.has(methodName)) return true
-        }
-      }
-      return false
+    if (current.type === 'WhileStatement' || current.type === 'DoWhileStatement') return true
+    if (current.type === 'ForOfStatement' || current.type === 'ForInStatement') {
+      if (getAstChild(current, 'body') === previous) return true
     }
-
+    if (current.type === 'ForStatement') {
+      if (getAstChild(current, 'init') !== previous) return true
+    }
+    if (FUNCTION_NODE_TYPES.has(current.type)) {
+      return isIterationCallbackFunction(current)
+    }
+    previous = current
     current = current.parent
   }
   return false
 }
 
+export function formatMatchByPathArgument(segments: readonly string[]): string {
+  if (segments.every((segment) => SAFE_DOT_IDENTIFIER.test(segment))) {
+    return `'${segments.join('.')}'`
+  }
+  return `[${segments.map((segment) => JSON.stringify(segment)).join(', ')}]`
+}
+
+function readNonNumericMemberSegment(member: TsMatchAstNode) {
+  if (member.optional === true) return undefined
+  const property = getAstChild(member, 'property')
+  if (!property) return undefined
+  if (member.computed !== true && property.type === 'Identifier') return getStringProp(property, 'name')
+  if (property.type === 'Literal' && typeof property.value === 'string') return property.value
+  if (member.computed === true && property.type === 'TemplateLiteral') {
+    return getStaticPropertyName(property, true)
+  }
+  return undefined
+}
+
 export function extractStaticMemberPath(node: TsMatchAstNode | undefined): StaticMemberPath | undefined {
-  const unwrapped = unwrapCallee(node)
+  const unwrapped = unwrapTypeExpression(node)
   if (!unwrapped || unwrapped.type !== 'MemberExpression') return undefined
 
   const segments: string[] = []
   let current: TsMatchAstNode | undefined = unwrapped
 
   while (current?.type === 'MemberExpression') {
-    const segment = getMemberCallName(current)
-    if (!segment) return undefined
+    const segment = readNonNumericMemberSegment(current)
+    if (segment === undefined) return undefined
     segments.unshift(segment)
-    current = unwrapCallee(getAstChild(current, 'object'))
+    current = unwrapTypeExpression(getAstChild(current, 'object'))
   }
 
   if (!current || current.type !== 'Identifier') return undefined
   const rootObjectText = getStringProp(current, 'name')
   if (!rootObjectText || segments.length === 0) return undefined
 
-  const propertyPath = segments.join('.')
-  return { rootObjectText, propertyPath, fullText: `${rootObjectText}.${propertyPath}` }
+  const pathArgumentText = formatMatchByPathArgument(segments)
+  const fullText = segments.every((segment) => SAFE_DOT_IDENTIFIER.test(segment))
+    ? `${rootObjectText}.${segments.join('.')}`
+    : `${rootObjectText}[${segments.map((segment) => JSON.stringify(segment)).join('][')}]`
+
+  return { rootObjectText, pathArgumentText, fullText }
 }
