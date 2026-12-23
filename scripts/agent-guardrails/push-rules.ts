@@ -1,8 +1,8 @@
 /**
- * The force-push rule for one `git push`: `--force`, `-f`, `--mirror`, a `+refspec` and
+ * The force-push and remote-deletion rules for one `git push`: `--force`, `-f`, `--mirror`, a `+refspec` and
  * `--force-with-lease` are blocked, except a lease naming the expected sha of an agent's own
  * `ow/*` PR branch, which replays that branch onto a moved `main`
- * (`git push --force-with-lease=ow/x:<sha> origin HEAD:ow/x`). The caller says whether the push
+ * (`git push --force-with-lease=ow/x:<sha> source HEAD:ow/x`). The caller says whether the push
  * was written out with no alias or git config on the way, the only route the exception takes.
  */
 import { type LongOption, type ParsedArgs, isAbbreviation } from './args.js'

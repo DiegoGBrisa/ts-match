@@ -1,10 +1,10 @@
 /**
  * The git rules, read from one command's argv and environment: skipping a hook (`--no-verify`,
- * `git commit -n`, `HUSKY=0`, pointing `core.hooksPath` elsewhere by any route) and force pushes.
- * Both are blocked without a prompt. An alias is read as the command it stands for, so `git -c
+ * `git commit -n`, `HUSKY=0`, pointing `core.hooksPath` elsewhere by any route), force pushes, and
+ * deleting a remote branch other than an `ow/*` one. All are blocked without a prompt. An alias is read as the command it stands for, so `git -c
  * alias.p='push --force' p` is a force push. One forced push is allowed: a lease naming the
  * expected sha of an agent's own `ow/*` PR branch, which replays that branch onto a moved `main`
- * (`git push --force-with-lease=ow/x:<sha> origin HEAD:ow/x`). It must be a `git push` written
+ * (`git push --force-with-lease=ow/x:<sha> source HEAD:ow/x`). It must be a `git push` written
  * out, not an alias, and set no git config, since config can change what a push does.
  */
 import { type OptionSpec, isAbbreviation, isHelp, parseArgs, parseGitInvocation } from './args.js'

@@ -1,7 +1,7 @@
 /**
  * What an agent may not do on its own, checked before every tool call by the project Pi
- * extension `.pi/extensions/git-guardrails.ts`: skip or turn off the git hooks, or force push.
- * Both are blocked without a prompt. Everything else, `gh pr create` and `gh pr ready` included,
+ * extension `.pi/extensions/git-guardrails.ts`: skip or turn off the git hooks, force push,
+ * or delete a remote branch other than an `ow/*` one. All are blocked without a prompt. Everything else, `gh pr create` and `gh pr ready` included,
  * is allowed.
  *
  * A guard against agent mistakes, not a security boundary: the real controls are the hooks
@@ -42,7 +42,7 @@ function commandHits(command: ShellCommand) {
   return [...gitRuleHits(command), ...hookFileHits(command)] satisfies GuardrailHit[]
 }
 
-/** Block a shell command that skips the git hooks or force pushes; allow anything else. */
+/** Block a shell command that skips the git hooks, force pushes or deletes a shared remote branch; allow anything else. */
 export function bashCommandDecision(command: string) {
   const [hit] = bashCommandHits(command)
   return (hit === undefined ? ALLOW : blocked(hit)) satisfies GuardrailDecision

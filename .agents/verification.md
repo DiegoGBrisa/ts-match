@@ -13,7 +13,7 @@ bun scripts/check/run.ts --only lint,typecheck
 ```
 
 - `check:changed`: format, lint and standards on the files changed since `origin/main`. Run it after each round of edits; it takes seconds.
-- `verify`: the pre-push gate. Commit policy, typecheck, lint, repository standards, no-cheating, and only the tests the change affects.
+- `verify`: the pre-push gate. Commit policy, format, typecheck, lint, repository standards, no-cheating, only the tests the change affects, and the editor-DX tests (run alone) when source changed.
 - `check`: everything, including the type, bundle and runtime budgets. Run it before `/ready`.
 
 A fresh worktree has no `dist/`. `lint:only` resolves the package through `dist/` and `test:docs` compiles the shipped skill against it, so run `bun run build` once first (memory: `tooling`).
@@ -46,9 +46,9 @@ Husky runs three hooks from `.husky/`:
 
 - `pre-commit` formats the staged files with Prettier and restages them.
 - `commit-msg` rejects a subject that is not a Conventional Commit (`bun run check:commits`).
-- `pre-push` refuses a push that drops commits from a branch outside `refs/heads/ow/`, then runs `bun run verify`.
+- `pre-push` refuses a push that drops commits from a ref outside `refs/heads/ow/`, deleting one included, then runs `bun run verify`.
 
-`.pi/extensions/git-guardrails.ts` (rules in `scripts/agent-guardrails/`) blocks agents from skipping the hooks (`--no-verify`, `HUSKY=0`, `core.hooksPath` changes) and from force pushing, except the `ow/*` lease push in the git-guardrails skill. When a hook fails, fix what it reports; if the cause is outside the task, stop and report it.
+`.pi/extensions/git-guardrails.ts` (rules in `scripts/agent-guardrails/`) blocks agents from skipping the hooks (`--no-verify`, `HUSKY=0`, `core.hooksPath` changes), from force pushing, except the `ow/*` lease push in the git-guardrails skill, and from deleting a remote branch other than an `ow/*` one. When a hook fails, fix what it reports; if the cause is outside the task, stop and report it.
 
 ## No cheating
 
