@@ -118,7 +118,14 @@ describe('pre-push', () => {
       [update('refs/heads/ow/pr', OLD, NEW), update('refs/heads/feature', OLD, NEW)],
       'reject',
     ],
-    ['a deletion-only push', [update('refs/heads/old', ZERO, OLD)], 'skip'],
+    ['deleting an ow/ branch', [update('refs/heads/ow/old', ZERO, OLD)], 'skip'],
+    ['deleting main', [update('refs/heads/main', ZERO, OLD)], 'reject'],
+    ['deleting a tag', [update('refs/tags/v1.0.0', ZERO, OLD)], 'reject'],
+    [
+      'deleting a shared branch with an ow/ push',
+      [update('refs/heads/ow/pr', NEW, OLD), update('refs/heads/x', ZERO, OLD)],
+      'reject',
+    ],
   ])('%s gives %s', (_name, updates, kind) => {
     expect(planPrePush(updates, GIT).kind).toBe(kind)
   })

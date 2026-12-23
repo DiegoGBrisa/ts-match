@@ -57,8 +57,8 @@
           "hash": "sha256-b3b9d6234098c865c2cc6cd8b6ef5a9d31ca6243688f29f38c1a47a21f2eb3e4"
         }
       ],
-      "hash": "sha256-ad848f2ac75a50487dd7064de743057dd1f5b1cfad121a9f4dcd6e0f8c45ae9d",
-      "localEdits": "Rewritten as a tool-neutral guardrail policy for any agent runtime, with a section on how this repository enforces it (.pi/extensions/git-guardrails.ts, scripts/agent-guardrails/, the pre-push hook) and the lease push that replays an agent's own ow/* PR branch; the upstream hook script for one agent is not vendored."
+      "hash": "sha256-a81ce722b8ceb185def5bee402127757d1a5b4a8440f8fa27d943be98fdec926",
+      "localEdits": "ts-match: the pre-push hook and guardrail refuse remote branch deletions outside ow/*; the replay pushes to the source remote first"
     },
     "grill-me": {
       "upstream": [

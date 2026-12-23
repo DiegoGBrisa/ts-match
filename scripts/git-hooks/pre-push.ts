@@ -6,8 +6,10 @@
  * `refs/heads/ow/`, which may be replayed onto a moved `main` (the guardrail only lets that through
  * as a lease push naming the expected remote sha). A push over a remote commit this clone has never
  * fetched is always refused, since the lease needs that sha. Otherwise the hook runs
- * `bun run verify` (static checks and the tests the branch's changes affect). Deleting a ref runs
- * nothing.
+ * `bun run verify` (static checks and the tests the branch's changes affect). Deleting a remote ref
+ * drops all of its commits, so it is refused too, except for an `refs/heads/ow/` branch; a push
+ * that only deletes such a branch runs nothing. `verify` checks the working tree and `HEAD`, not
+ * the pushed commits: push `HEAD` from a clean tree for its verdict to describe the push.
  */
 import { spawnSync } from 'node:child_process'
 
@@ -53,6 +55,15 @@ function refList(updates: readonly RefUpdate[]) {
 
 /** What the hook does for these ref updates. */
 export function planPrePush(updates: readonly RefUpdate[], git: PushGit) {
+  const deletions = updates.filter(
+    (update) => ZERO_SHA.test(update.localSha) && !update.remoteRef.startsWith(REWRITABLE_REF_PREFIX),
+  )
+  if (deletions.length > 0) {
+    return {
+      kind: 'reject',
+      message: `pre-push: refusing to delete ${refList(deletions)}: it drops every commit on that ref. Only an ow/* PR branch may be deleted; ask the maintainer for any other.`,
+    } satisfies PrePushPlan
+  }
   const pushes = updates.filter((update) => !ZERO_SHA.test(update.localSha))
   const published = pushes.filter((update) => !ZERO_SHA.test(update.remoteSha))
   const unknown = published.filter((update) => !git.commitExists(update.remoteSha))

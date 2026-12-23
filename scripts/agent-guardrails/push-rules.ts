@@ -16,6 +16,8 @@ const EXPECTED_SHA = /^[0-9a-f]{7,64}$/i
 const FORCE_WITH_LEASE_SHORTEST = '--force-w'.length
 const MIRROR_SHORTEST = '--mi'.length
 const DRY_RUN_SHORTEST = '--d'.length
+const DELETE_SHORTEST = '--de'.length
+const PRUNE_SHORTEST = '--p'.length
 
 export function forcePushHits({ short, long, longOptions, positionals }: ParsedArgs, leaseAllowed: boolean) {
   // A dry run pushes nothing, so it rewrites nothing.
@@ -43,6 +45,28 @@ export function forcePushHits({ short, long, longOptions, positionals }: ParsedA
           },
         ]
       : []
+  return [...hit, ...deletionHits({ short, long, longOptions, positionals })]
+}
+
+/**
+ * Deleting a remote branch drops every commit on it, like a force push. `--delete`/`-d` and a
+ * `:ref` refspec may delete only `ow/*` branches; `--prune` deletes refs nobody named, so it is
+ * always blocked.
+ */
+function deletionHits({ short, long, positionals }: ParsedArgs) {
+  const refspecs = positionals.slice(1)
+  const deleteAll = short.has('d') || long.some((flag) => isAbbreviation(flag, '--delete', DELETE_SHORTEST))
+  const deleted = deleteAll ? refspecs : refspecs.filter((spec) => spec.startsWith(':')).map((spec) => spec.slice(1))
+  const pruned = long.some((flag) => isAbbreviation(flag, '--prune', PRUNE_SHORTEST))
+  const refused = pruned || deleted.some((ref) => agentBranchRef(ref) === undefined)
+  const hit: GuardrailHit[] = refused
+    ? [
+        {
+          rule: 'force-push',
+          title: 'Deleting a remote branch other than an ow/* one (--delete, -d, :ref or --prune).',
+        },
+      ]
+    : []
   return hit
 }
 

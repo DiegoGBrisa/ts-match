@@ -93,6 +93,12 @@ const BLOCKED: readonly Fixture[] = [
   ['git push origin +feature', 'force-push'],
   ['git push origin +HEAD:refs/heads/main', 'force-push'],
   ['git push --mirror', 'force-push'],
+  ['git push origin :main', 'force-push'],
+  ['git push origin --delete old-branch', 'force-push'],
+  ['git push origin --delete main', 'force-push'],
+  ['git push -d origin release', 'force-push'],
+  ['git push --del origin ow/pr main', 'force-push'],
+  ['git push --prune origin', 'force-push'],
   ['git -C ../repo push -f', 'force-push'],
   // the ow/* lease exception, refused when any part of it is missing or widened
   ['git push --force-with-lease origin HEAD:ow/pr', 'force-push'],
@@ -148,6 +154,9 @@ const BLOCKED: readonly Fixture[] = [
 
 /** Ordinary commands that mention the guarded words but do not skip a hook or force push. */
 const ALLOWED: readonly string[] = [
+  'git push origin --delete ow/pr',
+  'git push origin :refs/heads/ow/pr',
+  'git push -d source ow/pr',
   'git commit -m "feat: drop the -n flag"',
   'git commit -m "docs: explain --no-verify"',
   'git commit -m x -m "never use --no-verify or --force"',
@@ -161,7 +170,6 @@ const ALLOWED: readonly string[] = [
   'git push -u origin feature',
   'git push -n --force',
   'git push --dry-run -f',
-  'git push origin --delete old-branch',
   'git push --force-if-includes',
   // the ow/* lease exception: replaying an agent's own PR branch onto main
   'git push --force-with-lease=ow/pr:8158f70ca origin HEAD:ow/pr',
