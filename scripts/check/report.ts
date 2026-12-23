@@ -21,7 +21,7 @@ export interface StepReport {
   readonly exitCode: number | null
   readonly log: string
   readonly commands: readonly string[]
-  /** Why a skipped step did not run. */
+  /** Why a step failed without running, such as a missing package.json script. */
   readonly note?: string
 }
 

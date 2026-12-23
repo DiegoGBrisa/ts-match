@@ -31,8 +31,8 @@ Marks a draft PR ready after an independent review of the exact HEAD.
   --review-file   Converged review summary (rounds, P0-P3, how each was handled) with a reviewed-sha line
   --dry-run       Run the checks and the gate, write .tmp/pr/ files, change nothing on the forge
 
-The gate runs bun run check, pack:check and the benchmark budget checks package.json defines, each
-logged to .tmp/pr/gate-<script>.log. Then it publishes the blast radius (a PR body section and a
+The gate runs bun run check (with the type, bundle and runtime budgets), pack:check and
+bench:runtime:check, each logged to .tmp/pr/gate-<script>.log; a missing script fails it. Then it publishes the blast radius (a PR body section and a
 sticky comment, with type, bundle and runtime deltas), posts the review evidence comment and runs
 \`${FORGE_ACTIONS.markReady} pr ready\`.`)
 }

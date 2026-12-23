@@ -195,7 +195,7 @@ Use disposable directories for manual install checks.
 
 ### Validation fails before npm publish
 
-If validation fails before `npm publish` runs, rerun the workflow only if the failure is clearly transient. Release validation runs the same checks as CI. The format step cannot fail on the changelog release-please writes, because `.prettierignore` excludes `CHANGELOG.md`. If the tag is bad, delete the GitHub Release and tag, fix `main`, and let release-please create a new release.
+If validation fails before `npm publish` runs, rerun the workflow only if the failure is clearly transient. Release validation runs the same checks as CI. The format step cannot fail on the changelog release-please writes, because `.prettierignore` excludes `CHANGELOG.md`. If the tag is bad, delete the GitHub Release and its tag with `gh release delete <tag> --cleanup-tag -R OpenWaggle/ts-match` (the pre-push hook refuses `git push --delete` for anything outside `ow/*`), fix `main`, and let release-please create a new release.
 
 ### GitHub Release exists but npm publish did not run
 

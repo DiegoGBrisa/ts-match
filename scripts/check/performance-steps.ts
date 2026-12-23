@@ -1,6 +1,6 @@
 /**
  * The performance gates (ADR 0004). Each runs a package.json script the performance tooling owns;
- * a step whose script does not exist yet is skipped and named in the summary line. They read the
+ * a step whose script does not exist fails. They read the
  * runner's build, so the scripts must not rebuild or clean `dist` themselves. The runtime gate runs
  * alone, after every other step, so its timings see a quiet machine.
  */

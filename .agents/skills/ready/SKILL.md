@@ -97,7 +97,7 @@ A fresh reviewer almost always finds one more P3, so a review with zero findings
    bun run pr:ready -- --reviewed-sha <full sha> --review-file "<absolute path>"
    ```
 
-   `--dry-run` runs every check and the gate and writes `.tmp/pr/` files (the blast-radius report, the body section and the review comment) without touching the forge. The gate runs `bun run check`, `bun run pack:check`, then the runtime, type and bundle budget checks that `package.json` defines, and stops at the first that fails. Gate logs land in `.tmp/pr/gate-<script>.log`; a failure prints the end of its log. CI runs the Node and TypeScript lanes on the pushed head, so read the PR's checks for those results.
+   `--dry-run` runs every check and the gate and writes `.tmp/pr/` files (the blast-radius report, the body section and the review comment) without touching the forge. The gate runs `bun run check` (which includes the type, bundle and runtime budgets), `bun run pack:check`, then `bun run bench:runtime:check` once more for its log, and stops at the first that fails. A missing script fails the gate. Gate logs land in `.tmp/pr/gate-<script>.log`; a failure prints the end of its log. CI runs the Node and TypeScript lanes on the pushed head, so read the PR's checks for those results.
 
    A type, bundle or runtime delta in the blast radius that exceeds its budget fails the gate. A smaller regression against `main` is still at least a P2 for the review (ADR 0004): name it in the evidence and say why it is acceptable.
 

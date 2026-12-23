@@ -53,8 +53,8 @@ export interface CheckStep {
   /** One line telling an agent how to fix or reproduce a failure. */
   readonly hint: string
   /**
-   * The package.json script the step runs. While the script does not exist yet the step is
-   * skipped, and the summary line names it.
+   * The package.json script the step runs. When the script does not exist the step fails with a
+   * `package.json has no "<script>" script` note, so a gate never passes while checking nothing.
    */
   readonly requiresScript?: string
   /** Runs alone, after every other step, so timing measurements see a quiet machine. */
