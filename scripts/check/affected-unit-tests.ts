@@ -7,8 +7,9 @@
  *
  * - No merge base with the base (no origin/main, say): every test, never nothing.
  * - No changed file: nothing runs, and the step passes.
- * - A change to `bun.lock`, `package.json`, a Vitest config or a tsconfig: every test, since the
- *   module graph stops at node_modules and configs change how every test runs.
+ * - A change to `bun.lock`, `package.json`, a Vitest config or a tsconfig: every test but the
+ *   editor-DX ones (see below), since the module graph stops at node_modules and configs change
+ *   how every test runs.
  * - The editor-DX tests never run here: they time out next to lint and typecheck. `--editor-dx`
  *   (the exclusive `editor-dx-affected` step) runs all of them alone when TypeScript under `src/`
  *   or a whole-tier file changed, since their language service reads the source from disk and the
