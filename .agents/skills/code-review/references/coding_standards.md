@@ -46,7 +46,7 @@ Repository-specific conventions come first. Use `AGENTS.md`, `CONTEXT.md`, docs 
 
 - README and examples should use repository terminology from `CONTEXT.md`.
 - Docs should describe behavior, not implementation trivia.
-- Links must remain local-link-valid under `pnpm test:docs`.
+- Links must remain local-link-valid under `bun run test:docs`.
 - Diagnostic wording in docs should match fixture expectations.
 
 ## Packaging standards

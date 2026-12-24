@@ -1,0 +1,40 @@
+{
+  "6": {
+    "import-only": 101535,
+    "match-exhaustive-5": 162408,
+    "match-exhaustive-25": 4201561,
+    "match-exhaustive-100": 17823074,
+    "match-non-exhaustive": 4195640,
+    "match-by-cases-25": 144725,
+    "match-by-nested-path": 118165,
+    "deep-object-pattern": 256787,
+    "tuple-array-patterns": 148109,
+    "select-patterns": 167242,
+    "collect-patterns": 145037,
+    "union-intersection": 182538,
+    "promise-builders": 171262,
+    "compiled-handlers": 165241,
+    "is-matching-record": 104563,
+    "assert-matching-record": 105886
+  },
+  "7": {
+    "import-only": 133138,
+    "match-exhaustive-5": 194275,
+    "match-exhaustive-25": 1193124,
+    "match-exhaustive-100": 13948292,
+    "match-non-exhaustive": 1187258,
+    "match-by-cases-25": 176403,
+    "match-by-nested-path": 149881,
+    "deep-object-pattern": 290401,
+    "tuple-array-patterns": 179798,
+    "select-patterns": 200023,
+    "collect-patterns": 178983,
+    "union-intersection": 215410,
+    "promise-builders": 203923,
+    "compiled-handlers": 197834,
+    "is-matching-record": 136698,
+    "assert-matching-record": 138045
+  },
+  "policy": "Maximum type instantiations per ts-match scenario in benchmarks/types/, per TypeScript major (6 = typescript, 7 = typescript-7), compiled one at a time against dist/*.d.ts with tsconfig.type-bench.json. Budgets are the measurement plus 5% headroom, rounded up. Only lower them; raising one needs a stated reason.",
+  "lowerHintRatio": 0.85
+}

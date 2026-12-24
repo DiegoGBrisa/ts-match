@@ -1,8 +1,8 @@
 import type { ESLint } from 'eslint'
-import { noInlineMagicNumbersRule } from './rules/no-inline-magic-numbers.js'
-import { noNonConstAssertionsRule } from './rules/no-non-const-assertions.js'
-import { noRuleBypassCommentsRule } from './rules/no-rule-bypass-comments.js'
-import { preferInferredInternalReturnTypesRule } from './rules/prefer-inferred-internal-return-types.js'
+import { noInlineMagicNumbersRule } from './rules/no-inline-magic-numbers.ts'
+import { noNonConstAssertionsRule } from './rules/no-non-const-assertions.ts'
+import { noRuleBypassCommentsRule } from './rules/no-rule-bypass-comments.ts'
+import { preferInferredInternalReturnTypesRule } from './rules/prefer-inferred-internal-return-types.ts'
 
 export const localPlugin: ESLint.Plugin = {
   meta: {

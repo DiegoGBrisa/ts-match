@@ -1,13 +1,18 @@
 {
+  // Consumer-style compile of one benchmarks/types scenario at a time (scripts/bench/type-measure.ts
+  // adds "files"). It keeps every setting of tsconfig.json except two that would measure the wrong thing:
+  // - "paths": {} so "@openwaggle/ts-match" resolves through package.json "exports" to dist/*.d.ts, not src;
+  // - "types": [] so @types/node does not add unrelated cost to every scenario.
+  // Library checking stays on (skipLibCheck false), so each count includes checking the declarations used.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
     "declaration": false,
-    "declarationMap": false
+    "declarationMap": false,
+    "sourceMap": false,
+    "paths": {},
+    "types": []
   },
-  "include": [
-    "src",
-    "type-tests/performance/stress.typecheck.ts",
-    "type-tests/performance/split-tag-stress*.typecheck.ts"
-  ]
+  "include": [],
+  "files": []
 }

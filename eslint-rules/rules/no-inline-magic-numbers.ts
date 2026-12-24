@@ -1,5 +1,5 @@
 import type { Rule } from 'eslint'
-import { isTestFilename, nodeType, parentOf, property } from '../ast-helpers.js'
+import { isTestFilename, nodeType, parentOf, property } from '../ast-helpers.ts'
 
 const IGNORED_LITERALS = new Set(['-1', '-0', '0', '1'])
 const DISALLOWED_EXTRACTION_COMMENT = 'Extracted from inlined numeric' + ' literal'

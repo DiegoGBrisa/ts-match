@@ -101,11 +101,11 @@ const expectedPackageFiles = [
 /**
  * Lists normalized file paths from a packed npm tarball.
  *
- * Run this after `pnpm pack --pack-destination .pack --json`. The package
+ * Run this after `bun pm pack --destination .pack` (`bun run pack:check:only`). The package
  * contents check compares the returned paths against a strict allowlist so
  * releases include the intended docs/examples and exclude accidental local files.
  *
- * @param tarball - Path to the `.tgz` package archive produced by `pnpm pack`.
+ * @param tarball - Path to the `.tgz` package archive produced by `bun pm pack`.
  * @returns Sorted package-relative tarball entries such as `package/dist/index.js`.
  * @throws When the `tar` command cannot read the archive.
  * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#package-contents
@@ -125,7 +125,7 @@ function listTarballFiles(tarball: string): readonly string[] {
  * checkout's root `package.json`. Reading the archived file catches provenance
  * metadata mismatches before `npm publish` reaches the registry.
  *
- * @param tarball - Path to the `.tgz` package archive produced by `pnpm pack`.
+ * @param tarball - Path to the `.tgz` package archive produced by `bun pm pack`.
  * @returns Parsed package metadata from `package/package.json`.
  * @throws When the archive cannot be read or contains invalid JSON.
  * @see https://github.com/OpenWaggle/ts-match/blob/main/docs/release.md#automated-npm-publishing

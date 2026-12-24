@@ -1,0 +1,177 @@
+{
+  "compilers": { "6": "6.0.3", "7": "7.1.2" },
+  "scenarios": [
+    {
+      "name": "import-only",
+      "title": "Import only (checks the declarations)",
+      "ts-match": {
+        "6": { "instantiations": 97038, "types": 50768 },
+        "7": { "instantiations": 127709, "types": 64977 }
+      },
+      "ts-pattern": {
+        "6": { "instantiations": 64002, "types": 37343 },
+        "7": { "instantiations": 68926, "types": 43288 }
+      }
+    },
+    {
+      "name": "match-exhaustive-5",
+      "title": "`match` exhaustive, 5 variants",
+      "ts-match": {
+        "6": { "instantiations": 155012, "types": 56034 },
+        "7": { "instantiations": 185835, "types": 70809 }
+      },
+      "ts-pattern": {
+        "6": { "instantiations": 77950, "types": 39790 },
+        "7": { "instantiations": 83206, "types": 46039 }
+      }
+    },
+    {
+      "name": "match-exhaustive-25",
+      "title": "`match` exhaustive, 25 variants",
+      "ts-match": {
+        "6": { "instantiations": 4001824, "types": 210381 },
+        "7": { "instantiations": 1137105, "types": 135050 }
+      },
+      "ts-pattern": {
+        "6": { "instantiations": 193503, "types": 53592 },
+        "7": { "instantiations": 198755, "types": 59998 }
+      }
+    },
+    {
+      "name": "match-exhaustive-100",
+      "title": "`match` exhaustive, 100 variants",
+      "ts-match": {
+        "6": { "instantiations": 16974694, "types": 732858, "error": "TS2589" },
+        "7": { "instantiations": 13284884, "types": 719860 }
+      },
+      "ts-pattern": {
+        "6": { "instantiations": 1766028, "types": 221739 },
+        "7": { "instantiations": 1771280, "types": 228822 }
+      }
+    },
+    {
+      "name": "match-non-exhaustive",
+      "title": "`match` non-exhaustive error, 25 variants",
+      "ts-match": {
+        "6": { "instantiations": 3996185, "types": 209804, "error": "error by design" },
+        "7": { "instantiations": 1131518, "types": 134475, "error": "error by design" }
+      },
+      "ts-pattern": {
+        "6": { "instantiations": 202234, "types": 54267, "error": "error by design" },
+        "7": { "instantiations": 207602, "types": 60739, "error": "error by design" }
+      }
+    },
+    {
+      "name": "match-by-cases-25",
+      "title": "`matchBy` `.cases`, 25 tags",
+      "ts-match": {
+        "6": { "instantiations": 138171, "types": 55147 },
+        "7": { "instantiations": 169000, "types": 69455 }
+      }
+    },
+    {
+      "name": "match-by-nested-path",
+      "title": "`matchBy` nested path",
+      "ts-match": {
+        "6": { "instantiations": 112715, "types": 52588 },
+        "7": { "instantiations": 143639, "types": 66938 }
+      },
+      "ts-pattern": {
+        "6": { "instantiations": 105555, "types": 43158 },
+        "7": { "instantiations": 110811, "types": 49474 }
+      }
+    },
+    {
+      "name": "deep-object-pattern",
+      "title": "Deep object patterns",
+      "ts-match": {
+        "6": { "instantiations": 244897, "types": 65076 },
+        "7": { "instantiations": 277235, "types": 80534 }
+      },
+      "ts-pattern": {
+        "6": { "instantiations": 86964, "types": 41047 },
+        "7": { "instantiations": 92610, "types": 47585 }
+      }
+    },
+    {
+      "name": "tuple-array-patterns",
+      "title": "Tuple, rest and array patterns",
+      "ts-match": {
+        "6": { "instantiations": 141394, "types": 56722 },
+        "7": { "instantiations": 171770, "types": 71587 }
+      },
+      "ts-pattern": {
+        "6": { "instantiations": 82188, "types": 40777 },
+        "7": { "instantiations": 89243, "types": 47611 }
+      }
+    },
+    {
+      "name": "select-patterns",
+      "title": "Named and anonymous `P.select`",
+      "ts-match": {
+        "6": { "instantiations": 159616, "types": 57574 },
+        "7": { "instantiations": 191179, "types": 72557 }
+      },
+      "ts-pattern": {
+        "6": { "instantiations": 86772, "types": 40849 },
+        "7": { "instantiations": 92487, "types": 47347 }
+      }
+    },
+    {
+      "name": "collect-patterns",
+      "title": "`P.collect` in arrays and maps",
+      "ts-match": {
+        "6": { "instantiations": 138468, "types": 54176 },
+        "7": { "instantiations": 170813, "types": 69436 }
+      }
+    },
+    {
+      "name": "union-intersection",
+      "title": "`P.union` and `P.intersection` chains",
+      "ts-match": {
+        "6": { "instantiations": 174183, "types": 57590 },
+        "7": { "instantiations": 205729, "types": 72643 }
+      },
+      "ts-pattern": {
+        "6": { "instantiations": 92080, "types": 41340 },
+        "7": { "instantiations": 98215, "types": 47962 }
+      }
+    },
+    {
+      "name": "promise-builders",
+      "title": "`match.promise` and `matchBy.promise`",
+      "ts-match": {
+        "6": { "instantiations": 163363, "types": 56831 },
+        "7": { "instantiations": 194964, "types": 71943 }
+      }
+    },
+    {
+      "name": "compiled-handlers",
+      "title": "`match.handler` and `matchBy.handler`",
+      "ts-match": {
+        "6": { "instantiations": 157404, "types": 57154 },
+        "7": { "instantiations": 188824, "types": 72174 }
+      }
+    },
+    {
+      "name": "is-matching-record",
+      "title": "`isMatching` on records and objects",
+      "ts-match": {
+        "6": { "instantiations": 99921, "types": 51254 },
+        "7": { "instantiations": 130891, "types": 65639 }
+      },
+      "ts-pattern": {
+        "6": { "instantiations": 64760, "types": 37516 },
+        "7": { "instantiations": 70767, "types": 43858 }
+      }
+    },
+    {
+      "name": "assert-matching-record",
+      "title": "`assertMatching` on a record config",
+      "ts-match": {
+        "6": { "instantiations": 101181, "types": 51351 },
+        "7": { "instantiations": 132162, "types": 65737 }
+      }
+    }
+  ]
+}

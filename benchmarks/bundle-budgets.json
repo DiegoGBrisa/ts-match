@@ -1,0 +1,356 @@
+{
+  "policy": "Frozen Bun.build sizes (bytes; minified, gzip -9, brotli q11) of ts-match bundles, measured by scripts/bench/bundle.ts. Budgets equal the current sizes and only go down: lower one whenever a change shrinks a bundle. Raising one needs a stated reason.",
+  "lowerHintRatio": 1,
+  "budgets": {
+    "import {}": {
+      "minified": 0,
+      "gzip": 0,
+      "brotli": 0
+    },
+    "{ NonExhaustiveMatchError }": {
+      "minified": 5622,
+      "gzip": 2061,
+      "brotli": 1887
+    },
+    "{ P }": {
+      "minified": 3721,
+      "gzip": 1325,
+      "brotli": 1169
+    },
+    "{ PatternMismatchError }": {
+      "minified": 5657,
+      "gzip": 2028,
+      "brotli": 1847
+    },
+    "{ assertMatching }": {
+      "minified": 30426,
+      "gzip": 7798,
+      "brotli": 7118
+    },
+    "{ group }": {
+      "minified": 820,
+      "gzip": 384,
+      "brotli": 312
+    },
+    "{ isMatching }": {
+      "minified": 21369,
+      "gzip": 5447,
+      "brotli": 4948
+    },
+    "{ match }": {
+      "minified": 30719,
+      "gzip": 7911,
+      "brotli": 7264
+    },
+    "{ matchBy }": {
+      "minified": 17361,
+      "gzip": 4858,
+      "brotli": 4459
+    },
+    "{ pAny }": {
+      "minified": 3723,
+      "gzip": 1327,
+      "brotli": 1174
+    },
+    "{ pArray }": {
+      "minified": 3725,
+      "gzip": 1326,
+      "brotli": 1174
+    },
+    "{ pBigint }": {
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pBoolean }": {
+      "minified": 3727,
+      "gzip": 1328,
+      "brotli": 1176
+    },
+    "{ pCollect }": {
+      "minified": 3727,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    "{ pDate }": {
+      "minified": 3724,
+      "gzip": 1326,
+      "brotli": 1174
+    },
+    "{ pError }": {
+      "minified": 3725,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    "{ pExact }": {
+      "minified": 3725,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    "{ pExclude }": {
+      "minified": 3727,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    "{ pFalsy }": {
+      "minified": 3725,
+      "gzip": 1328,
+      "brotli": 1176
+    },
+    "{ pFinite }": {
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1176
+    },
+    "{ pInstanceOf }": {
+      "minified": 3730,
+      "gzip": 1327,
+      "brotli": 1176
+    },
+    "{ pInteger }": {
+      "minified": 3727,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pIntersection }": {
+      "minified": 3732,
+      "gzip": 1328,
+      "brotli": 1177
+    },
+    "{ pLiteral }": {
+      "minified": 3727,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pMap }": {
+      "minified": 3723,
+      "gzip": 1327,
+      "brotli": 1173
+    },
+    "{ pNan }": {
+      "minified": 3723,
+      "gzip": 1327,
+      "brotli": 1174
+    },
+    "{ pNonEmptyArray }": {
+      "minified": 3733,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pNonEmptyRecord }": {
+      "minified": 3734,
+      "gzip": 1328,
+      "brotli": 1174
+    },
+    "{ pNull }": {
+      "minified": 3724,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pNullish }": {
+      "minified": 3727,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pNumber }": {
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pOptional }": {
+      "minified": 3728,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    "{ pRecord }": {
+      "minified": 3726,
+      "gzip": 1326,
+      "brotli": 1174
+    },
+    "{ pRegex }": {
+      "minified": 3725,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    "{ pRegexp }": {
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pRest }": {
+      "minified": 3724,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    "{ pSelect }": {
+      "minified": 3726,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    "{ pSet }": {
+      "minified": 3723,
+      "gzip": 1327,
+      "brotli": 1173
+    },
+    "{ pString }": {
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pSymbol }": {
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pTemporal }": {
+      "minified": 3728,
+      "gzip": 1327,
+      "brotli": 1174
+    },
+    "{ pTemporalDuration }": {
+      "minified": 3736,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pTemporalInstant }": {
+      "minified": 3735,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pTemporalPlainDate }": {
+      "minified": 3737,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pTemporalPlainDateTime }": {
+      "minified": 3741,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pTemporalPlainMonthDay }": {
+      "minified": 3741,
+      "gzip": 1328,
+      "brotli": 1176
+    },
+    "{ pTemporalPlainTime }": {
+      "minified": 3737,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pTemporalPlainYearMonth }": {
+      "minified": 3742,
+      "gzip": 1328,
+      "brotli": 1176
+    },
+    "{ pTemporalZonedDateTime }": {
+      "minified": 3741,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pTruthy }": {
+      "minified": 3726,
+      "gzip": 1328,
+      "brotli": 1174
+    },
+    "{ pTuple }": {
+      "minified": 3725,
+      "gzip": 1327,
+      "brotli": 1174
+    },
+    "{ pUndefined }": {
+      "minified": 3729,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pUnion }": {
+      "minified": 3725,
+      "gzip": 1327,
+      "brotli": 1175
+    },
+    "{ pWhen }": {
+      "minified": 3724,
+      "gzip": 1328,
+      "brotli": 1175
+    },
+    "{ pWildcard }": {
+      "minified": 3728,
+      "gzip": 1329,
+      "brotli": 1176
+    },
+    "{ match, P }": {
+      "minified": 34486,
+      "gzip": 8992,
+      "brotli": 8226
+    },
+    "{ matchBy, P }": {
+      "minified": 21125,
+      "gzip": 5953,
+      "brotli": 5444
+    },
+    "{ match, matchBy, P }": {
+      "minified": 46094,
+      "gzip": 11382,
+      "brotli": 10382
+    },
+    "{ isMatching, P }": {
+      "minified": 25133,
+      "gzip": 6530,
+      "brotli": 5943
+    },
+    "{ assertMatching, P }": {
+      "minified": 34188,
+      "gzip": 8883,
+      "brotli": 8116
+    },
+    "{ match, matchBy, P, isMatching, assertMatching }": {
+      "minified": 51047,
+      "gzip": 12541,
+      "brotli": 11430
+    },
+    "everything": {
+      "minified": 52638,
+      "gzip": 12979,
+      "brotli": 11769
+    },
+    "subpath ./match": {
+      "minified": 30719,
+      "gzip": 7914,
+      "brotli": 7272
+    },
+    "subpath ./match-by": {
+      "minified": 17361,
+      "gzip": 4860,
+      "brotli": 4458
+    },
+    "subpath ./patterns": {
+      "minified": 4435,
+      "gzip": 1573,
+      "brotli": 1420
+    },
+    "subpath ./assertions": {
+      "minified": 30657,
+      "gzip": 7881,
+      "brotli": 7183
+    },
+    "subpath ./errors": {
+      "minified": 6376,
+      "gzip": 2228,
+      "brotli": 2041
+    },
+    "subpath ./group": {
+      "minified": 820,
+      "gzip": 385,
+      "brotli": 309
+    },
+    "subpath ./eslint": {
+      "minified": 18626,
+      "gzip": 5472,
+      "brotli": 4967
+    },
+    "require()": {
+      "minified": 78069,
+      "gzip": 17130,
+      "brotli": 15206
+    }
+  }
+}

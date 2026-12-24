@@ -1,0 +1,29 @@
+{
+  "policy": "Maximum ts-match ÷ native ratio per scenario in benchmarks/runtime/ (median of per-round ratios, then median across fresh processes), measured by scripts/bench/runtime.ts. Gated on the Node 24 CI lane, reported elsewhere. Budgets are the larger of about twice the lowest median measured on darwin-arm64 (Node 24 and 26) and twice the median of the first Node 24 CI run (Linux x64, PR #48), whose shared runner is noisy. Recalibrate from CI with --propose. ts-match must also stay within maxSlowdownVsTsPattern of ts-pattern except for runtime-exceptions.json. Only lower budgets; raising one needs a stated reason.",
+  "maxSlowdownVsTsPattern": 1.05,
+  "lowerHintRatio": 0.4,
+  "budgets": {
+    "discriminant dispatch": 76.5,
+    "discriminant cases hoisted": 44,
+    "compiled matchBy handler": 7,
+    "compiled match handler": 131.5,
+    "nested path dispatch": 105.5,
+    "grouped cases": 456,
+    "matchBy fluent, 60 tags": 296.5,
+    "matchBy handler, 60 tags": 3.5,
+    "object pattern": 91.5,
+    "nested object pattern": 136,
+    "tuple pattern": 69,
+    "array pattern": 76,
+    "predicate classifier": 66,
+    "isMatching primitive": 7.5,
+    "isMatching record": 17.5,
+    "anonymous select": 682,
+    "named selects": 2014.5,
+    "array collect": 530,
+    "assertMatching success": 41.5,
+    "assertMatching failure": 11,
+    "promise object pattern": 11,
+    "promise discriminant dispatch": 6.5
+  }
+}

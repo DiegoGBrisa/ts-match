@@ -51,7 +51,12 @@ const expectedFragments: readonly ExpectedFragment[] = [
   { description: 'predicate return type', text: "Type 'number' is not assignable to type 'boolean'" },
 ]
 
-const tscPath = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url))
+// `--tsc <path>` checks the fixtures with another compiler (TypeScript range lanes in `test:type:compat`).
+const tscFlag = process.argv.indexOf('--tsc')
+const tscPath =
+  tscFlag === -1
+    ? fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url))
+    : (process.argv[tscFlag + 1] ?? '')
 const result = spawnSync(process.execPath, [tscPath, '-p', 'tsconfig.diagnostics.json', '--pretty', 'false'], {
   encoding: 'utf8',
 })

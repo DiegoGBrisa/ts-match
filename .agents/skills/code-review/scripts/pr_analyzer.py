@@ -398,7 +398,7 @@ def recommend_checks(
         append_script(checks, scripts, package_manager, "check:zero-runtime-deps")
 
     if classes["touches_benchmarks"]:
-        append_script(checks, scripts, package_manager, "bench:native:check")
+        append_script(checks, scripts, package_manager, "bench:runtime:check")
         append_script(checks, scripts, package_manager, "bench:types")
 
     if classes["touches_scripts"] or classes["touches_config"] or classes["touches_ci"]:

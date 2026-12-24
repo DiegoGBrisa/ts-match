@@ -68,9 +68,9 @@ export function commandOutput(command: string, args: readonly string[]): string 
 }
 
 /**
- * Finds the tarball produced by `pnpm pack` for package smoke tests.
+ * Finds the tarball produced by `bun pm pack` for package smoke tests.
  *
- * Call this after `pnpm pack --pack-destination .pack --json`. The helper
+ * Call this after `bun pm pack --destination .pack` (`bun run pack:check:only`). The helper
  * requires exactly one `.tgz` file so stale tarballs cannot accidentally be used
  * during package-manager or contents validation.
  *

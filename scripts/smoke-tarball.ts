@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -7,12 +7,16 @@ const packFiles = readdirSync('.pack').filter((file) => file.endsWith('.tgz'))
 if (packFiles.length !== 1) throw new Error(`Expected exactly one tarball in .pack, found ${packFiles.length}.`)
 
 const tarball = join(process.cwd(), '.pack', packFiles[0] ?? '')
+const repoTypeScriptManifest: unknown = JSON.parse(
+  readFileSync(join(process.cwd(), 'node_modules/typescript/package.json'), 'utf8'),
+)
+const REPO_TYPESCRIPT = `typescript@${typeof repoTypeScriptManifest === 'object' && repoTypeScriptManifest !== null && 'version' in repoTypeScriptManifest ? String(repoTypeScriptManifest.version) : 'latest'}`
 const esmDirectory = mkdtempSync(join(tmpdir(), 'ts-match-pack-smoke-esm-'))
 const scriptDirectory = mkdtempSync(join(tmpdir(), 'ts-match-pack-smoke-script-'))
 
 try {
   writeFileSync(join(esmDirectory, 'package.json'), '{"type":"module","private":true}\n')
-  execFileSync('pnpm', ['add', tarball], { cwd: esmDirectory, stdio: 'pipe' })
+  execFileSync('npm', ['install', '--no-audit', '--no-fund', tarball], { cwd: esmDirectory, stdio: 'pipe' })
 
   execFileSync(
     'node',
@@ -132,7 +136,10 @@ if (group('a', () => 1).tags[0] !== groupSubpath('a', () => 1).tags[0]) {
 console.log('tarball tsx script smoke ok')
 `.trimStart(),
   )
-  execFileSync('pnpm', ['add', tarball, 'tsx', 'typescript'], { cwd: scriptDirectory, stdio: 'pipe' })
+  execFileSync('npm', ['install', '--no-audit', '--no-fund', tarball, 'tsx', REPO_TYPESCRIPT], {
+    cwd: scriptDirectory,
+    stdio: 'pipe',
+  })
   execFileSync(
     'node',
     [
@@ -187,22 +194,22 @@ console.log('tarball commonjs smoke ok')
     cwd: scriptDirectory,
     stdio: 'inherit',
   })
-  execFileSync('pnpm', ['exec', 'tsx', 'script.ts'], { cwd: scriptDirectory, stdio: 'inherit' })
-  const skillPathOutput = execFileSync('pnpm', ['exec', 'ts-match', 'skill', 'path'], {
+  execFileSync('npm', ['exec', '--no', '--', 'tsx', 'script.ts'], { cwd: scriptDirectory, stdio: 'inherit' })
+  const skillPathOutput = execFileSync('npm', ['exec', '--no', '--', 'ts-match', 'skill', 'path'], {
     cwd: scriptDirectory,
     encoding: 'utf8',
   }).trim()
   if (!skillPathOutput.replaceAll('\\', '/').endsWith('skills/ts-match/SKILL.md')) {
     throw new Error(`tarball cli skill path failed: ${skillPathOutput}`)
   }
-  const skillPrintOutput = execFileSync('pnpm', ['exec', 'ts-match', 'skill', 'print'], {
+  const skillPrintOutput = execFileSync('npm', ['exec', '--no', '--', 'ts-match', 'skill', 'print'], {
     cwd: scriptDirectory,
     encoding: 'utf8',
   })
   if (!skillPrintOutput.includes('# ts-match usage skill')) {
     throw new Error('tarball cli skill print failed')
   }
-  execFileSync('pnpm', ['exec', 'ts-match', 'skill', 'install'], {
+  execFileSync('npm', ['exec', '--no', '--', 'ts-match', 'skill', 'install'], {
     cwd: scriptDirectory,
     stdio: 'pipe',
   })

@@ -1,10 +1,17 @@
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 const COVERAGE_HIGH_WATERMARK = 85
 const BRANCH_COVERAGE_WATERMARK = 80
+/**
+ * The repository scripts use Bun APIs (ADR 0003), so their tests run only on Bun
+ * (`bun --bun vitest run scripts/`, the check runner's `scripts-tests` step). On Node, Vitest
+ * runs the library tests alone.
+ */
+const ON_BUN = typeof process.versions.bun === 'string'
 
 export default defineConfig({
   test: {
+    exclude: ON_BUN ? configDefaults.exclude : [...configDefaults.exclude, 'scripts/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],

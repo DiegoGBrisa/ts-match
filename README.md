@@ -1268,7 +1268,7 @@ For closed unions, `.exhaustive()` is available only after all remaining variant
 
 `ts-match` cannot replace TypeScript's compiler diagnostics, but invalid usage is shaped to surface readable `ts-match:` messages in IDE errors. Read the `ts-match:` line first; it names the library concept, the violated rule, and usually the fix.
 
-The checked diagnostic fixtures live in [`diagnostics/`](diagnostics/) and are verified by `pnpm test:diagnostics`.
+The checked diagnostic fixtures live in [`diagnostics/`](diagnostics/) and are verified by `bun run test:diagnostics`.
 
 ### Missing exhaustive cases
 
@@ -1405,7 +1405,7 @@ Performance guidance is intentionally practical, not absolute:
 - Avoid inline `.cases({...})` in hot loops because it recreates maps/handlers on every call.
 - Hoisted `matchBy(...).cases(caseMap)` remains supported and fast, though `matchBy.handler<T>()(path).cases({...})` usually gives the same hot-path posture without manual `Extract<...>` handler annotations.
 - Hoist reusable patterns and validators when that preserves inference, for example `const isTelemetry = isMatching(P.exact(...))`.
-- Measure locally with `pnpm bench:native`. The benchmark includes inline object maps, hoisted object maps, grouped callback cases, structural patterns, predicate patterns, `isMatching`, and promise terminals.
+- Measure locally with `bun run bench:runtime` in a clone of the repository. The benchmark includes inline object maps, hoisted object maps, grouped callback cases, structural patterns, predicate patterns, `isMatching`, and promise terminals.
 
 Checked performance-style example: [`examples/14-performance-friendly-hoisting.ts`](examples/14-performance-friendly-hoisting.ts).
 
@@ -1413,7 +1413,54 @@ Benchmark file included with the package:
 
 - [`benchmarks/native.ts`](benchmarks/native.ts)
 
-The repository also contains the development-only `benchmarks/dispatch.ts` strategy benchmark, runnable with `pnpm bench:dispatch`.
+The repository also contains the development-only `benchmarks/dispatch.ts` strategy benchmark, runnable with `bun run bench:dispatch`.
+
+<!-- benchmarks:types:start -->
+
+#### Type-check cost
+
+Type instantiations per consumer scenario (`benchmarks/types/`), compiled one at a time against the built declarations with TypeScript 7.1.2 and 6.0.3, `skipLibCheck` off. Lower is better. — means ts-pattern has no equivalent API; an error code marks a scenario that fails to compile by design or as a tracked known failure.
+
+| Scenario                                  | ts-match TS 7               | ts-pattern TS 7           | ts-match TS 6               | ts-pattern TS 6           |
+| ----------------------------------------- | --------------------------- | ------------------------- | --------------------------- | ------------------------- |
+| Import only (checks the declarations)     | 127,709                     | 68,926                    | 97,038                      | 64,002                    |
+| `match` exhaustive, 5 variants            | 185,835                     | 83,206                    | 155,012                     | 77,950                    |
+| `match` exhaustive, 25 variants           | 1,137,105                   | 198,755                   | 4,001,824                   | 193,503                   |
+| `match` exhaustive, 100 variants          | 13,284,884                  | 1,771,280                 | 16,974,694 (TS2589)         | 1,766,028                 |
+| `match` non-exhaustive error, 25 variants | 1,131,518 (error by design) | 207,602 (error by design) | 3,996,185 (error by design) | 202,234 (error by design) |
+| `matchBy` `.cases`, 25 tags               | 169,000                     | —                         | 138,171                     | —                         |
+| `matchBy` nested path                     | 143,639                     | 110,811                   | 112,715                     | 105,555                   |
+| Deep object patterns                      | 277,235                     | 92,610                    | 244,897                     | 86,964                    |
+| Tuple, rest and array patterns            | 171,770                     | 89,243                    | 141,394                     | 82,188                    |
+| Named and anonymous `P.select`            | 191,179                     | 92,487                    | 159,616                     | 86,772                    |
+| `P.collect` in arrays and maps            | 170,813                     | —                         | 138,468                     | —                         |
+| `P.union` and `P.intersection` chains     | 205,729                     | 98,215                    | 174,183                     | 92,080                    |
+| `match.promise` and `matchBy.promise`     | 194,964                     | —                         | 163,363                     | —                         |
+| `match.handler` and `matchBy.handler`     | 188,824                     | —                         | 157,404                     | —                         |
+| `isMatching` on records and objects       | 130,891                     | 70,767                    | 99,921                      | 64,760                    |
+| `assertMatching` on a record config       | 132,162                     | —                         | 101,181                     | —                         |
+
+<!-- benchmarks:types:end -->
+
+<!-- benchmarks:bundle:start -->
+
+#### Bundle size
+
+Minified and tree-shaken with Bun 1.5.0 (ESM; `require()` is the whole CommonJS entry). `import {}` bundles to 0 bytes.
+
+| Import                  | ts-match minified | ts-match gzip | ts-match brotli | ts-pattern gzip |
+| ----------------------- | ----------------- | ------------- | --------------- | --------------- |
+| `{ match }`             | 30.7 kB           | 7.9 kB        | 7.3 kB          | 1.8 kB          |
+| `{ matchBy }`           | 17.4 kB           | 4.9 kB        | 4.5 kB          | —               |
+| `{ P }`                 | 3.7 kB            | 1.3 kB        | 1.2 kB          | 2.3 kB          |
+| `{ isMatching }`        | 21.4 kB           | 5.4 kB        | 4.9 kB          | 1.5 kB          |
+| `{ assertMatching }`    | 30.4 kB           | 7.8 kB        | 7.1 kB          | —               |
+| `{ match, P }`          | 34.5 kB           | 9.0 kB        | 8.2 kB          | 2.7 kB          |
+| `{ match, matchBy, P }` | 46.1 kB           | 11.4 kB       | 10.4 kB         | —               |
+| Everything (`export *`) | 52.6 kB           | 13.0 kB       | 11.8 kB         | 2.7 kB          |
+| `require()`             | 78.1 kB           | 17.1 kB       | 15.2 kB         | —               |
+
+<!-- benchmarks:bundle:end -->
 
 ## Limitations and tradeoffs
 
@@ -1434,7 +1481,7 @@ See [`docs/design.md`](docs/design.md) for locked design decisions and lower-lev
 
 ## Full examples index
 
-Run all examples with `pnpm test:examples`.
+Run all examples with `bun run test:examples`.
 
 | File                                                                                             | Demonstrates                                       | APIs used                                                    |
 | ------------------------------------------------------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------ |
@@ -1590,22 +1637,25 @@ ts-match is not affiliated with ts-pattern.
 - Package name: `@openwaggle/ts-match`.
 - ESM-first package with CommonJS compatibility exports for scripts and tooling.
 - Node 20+.
-- TypeScript 5.4+ recommended.
+- TypeScript 6.0.2 or later (the floor `test:type:compat` checks in CI; 5.x widens handler return literals).
 - Zero runtime dependencies.
 - `sideEffects: false` for bundlers that read package metadata.
 
 ## Development checks
 
+The repository uses [Bun](https://bun.sh) for development; the published package runs on Node 20+ with any package manager.
+
 ```bash
-pnpm check                  # lint, format, typecheck, type tests, coverage, build, docs/examples smoke
-pnpm test                   # runtime tests
-pnpm test:type              # TypeScript type tests
-pnpm test:docs              # README local-link validation
-pnpm test:examples          # build, validate, compile, and run examples
-pnpm bench:native           # runtime benchmark scenarios
-pnpm bench:dispatch         # dispatch strategy benchmark
-pnpm bench:types            # TypeScript extended diagnostics
-pnpm pack:check             # build, pack, install tarball, and import smoke
+bun run check               # lint, format, typecheck, type tests, coverage, budgets, docs/examples smoke
+bun run test                # runtime tests
+bun run test:type           # TypeScript type tests
+bun run test:docs           # docs links, shipped skill checks and code blocks
+bun run test:examples       # build, validate, compile, and run examples
+bun run bench:types         # type instantiations per scenario, against budgets with bench:types:check
+bun run bench:bundle        # bundle sizes per export, against budgets with bench:bundle:check
+bun run bench:runtime       # runtime ratios to native, against budgets with bench:runtime:check
+bun run bench:dispatch      # dispatch strategy benchmark
+bun run pack:check          # build, pack, install tarball, and import smoke
 ```
 
 Example validation checks that examples compile, run, avoid internal `src`/`dist` imports, avoid non-const assertions, and avoid `switch` statements.

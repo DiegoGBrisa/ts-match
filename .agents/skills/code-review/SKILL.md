@@ -1,84 +1,69 @@
 ---
 name: code-review
-description: Review local diffs and pull requests for @openwaggle/ts-match: runtime correctness, type-level behavior, diagnostics, public API compatibility, tests, docs, packaging, and maintainability.
+description: Use when reviewing a PR, branch or local diff in ts-match: correctness, public API and type-level regressions, diagnostics, performance budgets, tests, docs.
 ---
 
-# Code Review
+# Code review
 
 Review for bugs first. Summaries are secondary.
 
 ## Workflow
 
-1. Load repository context before reviewing:
-   - `AGENTS.md`
-   - `CONTEXT.md`
-   - `docs/agents/domain.md`
-   - Relevant docs under `docs/` and `docs/adr/` when the diff touches their topic.
-2. Inspect the diff and current dirty tree. Treat unrelated local changes as user work unless told otherwise.
-3. Run the bundled analyzers when useful:
+1. Load `AGENTS.md`, `.agents/standards.md`, `.agents/verification.md`, `CONTEXT.md`, and the `MEMORY.md` index (then only the `.agents/memory/` topics the diff touches). Read the ADRs under `docs/adr/` that cover the area.
+2. Inspect the diff and the dirty tree, and note the exact head SHA (`git rev-parse HEAD`). Treat unrelated local changes as someone else's work.
+3. Run `bun run check:no-cheating` and `bun run check:changed` once. They print the mechanical findings for the changed files, each naming its ESLint rule, check or `no-cheating/<kind>`. Report what they find; spend your own effort on the rules no tool checks.
+4. Run the bundled analyzers when useful:
 
 ```bash
 python3 .agents/skills/code-review/scripts/pr_analyzer.py --base origin/main --include-untracked
 python3 .agents/skills/code-review/scripts/code_quality_checker.py --base origin/main --include-untracked
 ```
 
-To generate a markdown scaffold from both helpers:
+`python3 .agents/skills/code-review/scripts/review_report_generator.py --base origin/main --include-untracked` writes a markdown scaffold from both.
 
-```bash
-python3 .agents/skills/code-review/scripts/review_report_generator.py --base origin/main --include-untracked
+5. Use `CONTEXT.md` terms (Matcher, Pattern, Branch, Case, Tag, Property path) before generic style preferences.
+6. Run or recommend the narrowest checks from `.agents/verification.md`. For a diff in `src/types/` or a public generic, load `.agents/skills/type-performance/SKILL.md` and compare `bun run bench:types` before and after.
+7. Check each finding against the code before you report it: read the surrounding file, the callers and the tests. Drop anything you cannot point to.
+
+## Review priorities
+
+1. Public API compatibility and export stability (`standards.md#public-api`).
+2. Runtime matching correctness, edge cases and error behaviour.
+3. Type-level behaviour: exhaustiveness, narrowing, selected handler payloads, and agreement with runtime semantics.
+4. Performance: type instantiations, bundle size and runtime ratios against their budgets (`standards.md#type-performance`, `#runtime-performance`, `#bundle`). A regression above the budget, or one `/ready` reports against `main`, is at least P2 (ADR 0004).
+5. `ts-match:` diagnostics: readable, actionable, covered by fixtures (`standards.md#diagnostics`).
+6. Missing or weak runtime tests, type tests, diagnostic fixtures, docs, examples or the shipped skill.
+7. ESM and CommonJS packaging, Node 20+, zero runtime dependencies (`standards.md#compatibility`).
+8. Maintainability that makes future matcher behaviour harder to reason about (`standards.md#architecture`).
+
+The repository-specific checks live in `.agents/standards.md`; cite the section a finding breaks.
+
+## Independent review
+
+For a review that must be independent (the `ready` skill, or any review of work you wrote), spawn a Hive Worker from the `reviewer` Agent definition (`.agents/agents/reviewer.md`) instead of reviewing yourself. It follows this skill with fresh context, cites what each finding breaks, and never edits.
+
+## Output contract
+
+- Findings first, grouped P0, P1, P2, P3. Say "no findings" for a severity with none.
+- One finding per item, with file and line, the impact, and the smallest fix:
+
+```text
+P1 src/match-by/cases.ts:40 [standards.md#public-api] The object case map now accepts a broad
+string discriminant; the type said it was rejected. Impact: a typo in a case key compiles and the
+case never runs.
 ```
 
-4. Apply repository terminology from `CONTEXT.md` before generic style preferences.
-5. Run or recommend the narrowest relevant verification commands from `package.json`.
-6. Report findings first, ordered by severity.
-
-## Review Priorities
-
-1. Public API compatibility and package export stability.
-2. Runtime matching correctness, especially edge cases and error behavior.
-3. Type-level behavior, exhaustiveness, narrowing, and selected handler payloads.
-4. `ts-match:` diagnostics readability and fixture coverage.
-5. Missing or weak runtime, type, diagnostic, docs, example, or package checks.
-6. ESM-first/CommonJS compatibility packaging, Node 20+ behavior, and zero runtime dependencies.
-7. Performance regressions in hot matching paths, with evidence.
-8. Maintainability issues that make future matcher behavior harder to reason about.
-
-## ts-match Checks
-
-- Public APIs remain intentional: `match`, `match.promise`, `matchBy`, `matchBy.promise`, `P`, named `p*` helpers, `group`, assertion helpers, and public errors.
-- Runtime semantics and type-level semantics stay aligned for patterns, selections, promise builders, `matchBy` property paths, grouped cases, partial cases, and fallbacks.
-- Exhaustiveness changes update runtime tests, type tests, and diagnostic fixtures where relevant.
-- Error changes preserve public classes and readable messages for `NonExhaustiveMatchError`, `PatternMismatchError`, and `ts-match:` compiler diagnostics.
-- Package changes preserve ESM imports, CommonJS compatibility exports, declaration output, package contents, examples, README links, and zero runtime dependencies.
-- New helpers are covered through runtime tests, type fixtures, docs/examples, and public export smoke checks.
-- Benchmarks are considered when matching runtime loops, dispatch strategy, or type-level complexity changes in a meaningful way.
-
-## Useful Verification
-
-- Runtime behavior: `pnpm test`
-- Type-level behavior: `pnpm test:type`
-- Diagnostics: `pnpm test:diagnostics`
-- Public API and declarations: `pnpm build`, `pnpm typecheck:only`, `pnpm smoke:exports`
-- Docs/examples: `pnpm test:docs`, `pnpm test:examples:validate`, `pnpm test:examples:run`
-- Package contents: `pnpm pack:check`
-- Full local gate: `pnpm check`
-
-Prefer targeted commands while reviewing. Recommend `pnpm check` or `pnpm release:preflight` only when the change scope justifies the cost.
-
-## Output Contract
-
-- Findings first, ordered by severity.
-- Include concrete file and line references.
-- Explain the impact and violated rule or contract.
-- If no findings exist, state that and list residual risks or testing gaps.
-- Keep the summary short.
+- Cite in brackets what the finding breaks: an ESLint rule (`[import-x/no-cycle]`), a check (`[bench:types:check]`) or no-cheating kind (`[no-cheating/cast]`), or a standards section (`[standards.md#diagnostics]`). A finding that breaks none of them uses `[none]` and says why it matters.
+- No style opinions the standards do not hold.
+- If there are no findings, say so and list residual risks and checks you could not run.
+- Keep the summary short. End with the line `reviewed-sha: <full sha of the head you reviewed>`.
 
 ## Severity
 
-- `P0`: security issue, data loss/corruption, broken package publication, or release blocker.
-- `P1`: high-probability functional bug, public API break, type-system regression, or major runtime regression.
-- `P2`: moderate correctness, diagnostic, test, packaging, architecture, or maintainability issue.
-- `P3`: minor improvement, clarity issue, or polish.
+- `P0`: broken package publication, a release blocker, or a published artifact that fails to install or import.
+- `P1`: a high-probability functional bug, a public API break without `!`, a type-system regression users rely on (narrowing, exhaustiveness, selections), or a major runtime regression. A regression that only some setups trigger is still P1.
+- `P2`: a moderate correctness, diagnostic, test, packaging, performance-budget, architecture or maintainability issue.
+- `P3`: a minor improvement, clarity issue or polish.
 
 ## References
 

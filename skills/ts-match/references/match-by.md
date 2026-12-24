@@ -25,6 +25,18 @@ Read this reference when using nested/tuple property paths, `.cases(...)`, `grou
 Use `matchBy.handler` for loops, `.map(...)`, reducers, and event listeners:
 
 ```ts
+import { matchBy } from '@openwaggle/ts-match'
+
+type CartAction =
+  | { type: 'addItem'; sku: string; quantity: number }
+  | { type: 'applyCoupon'; code: string }
+  | { type: 'clearCart'; reason: string }
+type CartEffect =
+  | { type: 'lineItemAdded'; sku: string; quantity: number }
+  | { type: 'discountApplied'; code: string }
+  | { type: 'cartCleared'; reason: string }
+declare const actions: readonly CartAction[]
+
 const routeAction = matchBy
   .handler<CartAction>()('type')
   .returnType<CartEffect>()
@@ -42,6 +54,12 @@ const effects = actions.map(routeAction)
 ## Grouped cases example
 
 ```ts
+type JobStatus =
+  | { state: 'queued' | 'running'; id: string }
+  | { state: 'done'; result: string }
+  | { state: 'failed'; error: string }
+declare const status: JobStatus
+
 const label = matchBy(status, 'state').cases((group) => [
   group('queued', 'running', (s) => `in-flight:${s.id}`),
   group('done', (s) => `done:${s.result}`),

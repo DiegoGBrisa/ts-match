@@ -15,9 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PNPM_VERSION: 10.0.0
+  PNPM_VERSION: 10.34.10
   YARN_VERSION: 4.5.3
-  BUN_VERSION: 1.3.13
 
 jobs:
   commit-messages:
@@ -35,28 +34,61 @@ jobs:
         with:
           node-version: 20
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
+          bun-version-file: .bun-version
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Check PR commits
         if: github.event_name == 'pull_request'
-        run: pnpm check:commits -- "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+        run: bun run check:commits -- "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
 
       - name: Check pushed commits
         if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
-        run: pnpm check:commits -- "${{ github.event.before }}" "${{ github.sha }}"
+        run: bun run check:commits -- "${{ github.event.before }}" "${{ github.sha }}"
 
       - name: Check initial pushed commits
         if: github.event_name == 'push' && github.event.before == '0000000000000000000000000000000000000000'
-        run: pnpm check:commits -- "${{ github.event.before }}" "${{ github.sha }}"
+        run: bun run check:commits -- "${{ github.event.before }}" "${{ github.sha }}"
 
-  quality:
-    name: Quality / Node ${{ matrix.node-version }}
+  # Static checks run once, on Bun, through the check runner. Tests and the
+  # performance gates run in their own jobs below (ADR 0003, ADR 0004).
+  static:
+    name: Static checks / Bun
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check package has zero runtime dependencies
+        run: bun run check:zero-runtime-deps
+
+      - name: Audit production dependency tree
+        run: bun audit --prod
+
+      - name: Run static checks
+        run: bun run check --skip editor-dx,coverage,bench-types,bench-bundle,bench-runtime,docs-benchmarks
+
+  tests:
+    name: Tests / Node ${{ matrix.node-version }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -71,31 +103,121 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
+          bun-version-file: .bun-version
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
-      - name: Check package has zero runtime dependencies
-        run: pnpm check:zero-runtime-deps
+      - name: Build
+        run: bun run build
 
-      - name: Audit production dependency tree
-        run: pnpm audit --prod
+      # `bun run <script>` starts Vitest through its Node shebang, so the suite runs on this Node version.
+      - name: Run tests with coverage
+        run: bun run test:coverage
 
-      - name: Run project checks
-        run: pnpm check
+      - name: Run editor DX tests
+        run: bun run test:editor-dx
 
-      - name: Run TypeScript performance benchmark
-        run: pnpm bench:types
-
-      - name: Run runtime benchmark budgets
-        run: pnpm bench:native:check:only
+      # The static job runs the examples on Bun; this runs them on Node. Node 20 cannot strip types.
+      - name: Run examples on Node
+        if: matrix.node-version != 20
+        run: node --experimental-strip-types scripts/run-examples.ts
 
       - name: Check package contents and tarball smoke
-        run: pnpm pack:check:only
+        run: bun run pack:check:only
+
+  type-compat:
+    name: TypeScript range / ${{ matrix.lane }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [floor, '6', '7']
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type tests, diagnostics and type scenarios
+        run: bun run test:type:compat --lane ${{ matrix.lane }}
+
+  budgets:
+    name: Budgets / types and bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
+
+      - name: Type instantiation budgets (TypeScript 6 and 7)
+        run: bun run bench:types:check
+
+      - name: Bundle size budgets
+        run: bun run bench:bundle:check
+
+      - name: Generated benchmark results and README tables
+        run: bun run docs:benchmarks --check
+
+  runtime-budgets:
+    name: Budgets / runtime / Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22, 24]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
+
+      # Ratios are enforced on Node 24 and reported on the other versions.
+      - name: Runtime ratio budgets
+        run: bun run bench:runtime:check ${{ matrix.node-version != 24 && '--report-only' || '' }}
 
   real-temporal:
     name: Native Temporal / Node 26
@@ -111,18 +233,18 @@ jobs:
         with:
           node-version: 26
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
+          bun-version-file: .bun-version
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Run real Temporal integration tests
         env:
           TS_MATCH_EXPECT_REAL_TEMPORAL: '1'
-        run: pnpm test:temporal-real
+        run: bun run test:temporal-real
 
   browser-temporal:
     name: Native Temporal / ${{ matrix.browser }}
@@ -142,22 +264,22 @@ jobs:
         with:
           node-version: 24
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
+          bun-version-file: .bun-version
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Install Playwright browser
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        run: bunx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Run browser Temporal integration tests
         env:
           TS_MATCH_BROWSER: ${{ matrix.browser }}
           TS_MATCH_EXPECT_BROWSER_TEMPORAL: '1'
-        run: pnpm test:temporal-browser
+        run: bun run test:temporal-browser
 
   package-manager-smoke:
     name: Package smoke / Node ${{ matrix.node-version }} / ${{ matrix.package-manager }}
@@ -176,30 +298,28 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
+          bun-version-file: .bun-version
 
       - name: Setup Yarn
         if: matrix.package-manager == 'yarn'
         run: corepack prepare yarn@${YARN_VERSION} --activate
 
-      - name: Setup Bun
-        if: matrix.package-manager == 'bun'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
+      - name: Setup pnpm
+        if: matrix.package-manager == 'pnpm'
+        run: corepack enable pnpm && corepack prepare pnpm@${PNPM_VERSION} --activate
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Pack package
         run: |
           rm -rf .pack
           mkdir -p .pack
-          pnpm build
-          pnpm pack --pack-destination .pack --json
+          bun run build
+          bun pm pack --destination .pack --quiet
 
       - name: Smoke test packed tarball
-        run: pnpm smoke:package-manager -- "${{ matrix.package-manager }}"
+        run: bun run smoke:package-manager -- "${{ matrix.package-manager }}"

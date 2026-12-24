@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Test-driven development with red-green-refactor loop. Use when user wants to build features or fix bugs using TDD, mentions "red-green-refactor", wants integration tests, or asks for test-first development.
+description: 'Use when the user wants test-first work, mentions "red-green-refactor" or TDD, or asks for integration tests: builds features and fixes bugs test-first.'
 ---
 
 # Test-Driven Development

@@ -25,5 +25,5 @@
     "skipLibCheck": false,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "tests", "scripts", "vitest.config.ts", "vitest.coverage.config.ts"]
+  "include": ["src", "tests", "scripts", ".pi/extensions", "vitest.config.ts", "vitest.coverage.config.ts"]
 }
