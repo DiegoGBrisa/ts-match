@@ -4,6 +4,25 @@ All notable changes to ts-match are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) and uses Conventional Commits with release-please for releases after `1.0.0`.
 
+## [1.8.1](https://github.com/OpenWaggle/ts-match/compare/v1.8.0...v1.8.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **check:** build before running the affected tests ([c3ba451](https://github.com/OpenWaggle/ts-match/commit/c3ba451717f8cb96567dfda451f39808646c2ec6))
+* **check:** describe the editor-DX split, cache the build on script-utils, and pin both in tests ([6ad6ecf](https://github.com/OpenWaggle/ts-match/commit/6ad6ecfd94ff64376349c2d2622dcd48c65e2c94))
+* **check:** fail a gate step whose package.json script is missing ([7ef724c](https://github.com/OpenWaggle/ts-match/commit/7ef724ce35206918d6cfe6255e46f236c11b7a48))
+* **check:** reject unknown step ids in --skip ([f5dd6dc](https://github.com/OpenWaggle/ts-match/commit/f5dd6dc75a086f16ef6d735f64d248779b3918b0))
+* **check:** run the editor-DX tests alone in verify and rebuild when the CJS writer changes ([5a0ffb7](https://github.com/OpenWaggle/ts-match/commit/5a0ffb772e893d6d15e336cd1def231fbf34b463))
+* **match-by:** keep the boolean .when overload for guards of handled members ([9f7c7dc](https://github.com/OpenWaggle/ts-match/commit/9f7c7dc0e8e5fe9feb9ddac6c338a58b0e750526))
+* **match-by:** narrow split-tag members by intersection and address review ([8de1b78](https://github.com/OpenWaggle/ts-match/commit/8de1b789591f9cc6b7457ef0d6eecb5b09c25da8))
+* **match-by:** narrow union discriminant members tag by tag ([3c3657b](https://github.com/OpenWaggle/ts-match/commit/3c3657bb5d8b56e932e7fd845c47d4d5fcdd77ca)), refs [#43](https://github.com/OpenWaggle/ts-match/issues/43)
+* **match-by:** narrow union-tagged members tag by tag across branches ([1bac1f6](https://github.com/OpenWaggle/ts-match/commit/1bac1f69c1d5138f28c3fc652840f8d218f59091))
+* **match-by:** tighten the wide .when guard overload and collapse narrowing display ([7edd658](https://github.com/OpenWaggle/ts-match/commit/7edd658bdfbeba1b50c8e047dcfc2065ffb9c639))
+* **pr:** stop counting revert as a releasing title type ([19e0078](https://github.com/OpenWaggle/ts-match/commit/19e007881de5b801579f18f0b4ea3ad8337e5cb8))
+* **skill:** lead the shipped skill description with its trigger and state the TypeScript 6.0.2 floor ([492bb8a](https://github.com/OpenWaggle/ts-match/commit/492bb8aa576d9c16dc6db9be35748f3943ca9cdf))
+* **skill:** state the TypeScript 6.0.2 floor in the shipped skill ([6770a73](https://github.com/OpenWaggle/ts-match/commit/6770a735bfacc4b587221c71bc8f2bc6589f9973))
+
 ## [1.8.0](https://github.com/OpenWaggle/ts-match/compare/v1.7.1...v1.8.0) (2026-12-23)
 
 
