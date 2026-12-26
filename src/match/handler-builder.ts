@@ -19,6 +19,13 @@ type MatchPatternArgs<TValue, TPatterns extends readonly unknown[]> = {
   readonly [K in keyof TPatterns]: TPatterns[K] & MatchPatternArgument<TValue, TPatterns[K]>
 }
 
+/**
+ * Keeps `P.*` helpers out of the autocomplete overload. A single pattern is typed
+ * `TPattern & SuggestedPattern<TPattern>`: inferred through this conditional alone,
+ * `TPattern` loses its const context, so a literal on a wider field (`code: 404` on
+ * a `number` field) widens to the field type and the branch looks like it covers
+ * the whole member.
+ */
 type SuggestedPattern<TPattern> = TPattern extends BuiltInPattern ? never : TPattern
 
 type SuggestedPatternArgs<TPatterns extends readonly unknown[]> = {
@@ -45,7 +52,7 @@ export interface SyncMatchHandlerBuilder<TValue, TRemaining, TOutput, TExpected 
 
   /** Adds one structural pattern branch to the compiled matcher. */
   with<const TPattern extends MatchPatternSuggestion<TRemaining>, const TResult = never>(
-    pattern: SuggestedPattern<TPattern>,
+    pattern: TPattern & SuggestedPattern<TPattern>,
     handler: (value: HandlerInput<TRemaining, NoInferValue<TPattern>>) => ExpectedBranchReturn<TExpected, TResult>,
   ): SyncMatchHandlerBuilder<
     TValue,

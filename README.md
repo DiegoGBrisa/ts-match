@@ -1262,7 +1262,7 @@ const summary = match(items)
 
 ### Exhaustiveness catches missing cases
 
-For closed unions, `.exhaustive()` is available only after all remaining variants are covered. `matchBy(...).cases({...})` requires a complete object map when object keys can represent every discriminant.
+For closed unions, `.exhaustive()` is available only after all remaining variants are covered. A literal on a wider field handles only that value: after `.with({ status: 'error', code: 404 }, ...)` on a `code: number` member, the member stays in the remaining union until a branch such as `.with({ status: 'error' }, ...)` covers every code. `matchBy(...).cases({...})` requires a complete object map when object keys can represent every discriminant.
 
 ## TypeScript diagnostics and troubleshooting
 
@@ -1424,19 +1424,19 @@ Type instantiations per consumer scenario (`benchmarks/types/`), compiled one at
 | Scenario                                  | ts-match TS 7               | ts-pattern TS 7           | ts-match TS 6               | ts-pattern TS 6           |
 | ----------------------------------------- | --------------------------- | ------------------------- | --------------------------- | ------------------------- |
 | Import only (checks the declarations)     | 127,709                     | 68,926                    | 97,038                      | 64,002                    |
-| `match` exhaustive, 5 variants            | 185,835                     | 83,206                    | 155,012                     | 77,950                    |
-| `match` exhaustive, 25 variants           | 1,137,105                   | 198,755                   | 4,001,824                   | 193,503                   |
-| `match` exhaustive, 100 variants          | 13,284,884                  | 1,771,280                 | 16,974,694 (TS2589)         | 1,766,028                 |
-| `match` non-exhaustive error, 25 variants | 1,131,518 (error by design) | 207,602 (error by design) | 3,996,185 (error by design) | 202,234 (error by design) |
+| `match` exhaustive, 5 variants            | 185,850                     | 83,206                    | 155,027                     | 77,950                    |
+| `match` exhaustive, 25 variants           | 1,137,180                   | 198,755                   | 4,001,899                   | 193,503                   |
+| `match` exhaustive, 100 variants          | 13,285,184                  | 1,771,280                 | 16,974,993 (TS2589)         | 1,766,028                 |
+| `match` non-exhaustive error, 25 variants | 1,131,590 (error by design) | 207,602 (error by design) | 3,996,257 (error by design) | 202,234 (error by design) |
 | `matchBy` `.cases`, 25 tags               | 169,000                     | —                         | 138,171                     | —                         |
 | `matchBy` nested path                     | 143,639                     | 110,811                   | 112,715                     | 105,555                   |
-| Deep object patterns                      | 277,235                     | 92,610                    | 244,897                     | 86,964                    |
-| Tuple, rest and array patterns            | 171,770                     | 89,243                    | 141,394                     | 82,188                    |
-| Named and anonymous `P.select`            | 191,179                     | 92,487                    | 159,616                     | 86,772                    |
-| `P.collect` in arrays and maps            | 170,813                     | —                         | 138,468                     | —                         |
-| `P.union` and `P.intersection` chains     | 205,729                     | 98,215                    | 174,183                     | 92,080                    |
-| `match.promise` and `matchBy.promise`     | 194,964                     | —                         | 163,363                     | —                         |
-| `match.handler` and `matchBy.handler`     | 188,824                     | —                         | 157,404                     | —                         |
+| Deep object patterns                      | 277,248                     | 92,610                    | 244,910                     | 86,964                    |
+| Tuple, rest and array patterns            | 171,770                     | 89,243                    | 141,387                     | 82,188                    |
+| Named and anonymous `P.select`            | 191,191                     | 92,487                    | 159,628                     | 86,772                    |
+| `P.collect` in arrays and maps            | 170,823                     | —                         | 138,478                     | —                         |
+| `P.union` and `P.intersection` chains     | 205,758                     | 98,215                    | 174,212                     | 92,080                    |
+| `match.promise` and `matchBy.promise`     | 194,974                     | —                         | 163,373                     | —                         |
+| `match.handler` and `matchBy.handler`     | 188,832                     | —                         | 157,412                     | —                         |
 | `isMatching` on records and objects       | 130,891                     | 70,767                    | 99,921                      | 64,760                    |
 | `assertMatching` on a record config       | 132,162                     | —                         | 101,181                     | —                         |
 
