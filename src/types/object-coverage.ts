@@ -32,7 +32,7 @@ import type {
   SetPattern,
   TuplePattern,
 } from './pattern-collections.js'
-import type { Simplify } from './pattern-utilities.js'
+import type { RequiredPatternKeys, Simplify } from './pattern-utilities.js'
 import type { MatchedValue } from './pattern-inference.js'
 import type { CoveredHomogeneousMap, CoveredLiteral, CoveredRecord, CoveredSet } from './collection-inference.js'
 import type { ExactObjectCompatible, MatchedExactValue } from './exact-selection.js'
@@ -87,9 +87,24 @@ export type CoveredObject<TValue, TPattern extends object> = TValue extends unkn
     : never
   : never
 
-export type RefineObject<TValue extends object, TPattern extends object> = Simplify<{
+export type RefineObject<TValue extends object, TPattern extends object> = TValue extends readonly unknown[]
+  ? Simplify<RefinedProperties<TValue, TPattern>>
+  : Simplify<RefinedProperties<TValue, TPattern> & PresentRefinedProperties<TValue, TPattern>>
+
+export type RefinedProperties<TValue extends object, TPattern extends object> = {
   [K in keyof TValue]: K extends keyof TPattern ? MatchedValue<TValue[K], TPattern[K]> : TValue[K]
-}>
+}
+
+/** Makes an optional property required when its pattern needs the key present and cannot match `undefined`. */
+export type PresentRefinedProperties<TValue extends object, TPattern extends object> = {
+  [K in keyof TValue as K extends RequiredPatternKeys<TPattern>
+    ? undefined extends TValue[K]
+      ? undefined extends MatchedValue<TValue[K], TPattern[K]>
+        ? never
+        : K
+      : never
+    : never]-?: MatchedValue<TValue[K], TPattern[K & keyof TPattern]>
+}
 
 export type CoveredRefineObject<TValue extends object, TPattern extends object> = Simplify<{
   [K in keyof TValue]: K extends keyof TPattern ? CoveredValue<TValue[K], TPattern[K]> : TValue[K]

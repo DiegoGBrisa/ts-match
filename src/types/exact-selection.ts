@@ -39,7 +39,14 @@ import type {
   SetPattern,
   TuplePattern,
 } from './pattern-collections.js'
-import type { IsUnion, IsUnsafe, LiteralMatch, SafeExclude, Simplify } from './pattern-utilities.js'
+import type {
+  IsUnion,
+  IsUnsafe,
+  LiteralMatch,
+  RequiredPatternKeys,
+  SafeExclude,
+  Simplify,
+} from './pattern-utilities.js'
 import type { MatchedValue } from './pattern-inference.js'
 import type { MatchedEntryMap, MatchedHomogeneousMap, MatchedRecord, MatchedSet } from './collection-inference.js'
 import type { ObjectPatternCompatible } from './object-coverage.js'
@@ -131,9 +138,24 @@ export type MatchedExactObject<TValue, TPattern extends object> = TValue extends
 export type ExactObjectCompatible<TValue extends object, TPattern extends object> =
   Exclude<keyof TValue, keyof TPattern> extends never ? ObjectPatternCompatible<TValue, TPattern> : false
 
-export type RefineExactObject<TValue extends object, TPattern extends object> = Simplify<{
+export type RefineExactObject<TValue extends object, TPattern extends object> = TValue extends readonly unknown[]
+  ? Simplify<RefinedExactProperties<TValue, TPattern>>
+  : Simplify<RefinedExactProperties<TValue, TPattern> & PresentRefinedExactProperties<TValue, TPattern>>
+
+export type RefinedExactProperties<TValue extends object, TPattern extends object> = {
   [K in keyof TValue]: K extends keyof TPattern ? MatchedExactValue<TValue[K], TPattern[K]> : TValue[K]
-}>
+}
+
+/** Makes an optional property required when its pattern needs the key present and cannot match `undefined`. */
+export type PresentRefinedExactProperties<TValue extends object, TPattern extends object> = {
+  [K in keyof TValue as K extends RequiredPatternKeys<TPattern>
+    ? undefined extends TValue[K]
+      ? undefined extends MatchedExactValue<TValue[K], TPattern[K]>
+        ? never
+        : K
+      : never
+    : never]-?: MatchedExactValue<TValue[K], TPattern[K & keyof TPattern]>
+}
 
 export type SelectionMode = 'none' | 'anonymous' | 'named' | 'invalid'
 

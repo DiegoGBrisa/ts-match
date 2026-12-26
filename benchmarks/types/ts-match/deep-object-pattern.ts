@@ -9,7 +9,7 @@ export const summary: string = match(response)
       status: 'ok',
       data: { user: { profile: { name: P.string, address: { city: 'Valencia', geo: { lat: P.number } } } } },
     },
-    (value) => `${value.data.user.profile.name} near ${String(value.data.user.profile.address.geo?.lat)}`,
+    (value) => `${value.data.user.profile.name} near ${String(value.data.user.profile.address.geo.lat)}`,
   )
   .with(
     { status: 'ok', data: { user: { profile: { address: { zip: P.string } }, roles: P.array('admin') } } },
