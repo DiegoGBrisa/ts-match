@@ -197,27 +197,25 @@ console.log('tarball commonjs smoke ok')
   // A consumer that exports ts-match results must emit declarations: each inferred type has to be
   // nameable through the package's exports, or tsc reports TS2883 / TS2527 (issue #55).
   // Root imports, then subpath imports only: tsc must find the root exports through `exports` either way.
-  const declarationFixtures = ['declaration-emit', 'declaration-emit-subpaths']
-  for (const fixture of declarationFixtures) {
+  // Each fixture compiles in its own program, so the subpath one never has the root in it.
+  for (const fixture of ['declaration-emit', 'declaration-emit-subpaths']) {
     copyFileSync(
       join(process.cwd(), `type-tests/public-api/${fixture}.typecheck.ts`),
       join(scriptDirectory, `${fixture}.mts`),
     )
-  }
-  writeFileSync(
-    join(scriptDirectory, 'tsconfig.declarations.json'),
-    `{
+    writeFileSync(
+      join(scriptDirectory, `tsconfig.${fixture}.json`),
+      `{
   "extends": "./tsconfig.json",
   "compilerOptions": { "declaration": true, "emitDeclarationOnly": true, "outDir": "declarations", "rootDir": "." },
-  "include": ${JSON.stringify(declarationFixtures.map((fixture) => `${fixture}.mts`))}
+  "include": ["${fixture}.mts"]
 }
 `,
-  )
-  execFileSync('node', ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.declarations.json'], {
-    cwd: scriptDirectory,
-    stdio: 'inherit',
-  })
-  for (const fixture of declarationFixtures) {
+    )
+    execFileSync('node', ['node_modules/typescript/bin/tsc', '-p', `tsconfig.${fixture}.json`], {
+      cwd: scriptDirectory,
+      stdio: 'inherit',
+    })
     if (!readFileSync(join(scriptDirectory, 'declarations', `${fixture}.d.mts`), 'utf8').includes('GuardedValue')) {
       throw new Error(`tarball declaration emit did not name GuardedValue in ${fixture}.d.mts`)
     }
