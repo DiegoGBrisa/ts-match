@@ -17,3 +17,7 @@ First measurements against `dist/` (instantiations, TS 7 / TS 6): an exhaustive 
 ## The TypeScript floor is 6.0.2
 
 `bun run test:type:compat` found that every 5.x release (5.4 to 5.9) fails the type tests: handler return literals widen to `string`. The README's old "5.4+ recommended" was wrong. Run diagnostics on another compiler with `bun scripts/check-diagnostics.ts --tsc <path>`.
+
+## Small shape changes move every scenario
+
+Measured while fixing #50 (instantiations, TS 6 / TS 7). Naming the inline mapped type in `RefineObject` (`RefinedProperties`) took `match-exhaustive-25` down about 3% / 2%. In `matchBy` path refinement, `[Extract<TTag, undefined>] extends [never]` cost about 2.8k / 6k in every scenario, `import-only` included, against `undefined extends TTag`. An `as`-filtered mapped type over an array's keys is expensive: `RefineObject` and `RefineExactObject` keep arrays on the plain homomorphic mapping.

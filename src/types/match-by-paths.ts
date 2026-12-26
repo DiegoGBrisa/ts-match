@@ -164,6 +164,12 @@ export type TagOverlaps<TPathValue, TTag> = [LiteralMatch<TPathValue, TTag>] ext
 
 export type TagFullyCovers<TPathValue, TTag> = [TPathValue] extends [TTag] ? true : false
 
+/**
+ * Keeps a nullish parent of a nested path only when the tag can match the
+ * `undefined` that reading through it yields.
+ */
+export type PathParent<TValue, TTag> = undefined extends TTag ? TValue : NonNullable<TValue>
+
 export type RefineByPath<TValue, TPath extends PropertyPath, TTag> = TPath extends readonly PropertyKey[]
   ? RefineByTuplePath<TValue, TPath, TTag>
   : TPath extends string
@@ -173,7 +179,7 @@ export type RefineByPath<TValue, TPath extends PropertyPath, TTag> = TPath exten
 export type RefineByDotPath<TValue, TPath extends string, TTag> = TPath extends `${infer THead}.${infer TTail}`
   ? TValue extends object
     ? THead extends keyof TValue
-      ? Simplify<Omit<TValue, THead> & { [K in THead]: RefineByDotPath<TValue[K], TTail, TTag> }>
+      ? Simplify<Omit<TValue, THead> & { [K in THead]: RefineByDotPath<PathParent<TValue[K], TTag>, TTail, TTag> }>
       : TValue
     : TValue
   : TValue extends object
@@ -188,7 +194,7 @@ export type RefineByTuplePath<TValue, TPath extends readonly PropertyKey[], TTag
 ]
   ? TValue extends object
     ? THead extends keyof TValue
-      ? Simplify<Omit<TValue, THead> & { [K in THead]: RefineByTuplePath<TValue[K], TTail, TTag> }>
+      ? Simplify<Omit<TValue, THead> & { [K in THead]: RefineByTuplePath<PathParent<TValue[K], TTag>, TTail, TTag> }>
       : TValue
     : TValue
   : LiteralMatch<TValue, TTag>

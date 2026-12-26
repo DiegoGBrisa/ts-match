@@ -952,6 +952,7 @@ Object semantics:
 - pattern keys use `Reflect.ownKeys(...)`, including symbol keys;
 - value reads use normal JavaScript property access, so getters can run or throw;
 - inherited/prototype properties can match through normal lookup;
+- a key whose pattern is not `P.optional(...)` must be present, so a pattern that cannot match `undefined` makes an optional property required in the handler (`{ geo: { lat: P.number } }` narrows `geo?: Geo` to `geo: Geo`);
 - use `P.exact(...)` to reject enumerable own extra keys.
 
 ### Tuple and array patterns
