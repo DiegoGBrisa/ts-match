@@ -83,7 +83,9 @@ export function pSet<const TArgs extends readonly [unknown, ...unknown[]]>(
 export function pSet(...values: readonly unknown[]): SetPattern<readonly unknown[], 'homogeneous' | 'values'> {
   if (values.length === 0) throw new TypeError('P.set(...) requires at least one value pattern.')
   const frozenValues = Object.freeze([...values])
-  if (frozenValues.length === 1)
-    return freezePattern({ [PATTERN_TOKEN]: 'set', mode: 'homogeneous', values: frozenValues })
-  return freezePattern({ [PATTERN_TOKEN]: 'set', mode: 'values', values: frozenValues })
+  return freezePattern({
+    [PATTERN_TOKEN]: 'set',
+    mode: frozenValues.length === 1 ? 'homogeneous' : 'values',
+    values: frozenValues,
+  })
 }
