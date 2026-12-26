@@ -93,6 +93,9 @@ export {
   pWildcard,
 }
 
+// `@__PURE__` lets bundlers drop `P`, and every helper only it references, when a consumer
+// imports named `p*` helpers alone. `any` points at `pWildcard`, not its alias `pAny`: the alias
+// costs bytes past the gzip and brotli bundle budgets (memory: packaging).
 /**
  * Namespace-style collection of every public pattern helper.
  *
@@ -109,9 +112,9 @@ export {
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  * @see https://github.com/OpenWaggle/ts-match#named-p-helper-exports
  */
-export const P = Object.freeze({
+export const P = /* @__PURE__ */ Object.freeze({
   _: pWildcard,
-  any: pAny,
+  any: pWildcard,
   string: pString,
   number: pNumber,
   boolean: pBoolean,

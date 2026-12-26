@@ -8,6 +8,7 @@ import type {
   IntegerPattern,
   LiteralPattern,
   NanPattern,
+  PatternKind,
   NullishPattern,
   Primitive,
   PrimitiveName,
@@ -40,7 +41,7 @@ function primitive<TPrimitive extends Primitive>(name: PrimitiveName<TPrimitive>
  * ```
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
-export const pWildcard: WildcardPattern = freezePattern({ [PATTERN_TOKEN]: 'wildcard' })
+export const pWildcard: WildcardPattern = /* @__PURE__ */ kindPattern('wildcard')
 
 /**
  * Alias for {@link pWildcard}.
@@ -68,7 +69,7 @@ export const pAny: WildcardPattern = pWildcard
  * ```
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
-export const pString: PrimitivePattern<string> = primitive('string')
+export const pString: PrimitivePattern<string> = /* @__PURE__ */ primitive('string')
 
 /**
  * Matches values whose JavaScript type is `number`.
@@ -82,7 +83,7 @@ export const pString: PrimitivePattern<string> = primitive('string')
  * ```
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
-export const pNumber: PrimitivePattern<number> = primitive('number')
+export const pNumber: PrimitivePattern<number> = /* @__PURE__ */ primitive('number')
 
 /**
  * Matches values whose JavaScript type is `boolean`.
@@ -96,7 +97,7 @@ export const pNumber: PrimitivePattern<number> = primitive('number')
  * ```
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
-export const pBoolean: PrimitivePattern<boolean> = primitive('boolean')
+export const pBoolean: PrimitivePattern<boolean> = /* @__PURE__ */ primitive('boolean')
 
 /**
  * Matches values whose JavaScript type is `bigint`.
@@ -110,7 +111,7 @@ export const pBoolean: PrimitivePattern<boolean> = primitive('boolean')
  * ```
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
-export const pBigint: PrimitivePattern<bigint> = primitive('bigint')
+export const pBigint: PrimitivePattern<bigint> = /* @__PURE__ */ primitive('bigint')
 
 /**
  * Matches values whose JavaScript type is `symbol`.
@@ -123,7 +124,7 @@ export const pBigint: PrimitivePattern<bigint> = primitive('bigint')
  * ```
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
-export const pSymbol: PrimitivePattern<symbol> = primitive('symbol')
+export const pSymbol: PrimitivePattern<symbol> = /* @__PURE__ */ primitive('symbol')
 
 /**
  * Matches exactly `null`.
@@ -137,7 +138,7 @@ export const pSymbol: PrimitivePattern<symbol> = primitive('symbol')
  * ```
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
-export const pNull: PrimitivePattern<null> = primitive('null')
+export const pNull: PrimitivePattern<null> = /* @__PURE__ */ primitive('null')
 
 /**
  * Matches exactly `undefined`.
@@ -151,7 +152,7 @@ export const pNull: PrimitivePattern<null> = primitive('null')
  * ```
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
-export const pUndefined: PrimitivePattern<undefined> = primitive('undefined')
+export const pUndefined: PrimitivePattern<undefined> = /* @__PURE__ */ primitive('undefined')
 
 /**
  * Matches `NaN` using `Number.isNaN`.
@@ -165,7 +166,7 @@ export const pUndefined: PrimitivePattern<undefined> = primitive('undefined')
  * ```
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
-export const pNan: NanPattern = freezePattern({ [PATTERN_TOKEN]: 'nan' })
+export const pNan: NanPattern = /* @__PURE__ */ kindPattern('nan')
 
 /**
  * Matches finite numbers using `Number.isFinite`.
@@ -179,7 +180,7 @@ export const pNan: NanPattern = freezePattern({ [PATTERN_TOKEN]: 'nan' })
  * ```
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
-export const pFinite: FinitePattern = freezePattern({ [PATTERN_TOKEN]: 'finite' })
+export const pFinite: FinitePattern = /* @__PURE__ */ kindPattern('finite')
 
 /**
  * Matches integer numbers using `Number.isInteger`.
@@ -193,7 +194,7 @@ export const pFinite: FinitePattern = freezePattern({ [PATTERN_TOKEN]: 'finite' 
  * ```
  * @see https://github.com/OpenWaggle/ts-match#pattern-guide-p-namespace
  */
-export const pInteger: IntegerPattern = freezePattern({ [PATTERN_TOKEN]: 'integer' })
+export const pInteger: IntegerPattern = /* @__PURE__ */ kindPattern('integer')
 
 /**
  * Matches strings accepted by a regular expression.
@@ -213,22 +214,29 @@ export function pRegex(regex: RegExp): RegexPattern {
 }
 
 /** Matches valid `Date` instances. */
-export const pDate: DatePattern = freezePattern({ [PATTERN_TOKEN]: 'date' })
+export const pDate: DatePattern = /* @__PURE__ */ kindPattern('date')
 
 /** Matches `Error` instances, including subclasses. */
-export const pError: ErrorPattern = freezePattern({ [PATTERN_TOKEN]: 'error' })
+export const pError: ErrorPattern = /* @__PURE__ */ kindPattern('error')
 
 /** Matches `RegExp` instances. */
-export const pRegexp: RegexpPattern = freezePattern({ [PATTERN_TOKEN]: 'regexp' })
+export const pRegexp: RegexpPattern = /* @__PURE__ */ kindPattern('regexp')
 
 /** Matches exactly `null | undefined`. */
-export const pNullish: NullishPattern = freezePattern({ [PATTERN_TOKEN]: 'nullish' })
+export const pNullish: NullishPattern = /* @__PURE__ */ kindPattern('nullish')
 
 /** Matches values where JavaScript truthiness is false. */
-export const pFalsy: FalsyPattern = freezePattern({ [PATTERN_TOKEN]: 'falsy' })
+export const pFalsy: FalsyPattern = /* @__PURE__ */ kindPattern('falsy')
 
 /** Matches values where JavaScript truthiness is true. */
-export const pTruthy: TruthyPattern = freezePattern({ [PATTERN_TOKEN]: 'truthy' })
+export const pTruthy: TruthyPattern = /* @__PURE__ */ kindPattern('truthy')
+
+// Helper constants are built by `/* @__PURE__ */` calls with literal arguments, so bundlers
+// drop the ones a consumer does not import. An inline `freezePattern({ [PATTERN_TOKEN]: ... })`
+// would stay in every bundle: bundlers cannot prove the computed key is side-effect free.
+function kindPattern<TKind extends PatternKind>(kind: TKind): { readonly [PATTERN_TOKEN]: TKind } {
+  return freezePattern({ [PATTERN_TOKEN]: kind })
+}
 
 function temporal<TTemporalKind extends TemporalPatternKind>(
   temporalKind: TTemporalKind,
@@ -237,23 +245,23 @@ function temporal<TTemporalKind extends TemporalPatternKind>(
 }
 
 /** Matches any recognized Temporal value object when Temporal is available. */
-export const pTemporal: TemporalPattern<'any'> = temporal('any')
+export const pTemporal: TemporalPattern<'any'> = /* @__PURE__ */ temporal('any')
 /** Matches `Temporal.Instant` instances when Temporal is available. */
-export const pTemporalInstant: TemporalPattern<'Instant'> = temporal('Instant')
+export const pTemporalInstant: TemporalPattern<'Instant'> = /* @__PURE__ */ temporal('Instant')
 /** Matches `Temporal.PlainDate` instances when Temporal is available. */
-export const pTemporalPlainDate: TemporalPattern<'PlainDate'> = temporal('PlainDate')
+export const pTemporalPlainDate: TemporalPattern<'PlainDate'> = /* @__PURE__ */ temporal('PlainDate')
 /** Matches `Temporal.PlainTime` instances when Temporal is available. */
-export const pTemporalPlainTime: TemporalPattern<'PlainTime'> = temporal('PlainTime')
+export const pTemporalPlainTime: TemporalPattern<'PlainTime'> = /* @__PURE__ */ temporal('PlainTime')
 /** Matches `Temporal.PlainDateTime` instances when Temporal is available. */
-export const pTemporalPlainDateTime: TemporalPattern<'PlainDateTime'> = temporal('PlainDateTime')
+export const pTemporalPlainDateTime: TemporalPattern<'PlainDateTime'> = /* @__PURE__ */ temporal('PlainDateTime')
 /** Matches `Temporal.ZonedDateTime` instances when Temporal is available. */
-export const pTemporalZonedDateTime: TemporalPattern<'ZonedDateTime'> = temporal('ZonedDateTime')
+export const pTemporalZonedDateTime: TemporalPattern<'ZonedDateTime'> = /* @__PURE__ */ temporal('ZonedDateTime')
 /** Matches `Temporal.Duration` instances when Temporal is available. */
-export const pTemporalDuration: TemporalPattern<'Duration'> = temporal('Duration')
+export const pTemporalDuration: TemporalPattern<'Duration'> = /* @__PURE__ */ temporal('Duration')
 /** Matches `Temporal.PlainYearMonth` instances when Temporal is available. */
-export const pTemporalPlainYearMonth: TemporalPattern<'PlainYearMonth'> = temporal('PlainYearMonth')
+export const pTemporalPlainYearMonth: TemporalPattern<'PlainYearMonth'> = /* @__PURE__ */ temporal('PlainYearMonth')
 /** Matches `Temporal.PlainMonthDay` instances when Temporal is available. */
-export const pTemporalPlainMonthDay: TemporalPattern<'PlainMonthDay'> = temporal('PlainMonthDay')
+export const pTemporalPlainMonthDay: TemporalPattern<'PlainMonthDay'> = /* @__PURE__ */ temporal('PlainMonthDay')
 
 /**
  * Matches one exact value with `Object.is`.
