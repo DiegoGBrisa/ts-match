@@ -1,7 +1,8 @@
 // Type tests for literal tags on wider paths (issue #49).
 // A literal tag such as `404` on a `number` path matches one value, so the
 // branch must not remove the member from the remaining union: `.exhaustive()`
-// keeps reporting it until a later branch covers the whole member.
+// keeps reporting it until a later branch covers the whole member. `matchBy` was
+// already sound here; these tests keep it that way next to the `match` fix.
 import { matchBy } from '../../index.js'
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
@@ -13,7 +14,7 @@ type HttpCoded = Extract<Coded, { kind: 'http' }>
 declare const coded: Coded
 const isHttp = (value: Coded): value is HttpCoded => value.kind === 'http'
 
-// @ts-expect-error ts-match: matchBy is not exhaustive, codes other than 404 are not handled
+// @ts-expect-error not exhaustive: codes other than 404 are not handled
 matchBy(coded, 'code')
   .with(404, () => 'not found')
   .with('none', () => 'none')
@@ -35,7 +36,7 @@ type UserNamed = Extract<Named, { kind: 'user' }>
 declare const named: Named
 const isUser = (value: Named): value is UserNamed => value.kind === 'user'
 
-// @ts-expect-error ts-match: matchBy is not exhaustive, names other than 'root' are not handled
+// @ts-expect-error not exhaustive: names other than 'root' are not handled
 matchBy(named, 'name')
   .with('root', () => 'root')
   .with(0, () => 'guest')
@@ -54,13 +55,13 @@ type FailedNested = Extract<Nested, { meta: { kind: 'failed' } }>
 declare const nested: Nested
 const isFailed = (value: Nested): value is FailedNested => value.meta.kind === 'failed'
 
-// @ts-expect-error ts-match: matchBy is not exhaustive, other nested codes are not handled
+// @ts-expect-error not exhaustive: other nested codes are not handled
 matchBy(nested, 'meta.code')
   .with(1, () => 'one')
   .with('done', () => 'done')
   .exhaustive()
 
-// @ts-expect-error ts-match: matchBy is not exhaustive, other nested codes are not handled
+// @ts-expect-error not exhaustive: other nested codes are not handled
 matchBy(nested, ['meta', 'code'])
   .with(1, () => 'one')
   .with('done', () => 'done')

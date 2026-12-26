@@ -12,7 +12,7 @@ type ErrorResponse = Extract<Response, { status: 'error' }>
 declare const response: Response
 
 // The chain from the issue: a literal on a number field.
-// @ts-expect-error ts-match: match is not exhaustive, code 500 is not handled
+// @ts-expect-error not exhaustive: code 500 is not handled
 match(response)
   .with({ status: 'error', code: 404 }, () => 'not found')
   .with({ status: 'loading' }, () => 'loading')
@@ -32,11 +32,28 @@ const _numberFixed = match(response)
   .exhaustive()
 type _numberFixed = Expect<Equal<typeof _numberFixed, number | 'loading'>>
 
+// Several literal patterns in one branch still leave the other codes.
+// @ts-expect-error not exhaustive: codes other than 404 and 500 are not handled
+match(response)
+  .with({ status: 'error', code: 404 }, { status: 'error', code: 500 }, () => 'known')
+  .with({ status: 'loading' }, () => 'loading')
+  .exhaustive()
+
+const _multiFixed = match(response)
+  .with({ status: 'error', code: 404 }, { status: 'error', code: 500 }, (value) => {
+    type _value = Expect<Equal<typeof value, { status: 'error'; code: 404 } | { status: 'error'; code: 500 }>>
+    return value.code
+  })
+  .with({ status: 'loading' }, () => 'loading')
+  .with({ status: 'error' }, () => 'error')
+  .exhaustive()
+type _multiFixed = Expect<Equal<typeof _multiFixed, 404 | 500 | 'loading' | 'error'>>
+
 // A literal on a string field.
 type Named = { kind: 'user'; name: string } | { kind: 'guest' }
 declare const named: Named
 
-// @ts-expect-error ts-match: match is not exhaustive, names other than 'root' are not handled
+// @ts-expect-error not exhaustive: names other than 'root' are not handled
 match(named)
   .with({ kind: 'user', name: 'root' }, () => 'root')
   .with({ kind: 'guest' }, () => 'guest')
@@ -56,7 +73,7 @@ type _stringFixed = Expect<Equal<typeof _stringFixed, string>>
 type Nested = { kind: 'failed'; error: { code: number } } | { kind: 'done' }
 declare const nested: Nested
 
-// @ts-expect-error ts-match: match is not exhaustive, other nested codes are not handled
+// @ts-expect-error not exhaustive: other nested codes are not handled
 match(nested)
   .with({ kind: 'failed', error: { code: 1 } }, () => 'one')
   .with({ kind: 'done' }, () => 'done')
@@ -85,7 +102,7 @@ const _booleanCovered = match(flagged)
 type _booleanCovered = Expect<Equal<typeof _booleanCovered, 'on' | 'off' | 'none'>>
 
 // Compiled handlers and promise builders infer the same pattern type.
-// @ts-expect-error ts-match: match is not exhaustive, code 500 is not handled
+// @ts-expect-error not exhaustive: code 500 is not handled
 match
   .handler<Response>()
   .with({ status: 'error', code: 404 }, () => 'not found')
@@ -100,7 +117,7 @@ export const handleResponse = match
   .exhaustive()
 type _handleResponse = Expect<Equal<typeof handleResponse, (value: Response) => 'not found' | 'loading' | 'error'>>
 
-// @ts-expect-error ts-match: match is not exhaustive, code 500 is not handled
+// @ts-expect-error not exhaustive: code 500 is not handled
 void match
   .promise(Promise.resolve(response))
   .with({ status: 'error', code: 404 }, () => 'not found')
