@@ -3,6 +3,7 @@
  * `declaration: true` can export guards, patterns and builders (issue #55). The tarball
  * declaration-emit smoke (`type-tests/public-api/declaration-emit.typecheck.ts`) checks the emit itself.
  */
+import * as root from '../../src/index.js'
 import { isMatching, match, matchBy, P } from '../../src/index.js'
 import type {
   EntryMapPattern,
@@ -53,3 +54,7 @@ const _entryMap = P.map(['a', P.number])
 type _entryMapType = Expect<
   Equal<typeof _entryMap, EntryMapPattern<readonly [readonly ['a', PrimitivePattern<number>]]>>
 >
+
+// `UnsetReturnType` is type-only: the root re-exports it with `export type`, so it has no runtime binding.
+// @ts-expect-error UnsetReturnType cannot be used as a value
+const _unsetValue = root.UnsetReturnType

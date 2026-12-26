@@ -1615,7 +1615,7 @@ async function load() {
 }
 ```
 
-Every type that an inferred ts-match type names is exported, so a library compiled with `declaration: true` can export a guard, a pattern or an unfinished builder without a type annotation. `GuardedValue<TValue, TPattern>` is the type `isMatching` and `assertMatching` narrow to. `UnsetReturnType` is the default last type argument of a builder before `.returnType<T>()`; it exists only so declarations can name that builder.
+The types that guards, patterns and builders name are exported, so a library compiled with `declaration: true` can export an `isMatching` guard, a `P.*` pattern or an unfinished builder without a type annotation. `GuardedValue<TValue, TPattern>` is the type `isMatching` and `assertMatching` narrow to. `UnsetReturnType` is the default last type argument of a builder before `.returnType<T>()`; it exists only so declarations can name that builder.
 
 Builder types (`SyncMatchBuilder`, `PromiseMatchBuilder`, `SyncMatchHandlerBuilder`, `SyncMatchByBuilder`, `PromiseMatchByBuilder`, `SyncMatchByHandlerBuilder`, `MatchByHandlerFactory`) are mainly for libraries that accept a partially built matcher and return it. Application code should normally rely on inference from `match(...)`, `match.promise(...)`, `match.handler<T>()`, `matchBy(...)`, `matchBy.promise(...)`, and `matchBy.handler<T>()(path)`.
 
