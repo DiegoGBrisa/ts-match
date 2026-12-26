@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -194,6 +194,29 @@ console.log('tarball commonjs smoke ok')
     cwd: scriptDirectory,
     stdio: 'inherit',
   })
+  // A consumer that exports ts-match results must emit declarations: each inferred type has to be
+  // nameable through the package's exports, or tsc reports TS2883 / TS2527 (issue #55).
+  copyFileSync(
+    join(process.cwd(), 'type-tests/public-api/declaration-emit.typecheck.ts'),
+    join(scriptDirectory, 'consumer.mts'),
+  )
+  writeFileSync(
+    join(scriptDirectory, 'tsconfig.declarations.json'),
+    `{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "declaration": true, "emitDeclarationOnly": true, "outDir": "declarations", "rootDir": "." },
+  "include": ["consumer.mts"]
+}
+`,
+  )
+  execFileSync('node', ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.declarations.json'], {
+    cwd: scriptDirectory,
+    stdio: 'inherit',
+  })
+  if (!readFileSync(join(scriptDirectory, 'declarations', 'consumer.d.mts'), 'utf8').includes('GuardedValue')) {
+    throw new Error('tarball declaration emit did not name GuardedValue for exported isMatching guards')
+  }
+  console.log('tarball declaration emit smoke ok')
   execFileSync('npm', ['exec', '--no', '--', 'tsx', 'script.ts'], { cwd: scriptDirectory, stdio: 'inherit' })
   const skillPathOutput = execFileSync('npm', ['exec', '--no', '--', 'ts-match', 'skill', 'path'], {
     cwd: scriptDirectory,

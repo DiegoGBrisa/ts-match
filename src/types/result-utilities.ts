@@ -1,9 +1,14 @@
 import type { TsMatchTypeError } from './pattern-diagnostics.js'
 
-declare const _UNSET_RETURN_TYPE: unique symbol
+/**
+ * Sentinel for the `TExpected` parameter of a builder with no `.returnType<...>()`, so the
+ * types can tell it apart from `.returnType<unknown>()`. It is a type only, with no runtime value.
+ * Exported so a consumer's declaration emit can name an exported builder (TS2527); do not use it.
+ */
+export declare const UnsetReturnType: unique symbol
 
-/** Internal sentinel distinguishing an unconstrained builder from `.returnType<unknown>()`. */
-export type UnsetReturnType = typeof _UNSET_RETURN_TYPE
+/** Type of the {@link UnsetReturnType} sentinel, the default `TExpected` of every builder. */
+export type UnsetReturnType = typeof UnsetReturnType
 
 export type IsUnsetReturnType<TExpected> = 0 extends 1 & TExpected
   ? false

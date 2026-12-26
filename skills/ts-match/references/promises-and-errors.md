@@ -28,7 +28,7 @@ const outcome = await matchBy
 
 ## Runtime guards, assertions, and error classes
 
-- `isMatching(pattern)` / `isMatching(pattern, value)`: non-throwing type guard. Hoist `const isEvent = isMatching(P.exact(...))` in hot loops (frozen `P.*` patterns skip per-call analysis).
+- `isMatching(pattern)` / `isMatching(pattern, value)`: non-throwing type guard. Hoist `const isEvent = isMatching(P.exact(...))` in hot loops (frozen `P.*` patterns skip per-call analysis). An exported guard needs no annotation under `declaration: true`: its type names the exported `GuardedValue<TValue, TPattern>`.
 - `assertMatching(pattern, value)`: narrows `value` or throws `PatternMismatchError` with:
   - `mismatchPath` (e.g., `'$.user.age'`, `'$.items[1]'`)
   - `reason` (e.g., `'expected P.number, received "42"'`, `'missing required property'`)

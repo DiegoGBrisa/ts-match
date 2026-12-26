@@ -16,3 +16,7 @@ ts-match is about four times bigger for `match` alone. ADR 0004 freezes the curr
 ## Every `p*` helper pulls in all of `P`
 
 Importing one named helper (`pString`, `pRecord`, …) alone bundles to about 3.7 kB minified, the same as `{ P }`: the helpers are not tree-shakeable from each other yet. `{ assertMatching }` costs about 2.4 kB gzip more than `{ isMatching }`, likely the error formatting.
+
+## Every type an inferred type names is exported
+
+A consumer with `declaration: true` that exports `isMatching(...)`, a `P.*` pattern or an unfinished builder fails with TS2883 (an unexported type alias or interface) or TS2527 (an unexported `unique symbol`) when that type is reachable only through `dist/types/*`. Only names that survive into the printed type matter, not helpers in parameter positions or conditional branches that resolve. Exported for this reason (issue #55): `GuardedValue` (stays deferred while the guard's `TValue` is generic), `UnsetReturnType` (a type-only `declare const` plus its type, the default `TExpected` of every builder), `HomogeneousMapPattern` and `EntryMapPattern` (what `MapPattern` resolves to). Inlining `GuardedValue` does not help: `MatchedValue` partly evaluates and prints internals such as `IsUnsafe`. `pack:check` compiles `type-tests/public-api/declaration-emit.typecheck.ts` against the tarball with declaration emit; add a line there for each new public function or builder.
