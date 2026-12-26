@@ -196,16 +196,20 @@ console.log('tarball commonjs smoke ok')
   })
   // A consumer that exports ts-match results must emit declarations: each inferred type has to be
   // nameable through the package's exports, or tsc reports TS2883 / TS2527 (issue #55).
-  copyFileSync(
-    join(process.cwd(), 'type-tests/public-api/declaration-emit.typecheck.ts'),
-    join(scriptDirectory, 'consumer.mts'),
-  )
+  // Root imports, then subpath imports only: tsc must find the root exports through `exports` either way.
+  const declarationFixtures = ['declaration-emit', 'declaration-emit-subpaths']
+  for (const fixture of declarationFixtures) {
+    copyFileSync(
+      join(process.cwd(), `type-tests/public-api/${fixture}.typecheck.ts`),
+      join(scriptDirectory, `${fixture}.mts`),
+    )
+  }
   writeFileSync(
     join(scriptDirectory, 'tsconfig.declarations.json'),
     `{
   "extends": "./tsconfig.json",
   "compilerOptions": { "declaration": true, "emitDeclarationOnly": true, "outDir": "declarations", "rootDir": "." },
-  "include": ["consumer.mts"]
+  "include": ${JSON.stringify(declarationFixtures.map((fixture) => `${fixture}.mts`))}
 }
 `,
   )
@@ -213,8 +217,10 @@ console.log('tarball commonjs smoke ok')
     cwd: scriptDirectory,
     stdio: 'inherit',
   })
-  if (!readFileSync(join(scriptDirectory, 'declarations', 'consumer.d.mts'), 'utf8').includes('GuardedValue')) {
-    throw new Error('tarball declaration emit did not name GuardedValue for exported isMatching guards')
+  for (const fixture of declarationFixtures) {
+    if (!readFileSync(join(scriptDirectory, 'declarations', `${fixture}.d.mts`), 'utf8').includes('GuardedValue')) {
+      throw new Error(`tarball declaration emit did not name GuardedValue in ${fixture}.d.mts`)
+    }
   }
   console.log('tarball declaration emit smoke ok')
   execFileSync('npm', ['exec', '--no', '--', 'tsx', 'script.ts'], { cwd: scriptDirectory, stdio: 'inherit' })
