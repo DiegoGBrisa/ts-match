@@ -94,7 +94,8 @@ export {
 }
 
 // `@__PURE__` lets bundlers drop `P`, and every helper only it references, when a consumer
-// imports named `p*` helpers alone.
+// imports named `p*` helpers alone. `any` points at `pWildcard`, not its alias `pAny`: the alias
+// costs bytes past the gzip and brotli bundle budgets (memory: packaging).
 /**
  * Namespace-style collection of every public pattern helper.
  *
