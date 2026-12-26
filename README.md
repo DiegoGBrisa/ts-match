@@ -1262,7 +1262,7 @@ const summary = match(items)
 
 ### Exhaustiveness catches missing cases
 
-For closed unions, `.exhaustive()` is available only after all remaining variants are covered. `matchBy(...).cases({...})` requires a complete object map when object keys can represent every discriminant.
+For closed unions, `.exhaustive()` is available only after all remaining variants are covered. A literal on a wider field handles only that value: after `.with({ status: 'error', code: 404 }, ...)` on a `code: number` member, the member stays in the remaining union until a branch such as `.with({ status: 'error' }, ...)` covers every code. `matchBy(...).cases({...})` requires a complete object map when object keys can represent every discriminant.
 
 ## TypeScript diagnostics and troubleshooting
 
